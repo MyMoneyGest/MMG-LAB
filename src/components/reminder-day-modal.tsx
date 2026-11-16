@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { KeyboardAvoidingView, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { colors, radius } from '@/constants/theme';
+import { fonts, colors, radius } from '@/constants/theme';
 import { REMINDER_HOURS, reminderTimeLabel } from '@/lib/plan';
 import { Button, Field, KeyboardSafeScrollView } from './ui';
 
@@ -143,7 +143,7 @@ const styles = StyleSheet.create({
     textTransform: 'uppercase',
     marginBottom: 6,
   },
-  title: { color: colors.text, fontSize: 24, fontWeight: '800', marginBottom: 14 },
+  title: { fontFamily: fonts.serifBold, color: colors.text, fontSize: 24, marginBottom: 14 },
   hourLabel: {
     color: colors.textSecondary,
     fontSize: 12,

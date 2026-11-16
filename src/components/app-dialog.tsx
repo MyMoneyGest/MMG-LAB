@@ -1,7 +1,7 @@
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeInUp, ReduceMotion } from 'react-native-reanimated';
 
-import { colors, radius } from '@/constants/theme';
+import { fonts, colors, radius } from '@/constants/theme';
 import { Button } from './ui';
 
 export type AppDialogTone = 'info' | 'success' | 'danger';
@@ -120,7 +120,7 @@ const styles = StyleSheet.create({
     textTransform: 'uppercase',
     marginBottom: 6,
   },
-  title: { color: colors.text, fontSize: 22, lineHeight: 27, fontWeight: '800' },
+  title: { fontFamily: fonts.serifBold, color: colors.text, fontSize: 22, lineHeight: 27, },
   message: { color: colors.textSecondary, fontSize: 14, lineHeight: 21, marginTop: 8 },
   buttons: { flexDirection: 'row', gap: 10, marginTop: 20 },
 });

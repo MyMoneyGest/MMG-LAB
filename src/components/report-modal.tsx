@@ -8,7 +8,7 @@ import {
   View,
 } from 'react-native';
 
-import { colors, radius } from '@/constants/theme';
+import { fonts, colors, radius } from '@/constants/theme';
 import { postponeReminder } from '@/lib/actions';
 import { hapticSettingApplied } from '@/lib/haptics';
 import { formatDate, formatDayMonth } from '@/lib/format';
@@ -218,7 +218,7 @@ const styles = StyleSheet.create({
     textTransform: 'uppercase',
     marginBottom: 6,
   },
-  title: { fontSize: 22, fontWeight: '800', color: colors.text, marginBottom: 4 },
+  title: { fontFamily: fonts.serifBold, fontSize: 22, color: colors.text, marginBottom: 4 },
   subtitle: { fontSize: 14, color: colors.textSecondary, marginBottom: 13 },
   option: {
     flexDirection: 'row',

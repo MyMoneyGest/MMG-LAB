@@ -744,6 +744,72 @@ assert.match(feedbackBanner, /setTimeout\(onFinished, duration\)/);
 assert.match(feedbackBanner, /duration = 4200/);
 assert.match(feedbackBanner, /FadeInDown\.duration\(360\)/);
 assert.match(feedbackBanner, /ReduceMotion\.System/);
+// --- Règle typographique (chantier fond-serif-balayage) --------------------
+// Le Serif dit deux choses et deux seulement : la question que MMG pose, et les
+// mots de l'utilisateur. La règle est écrite dans theme.ts pour se raisonner,
+// au lieu d'une liste d'écrans à recopier.
+assert.match(theme, /LA RÈGLE TYPOGRAPHIQUE/);
+assert.match(theme, /JAMAIS de Serif sur un chiffre/);
+
+// Les titres qui POSENT une question portent le serif.
+for (const chemin of [
+  'src/app/adjust-goal.tsx',
+  'src/app/example.tsx',
+  'src/app/onboarding/budget.tsx',
+  'src/app/onboarding/country.tsx',
+  'src/app/onboarding/new-goal.tsx',
+  'src/components/app-dialog.tsx',
+  'src/components/balance-modal.tsx',
+  'src/components/contribution-choice-modal.tsx',
+  'src/components/expense-estimate-modal.tsx',
+  'src/components/name-modal.tsx',
+  'src/components/rebalance-modal.tsx',
+  'src/components/recent-contribution-modal.tsx',
+  'src/components/reminder-day-modal.tsx',
+  'src/components/report-modal.tsx',
+  'src/components/savings-location-modal.tsx',
+]) {
+  assert.match(read(chemin), /title: \{[^}]*fonts\.serif/, `${chemin} : le titre doit être en serif`);
+}
+
+// Les titres qui NOMMENT restent en sans : ils désignent une liste, ils ne
+// demandent rien. « Mes projets », « Date cible », « Montant différent ».
+for (const chemin of [
+  'src/components/menu-modal.tsx',
+  'src/components/calendar-modal.tsx',
+  'src/components/country-picker-modal.tsx',
+  'src/components/amount-modal.tsx',
+]) {
+  assert.doesNotMatch(read(chemin), /title: \{[^}]*fonts\.serifBold/, `${chemin} : un libellé n'est pas une question`);
+}
+
+// Les mots de l'utilisateur sont en serif ITALIQUE : son nom de projet.
+assert.match(menu, /goalName: \{ fontFamily: fonts\.serifItalic/);
+assert.match(read('src/components/pending-reminder-modal.tsx'), /title: \{ fontFamily: fonts\.serifItalic/);
+assert.match(goal, /fontFamily: fonts\.serifItalic/);
+
+// ⚠️ Le piège qui ne se verrait PAS en développement iOS : un fontWeight posé
+// à côté d'une police serif fait chercher à Android une variante qui n'existe
+// pas, et il retombe sur la police système. Playfair est chargé en 700 gras et
+// 400 italique — le poids est déjà dans le fichier.
+const sourcesTypo = [
+  ['theme', theme], ['menu', menu], ['goal', goal], ['new-goal', newGoal], ['country', country],
+  ['app-dialog', appDialog], ['report-modal', read('src/components/report-modal.tsx')],
+  ['reminder-day-modal', read('src/components/reminder-day-modal.tsx')],
+  ['balance-modal', read('src/components/balance-modal.tsx')],
+  ['name-modal', read('src/components/name-modal.tsx')],
+  ['budget', budget], ['adjust-goal', adjustGoal],
+];
+for (const [nom, source] of sourcesTypo) {
+  for (const bloc of source.match(/\{[^{}]*fonts\.serif[^{}]*\}/g) ?? []) {
+    assert.doesNotMatch(
+      bloc,
+      /fontWeight: '[5-9]00'/,
+      `${nom} : pas de fontWeight gras à côté d'une police serif (Android retomberait sur la police système)`,
+    );
+  }
+}
+
 assert.match(timing, /MIN_PRIMARY_LOADING_MS = 1_200/);
 assert.match(timing, /MIN_INLINE_LOADING_MS = 900/);
 assert.match(timing, /minimumDuration - \(Date\.now\(\) - startedAt\)/);

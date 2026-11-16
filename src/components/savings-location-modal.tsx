@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { KeyboardAvoidingView, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { colors, radius } from '@/constants/theme';
+import { fonts, colors, radius } from '@/constants/theme';
 import { Button, Field, KeyboardSafeScrollView } from './ui';
 
 const MAX_LOCATION_LENGTH = 48;
@@ -114,7 +114,7 @@ const styles = StyleSheet.create({
     letterSpacing: 1.1,
     textTransform: 'uppercase',
   },
-  title: { color: colors.text, fontSize: 23, lineHeight: 28, fontWeight: '800' },
+  title: { fontFamily: fonts.serifBold, color: colors.text, fontSize: 23, lineHeight: 28, },
   body: { color: colors.textSecondary, fontSize: 14, lineHeight: 20 },
   note: { color: colors.textSecondary, fontSize: 12, lineHeight: 17, marginTop: -3 },
   buttons: { flexDirection: 'row', gap: 10 },

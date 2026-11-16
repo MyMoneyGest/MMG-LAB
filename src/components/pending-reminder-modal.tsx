@@ -1,6 +1,6 @@
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { colors, radius } from '@/constants/theme';
+import { fonts, colors, radius } from '@/constants/theme';
 import type { PendingReminder, ReminderNotificationAction } from '@/lib/notification-model';
 import { goalSavingsMode, suggestedAmount } from '@/lib/plan';
 import { useStore } from '@/lib/store';
@@ -92,7 +92,8 @@ const styles = StyleSheet.create({
     letterSpacing: 1.1,
     textTransform: 'uppercase',
   },
-  title: { color: colors.text, fontSize: 24, fontWeight: '800' },
+  // Ce titre EST le nom du projet : les mots de l'utilisateur.
+  title: { fontFamily: fonts.serifItalic, color: colors.text, fontSize: 24, },
   body: { color: colors.textSecondary, fontSize: 15, lineHeight: 21, marginBottom: 2 },
   secondaryActions: { flexDirection: 'row', gap: 10 },
   secondaryButton: { flex: 1, paddingVertical: 14 },

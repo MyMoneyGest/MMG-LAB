@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Modal, StyleSheet, Text, View } from 'react-native';
 
-import { colors, radius } from '@/constants/theme';
+import { fonts, colors, radius } from '@/constants/theme';
 import { formatDate } from '@/lib/format';
 import type { GlobalRebalanceProposal } from '@/lib/plan';
 import { useMoney } from '@/lib/use-money';
@@ -121,7 +121,7 @@ const styles = StyleSheet.create({
     letterSpacing: 1.1,
     textTransform: 'uppercase',
   },
-  title: { color: colors.text, fontSize: 23, fontWeight: '800' },
+  title: { fontFamily: fonts.serifBold, color: colors.text, fontSize: 23, },
   body: { color: colors.textSecondary, fontSize: 14, lineHeight: 20 },
   warning: { backgroundColor: colors.banner, borderRadius: radius.field, padding: 12 },
   warningText: { color: colors.text, fontSize: 14, lineHeight: 20, fontWeight: '700' },

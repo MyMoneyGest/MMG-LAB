@@ -4,7 +4,7 @@ import { StyleSheet, Text } from 'react-native';
 import { AppHeader } from '@/components/app-header';
 import { PlanSummaryDark } from '@/components/plan-summary';
 import { Button, Card, Eyebrow, Screen } from '@/components/ui';
-import { colors } from '@/constants/theme';
+import { fonts, colors } from '@/constants/theme';
 import { CurrencyCode } from '@/lib/currency';
 import { useStore } from '@/lib/store';
 import { useMoney } from '@/lib/use-money';
@@ -104,7 +104,7 @@ export default function ExampleScreen() {
 }
 
 const styles = StyleSheet.create({
-  title: { fontSize: 28, fontWeight: '800', color: colors.text, lineHeight: 35, marginBottom: 10 },
+  title: { fontFamily: fonts.serifBold, fontSize: 28, color: colors.text, lineHeight: 35, marginBottom: 10 },
   body: { fontSize: 16, color: colors.textSecondary, lineHeight: 24 },
   how: { fontSize: 20, fontWeight: '800', color: colors.text, marginBottom: 12 },
   step: { fontSize: 16, color: colors.textSecondary, lineHeight: 24, marginBottom: 8 },

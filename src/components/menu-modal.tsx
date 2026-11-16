@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { colors, radius } from '@/constants/theme';
+import { colors, fonts, radius } from '@/constants/theme';
 import { describeBackup, type BackupFile } from '@/lib/backup';
 import { BUILD_LABEL } from '@/lib/build-info';
 import { hapticDestructive } from '@/lib/haptics';
@@ -384,7 +384,8 @@ const styles = StyleSheet.create({
     marginBottom: 6,
   },
   goalRowActive: { backgroundColor: colors.cardSoft, borderColor: colors.cardSoftBorder },
-  goalName: { fontSize: 15, fontWeight: '700', color: colors.text },
+  // Les mots de l'utilisateur, pas les nôtres (cf. la règle dans theme.ts).
+  goalName: { fontFamily: fonts.serifItalic, fontSize: 16, color: colors.text },
   goalMeta: { fontSize: 12, color: colors.textSecondary, marginTop: 2 },
   goalActions: { alignItems: 'flex-end', gap: 5 },
   deleteAction: { fontSize: 12, fontWeight: '700', color: colors.accent },

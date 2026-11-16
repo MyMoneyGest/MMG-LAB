@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { KeyboardAvoidingView, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { colors, radius } from '@/constants/theme';
+import { fonts, colors, radius } from '@/constants/theme';
 import { formatDate, parseAmountInput } from '@/lib/format';
 import { useMoney } from '@/lib/use-money';
 import { Button, Field, KeyboardSafeScrollView } from './ui';
@@ -124,7 +124,7 @@ const styles = StyleSheet.create({
     letterSpacing: 1.1,
     textTransform: 'uppercase',
   },
-  title: { color: colors.text, fontSize: 23, fontWeight: '800' },
+  title: { fontFamily: fonts.serifBold, color: colors.text, fontSize: 23, },
   body: { color: colors.textSecondary, fontSize: 14, lineHeight: 20 },
   estimateCard: { backgroundColor: colors.cardSoft, borderRadius: radius.field, padding: 12 },
   estimateLabel: { color: colors.textSecondary, fontSize: 12, fontWeight: '800' },

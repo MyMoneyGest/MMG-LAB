@@ -7,7 +7,7 @@ import { AppDialog } from '@/components/app-dialog';
 import { AppHeader } from '@/components/app-header';
 import { CalendarModal } from '@/components/calendar-modal';
 import { Button, Card, DatePickerField, Field, Screen } from '@/components/ui';
-import { colors, radius } from '@/constants/theme';
+import { fonts, colors, radius } from '@/constants/theme';
 import { changeReminderDay } from '@/lib/actions';
 import { hapticSettingApplied } from '@/lib/haptics';
 import { formatDate, formatReminderDay, parseAmountInput } from '@/lib/format';
@@ -355,7 +355,7 @@ export default function AdjustGoalScreen() {
 }
 
 const styles = StyleSheet.create({
-  title: { fontSize: 21, fontWeight: '800', color: colors.text, lineHeight: 26, marginBottom: 5 },
+  title: { fontFamily: fonts.serifBold, fontSize: 21, color: colors.text, lineHeight: 26, marginBottom: 5 },
   body: { fontSize: 14, color: colors.textSecondary, lineHeight: 20, marginBottom: 14 },
   savedRow: {
     flexDirection: 'row',

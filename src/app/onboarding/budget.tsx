@@ -6,7 +6,7 @@ import { AppHeader } from '@/components/app-header';
 import { ExpenseEstimateModal } from '@/components/expense-estimate-modal';
 import { RebalanceModal } from '@/components/rebalance-modal';
 import { Button, Card, Field, Screen } from '@/components/ui';
-import { colors, radius } from '@/constants/theme';
+import { fonts, colors, radius } from '@/constants/theme';
 import {
   applyGlobalRebalance,
   clearGlobalRebalanceReview,
@@ -179,7 +179,7 @@ export default function BudgetScreen() {
 }
 
 const styles = StyleSheet.create({
-  title: { fontSize: 23, fontWeight: '800', color: colors.text, lineHeight: 28, marginBottom: 7 },
+  title: { fontFamily: fonts.serifBold, fontSize: 23, color: colors.text, lineHeight: 28, marginBottom: 7 },
   body: { fontSize: 15, color: colors.textSecondary, lineHeight: 21, marginBottom: 16 },
   capacity: {
     fontSize: 17,

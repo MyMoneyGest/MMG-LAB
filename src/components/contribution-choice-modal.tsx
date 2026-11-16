@@ -1,6 +1,6 @@
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { colors, radius } from '@/constants/theme';
+import { fonts, colors, radius } from '@/constants/theme';
 import { formatDate, formatMonth } from '@/lib/format';
 import type { ContributionIntent } from '@/lib/plan';
 import { Button } from './ui';
@@ -83,7 +83,7 @@ const styles = StyleSheet.create({
     letterSpacing: 1.1,
     textTransform: 'uppercase',
   },
-  title: { color: colors.text, fontSize: 23, fontWeight: '800' },
+  title: { fontFamily: fonts.serifBold, color: colors.text, fontSize: 23, },
   body: { color: colors.textSecondary, fontSize: 14, lineHeight: 20 },
   options: { gap: 9 },
   option: {

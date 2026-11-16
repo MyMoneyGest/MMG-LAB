@@ -88,6 +88,29 @@ export function progressColor(pct: number): string {
 
 // Titres de questions et noms de projet en serif éditorial ; tout le reste
 // (chiffres, libellés, paragraphes) en Sans, pour un rendu "rigoureux et bancaire".
+/**
+ * LA RÈGLE TYPOGRAPHIQUE (décidée le 16/11, chantier fond-serif-balayage).
+ *
+ * Le Serif (Playfair Display) ne dit que deux choses :
+ *   1. LA QUESTION QUE MMG POSE — « Combien peux-tu mettre de côté sans te
+ *      serrer ? », « Quand te prévenir ? ». L'app s'adresse à quelqu'un, en
+ *      serifBold.
+ *   2. LES MOTS DE L'UTILISATEUR — le nom qu'il a donné à son projet, son
+ *      prénom. En serifItalic, parce que ce sont ses mots dans notre page.
+ *
+ * Tout le reste est en Sans (Inter) : libellés, valeurs, boutons, statuts, et
+ * les titres qui NOMMENT au lieu de demander — « Mes projets », « Date cible »,
+ * « Type de projet » désignent une liste, ils ne posent aucune question.
+ *
+ * ⚠️ JAMAIS de Serif sur un chiffre. Playfair n'a pas de chiffres de largeur
+ * fixe : un montant qui change sous les yeux sautillerait. Les montants et les
+ * pourcentages restent en Sans avec `fontVariant: ['tabular-nums']`.
+ *
+ * ⚠️ Avec une police Serif, NE PAS mettre `fontWeight`. Playfair est chargé en
+ * variante 700 pour le gras et 400 italique ; ajouter un poids fait chercher à
+ * Android une variante qui n'existe pas, et il retombe sur la police système —
+ * le bug serait invisible en développement iOS.
+ */
 export const fonts = {
   serifBold: 'Serif-Bold',
   serifItalic: 'Serif-Italic',
