@@ -43,6 +43,31 @@ assert.equal(fitFontSize('12 187 500 FCFA', 36), 24); // 15 car. → floor(360/1
 assert.equal(fitFontSize('137 812 500 FCFA', 36), 22); // 16 car. → floor(360/16)
 assert.equal(fitFontSize('123 456 789 012 345 FCFA', 36), 18); // très long → plancher base×0.5
 
+// Avec une largeur imposée, c'est elle qui commande — seul modèle juste quand
+// la place est bornée, comme à l'intérieur de l'anneau de progression.
+// L'anneau fait 180 px de diamètre, 14 px de trait : 180 - 28 - 16 = 136 px.
+const DANS_ANNEAU = 136;
+// Un montant court garde la taille de base : la largeur ne doit jamais grossir.
+assert.equal(fitFontSize('300 €', 26, DANS_ANNEAU), 26);
+assert.equal(fitFontSize('2 916,66 €', 26, DANS_ANNEAU), 23);
+// ⚠️ LE CAS QUI DÉBORDAIT : le plafond en zone CFA, 18 caractères. L'ancien
+// modèle rendait 14 px et le texte sortait du cercle des deux côtés.
+const PLAFOND_CFA = '4 999 999 999 FCFA';
+assert.equal(PLAFOND_CFA.length, 18);
+assert.ok(fitFontSize(PLAFOND_CFA, 26, DANS_ANNEAU) < 14, 'doit rétrécir plus que l’ancien modèle');
+// Et dans tous les cas, le texte TIENT dans la largeur imposée.
+for (const montant of [
+  '300 €', '2 916,66 €', '1 234 567 €', '2 000 000 FCFA', '137 812 500 FCFA', PLAFOND_CFA,
+]) {
+  const taille = fitFontSize(montant, 26, DANS_ANNEAU);
+  assert.ok(
+    montant.length * taille * 0.58 <= DANS_ANNEAU + 0.6,
+    `« ${montant} » déborde à ${taille} px`,
+  );
+  assert.ok(taille >= 10, 'jamais plus petit que le plancher');
+  assert.ok(taille <= 26, 'jamais plus grand que la base');
+}
+
 assert.equal(formatDateInput(''), '');
 assert.equal(formatDateInput('1'), '1');
 assert.equal(formatDateInput('120'), '12/0');

@@ -1,14 +1,39 @@
 // Formatage manuel fr-FR pour ne pas dépendre du support Intl de Hermes.
 
 /**
- * Taille de police adaptée à la longueur d'un montant affiché en gros.
- * Les montants FCFA sont ~655× plus longs que l'euro (« 12 187 500 FCFA ») et
- * débordaient / coupaient le symbole. Modèle : si ~10 caractères tiennent à la
- * taille de base, N caractères tiennent à base×10/N. Déterministe (web ET natif),
- * contrairement à `adjustsFontSizeToFit` qui est ignoré sur le web.
+ * Largeur moyenne d'un caractère, en fraction de la taille de police. Mesurée
+ * sur Inter en graisse 700 avec chiffres tabulaires, qui est ce que l'app
+ * affiche en gros : les chiffres font ~0,60 em, l'espace fine ~0,30, les
+ * lettres de « FCFA » ~0,65. 0,58 est la moyenne d'un montant réel.
  */
-export function fitFontSize(text: string, base: number): number {
-  const len = text.length;
+const LARGEUR_MOYENNE_CARACTERE = 0.58;
+
+/**
+ * Taille de police adaptée à un montant affiché en gros.
+ *
+ * Les montants FCFA sont ~655× plus longs que l'euro et débordaient. Déterministe
+ * (web ET natif), contrairement à `adjustsFontSizeToFit` qui est ignoré sur le web
+ * — c'est donc cette fonction, et elle seule, qui empêche le débordement.
+ *
+ * Deux modèles. Avec `maxWidth`, on calcule la taille qui FAIT TENIR le texte
+ * dans cette largeur : c'est le seul modèle juste quand la place est bornée,
+ * comme à l'intérieur de l'anneau de progression. Sans, on retombe sur
+ * l'ancienne règle proportionnelle, qui suppose qu'environ 10 caractères
+ * tiennent à la taille de base.
+ *
+ * ⚠️ L'ancien modèle seul ne suffisait PAS : à « 4 999 999 999 FCFA » (le
+ * plafond en zone CFA) il rendait 14 px, et le texte débordait quand même de
+ * l'anneau des deux côtés — constaté à l'écran le 02/12. Un plancher
+ * proportionnel à la taille de base ne sait rien de la place disponible.
+ */
+export function fitFontSize(text: string, base: number, maxWidth?: number): number {
+  const len = Math.max(1, text.length);
+  if (maxWidth !== undefined) {
+    const tenant = Math.floor(maxWidth / (len * LARGEUR_MOYENNE_CARACTERE));
+    // Plancher bas assumé : sur un montant extrême, un chiffre petit mais
+    // entier vaut mieux qu'un chiffre coupé ou débordant.
+    return Math.max(10, Math.min(base, tenant));
+  }
   if (len <= 10) return base;
   return Math.max(Math.round(base * 0.5), Math.floor((base * 10) / len));
 }

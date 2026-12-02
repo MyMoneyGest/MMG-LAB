@@ -757,11 +757,12 @@ assert.match(theme, /JAMAIS de Serif sur un chiffre/);
 // Les écrans passés à l'échelle portent le serif par le pas `question` ; les
 // autres le portent encore en clair. Les deux disent la même chose.
 assert.match(theme, /question: \{ fontFamily: fonts\.serifBold/);
-assert.match(newGoal, /title: \{ \.\.\.type\.question/);
+for (const converti of [newGoal, budget]) {
+  assert.match(converti, /title: \{ \.\.\.type\.question/);
+}
 for (const chemin of [
   'src/app/adjust-goal.tsx',
   'src/app/example.tsx',
-  'src/app/onboarding/budget.tsx',
   'src/app/onboarding/country.tsx',
   'src/components/app-dialog.tsx',
   'src/components/balance-modal.tsx',
@@ -852,6 +853,12 @@ for (const m of newGoal.matchAll(/(?:margin|padding)(?:Top|Bottom|Left|Right|Ver
 }
 for (const m of newGoal.matchAll(/\bgap: (\d+)/g)) {
   assert.equal(Number(m[1]) % 4, 0, `création, gap hors grille : ${m[0]}`);
+}
+// Le budget suit, converti le 02/12 : plus aucune taille ni graisse à la main.
+assert.doesNotMatch(budget, /fontSize: \d+/);
+assert.doesNotMatch(budget, /fontWeight:/);
+for (const m of budget.matchAll(/(?:margin|padding)(?:Top|Bottom|Left|Right|Vertical|Horizontal)?: (\d+)/g)) {
+  assert.equal(Number(m[1]) % 4, 0, `budget, espacement hors grille : ${m[0]}`);
 }
 
 assert.match(timing, /MIN_PRIMARY_LOADING_MS = 1_200/);

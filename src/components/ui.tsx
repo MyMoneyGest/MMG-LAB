@@ -335,6 +335,9 @@ export function ProgressRing({
 }) {
   const target = Math.min(100, Math.max(0, pct));
   const radiusPx = (size - strokeWidth) / 2;
+  // Diamètre intérieur de l'anneau, moins une marge pour que le texte ne
+  // vienne pas lécher le tracé.
+  const innerWidth = size - strokeWidth * 2 - 16;
   const circumference = radiusPx * 2 * Math.PI;
   const progress = useSharedValue(0);
 
@@ -383,10 +386,16 @@ export function ProgressRing({
           transform={`rotate(-90 ${size / 2} ${size / 2})`}
         />
       </Svg>
-      <View style={styles.ringTextContainer} pointerEvents="none">
+      {/* Le texte est BORNÉ par le diamètre intérieur de l'anneau, moins une
+          marge. Sans cette largeur, le conteneur absolu ne contraint rien et un
+          montant en FCFA déborde du cercle — constaté à l'écran le 02/12 sur
+          « 4 999 999 999 FCFA ». C'est elle qui rend `fitFontSize` juste. */}
+      <View
+        style={[styles.ringTextContainer, { width: innerWidth }]}
+        pointerEvents="none">
         <Text
           numberOfLines={1}
-          style={[styles.ringAmount, { fontSize: fitFontSize(amount, 26) }]}>
+          style={[styles.ringAmount, { fontSize: fitFontSize(amount, 26, innerWidth) }]}>
           {amount}
         </Text>
         <Text style={styles.ringAmountLabel}>{amountLabel}</Text>

@@ -6,7 +6,7 @@ import { AppHeader } from '@/components/app-header';
 import { ExpenseEstimateModal } from '@/components/expense-estimate-modal';
 import { RebalanceModal } from '@/components/rebalance-modal';
 import { Button, Card, Field, Screen } from '@/components/ui';
-import { fonts, colors, radius } from '@/constants/theme';
+import { colors, radius, type } from '@/constants/theme';
 import {
   applyGlobalRebalance,
   clearGlobalRebalanceReview,
@@ -179,24 +179,20 @@ export default function BudgetScreen() {
 }
 
 const styles = StyleSheet.create({
-  title: { fontFamily: fonts.serifBold, fontSize: 23, color: colors.text, lineHeight: 28, marginBottom: 7 },
-  body: { fontSize: 15, color: colors.textSecondary, lineHeight: 21, marginBottom: 16 },
-  capacity: {
-    fontSize: 17,
-    fontWeight: '800',
-    color: colors.accent,
+  title: { ...type.question, color: colors.text, marginBottom: 8 },
+  body: { ...type.body, color: colors.textSecondary, marginBottom: 16 },
+  capacity: { ...type.figure, color: colors.accent,
     backgroundColor: colors.cardSoft,
     borderWidth: 1,
     borderColor: colors.cardSoftBorder,
     borderRadius: radius.field,
     paddingVertical: 12,
-    paddingHorizontal: 14,
+    paddingHorizontal: 16,
     overflow: 'hidden',
-    marginTop: 4,
-  },
-  capacityNote: { fontSize: 14, color: colors.textSecondary, lineHeight: 20, marginTop: 10 },
-  checks: { gap: 7, marginTop: 18, paddingTop: 16, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
-  check: { fontSize: 14, color: colors.textSecondary, lineHeight: 20 },
-  error: { color: colors.accent, fontSize: 15, fontWeight: '600', marginTop: 10 },
+    marginTop: 4 },
+  capacityNote: { ...type.label, color: colors.textSecondary, marginTop: 12 },
+  checks: { gap: 8, marginTop: 20, paddingTop: 16, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
+  check: { ...type.label, color: colors.textSecondary },
+  error: { ...type.bodyStrong, color: colors.accent, marginTop: 12 },
   estimateButton: { marginTop: -4, marginBottom: 8 },
 });
