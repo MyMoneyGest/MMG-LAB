@@ -1,3 +1,5 @@
+import type { TextStyle } from 'react-native';
+
 // Direction visuelle MMG : premium et sobre, mais chaleureux.
 // Tout est blanc — page ET cartes — et chaque carte est délimitée par son
 // contour. Le terracotta reste réservé à l'accent, et le fond sombre aux
@@ -119,13 +121,97 @@ export const fonts = {
   sansBold: 'Sans-Bold',
 } as const;
 
+/**
+ * L'ÉCHELLE TYPOGRAPHIQUE (chantier fond-premium-polish, maquette du 17/11).
+ *
+ * Sept pas, pas douze. La fiche projet portait 12 tailles, dont 13/14/15/16/17
+ * qui cohabitaient : cinq tailles qu'on ne distingue pas ne font pas une
+ * hiérarchie, elles font du bruit — et c'est ce qui se lit comme « plat ».
+ *
+ * Chaque pas porte SA police et SA graisse : on ne compose pas une taille d'un
+ * côté et une graisse de l'autre, sinon les combinaisons repartent à douze.
+ *
+ * ⚠️ Les graisses s'arrêtent à 700. Inter n'est chargé qu'en 400, 600 et 700
+ * (`_layout.tsx`) : un `fontWeight: '800'` posé à côté d'`Inter` fait chercher à
+ * Android une graisse absente, et il retombe sur la police système — sans rien
+ * signaler, et invisible en développement iOS. Même piège que pour le serif.
+ *
+ * ⚠️ Tout ce qui porte un nombre qu'on lit d'un écran à l'autre prend
+ * `fontVariant: ['tabular-nums']` : sans ça, les chiffres n'ont pas la même
+ * largeur et un montant qui change sautille sous les yeux.
+ */
+export const type = {
+  /** Le montant du mois. Un seul par écran, jamais deux. */
+  display: {
+    fontFamily: fonts.sansBold,
+    fontSize: 38,
+    lineHeight: 46,
+    letterSpacing: -1,
+    fontVariant: ['tabular-nums'],
+  },
+  /** Le nom du projet : les mots de l'utilisateur (cf. la règle serif ci-dessus). */
+  title: { fontFamily: fonts.serifItalic, fontSize: 26, lineHeight: 32 },
+  /** Les titres de section. */
+  heading: { fontFamily: fonts.sansBold, fontSize: 20, lineHeight: 26 },
+  /** Les chiffres qu'on compare entre eux : objectif, restant, échéances. */
+  figure: {
+    fontFamily: fonts.sansBold,
+    fontSize: 17,
+    lineHeight: 24,
+    fontVariant: ['tabular-nums'],
+  },
+  /** Le corps de texte. */
+  body: { fontFamily: fonts.sansRegular, fontSize: 15, lineHeight: 22 },
+  bodyStrong: { fontFamily: fonts.sansSemiBold, fontSize: 15, lineHeight: 22 },
+  /** Le secondaire : légendes, mentions, liens discrets. */
+  label: { fontFamily: fonts.sansRegular, fontSize: 13, lineHeight: 20 },
+  labelStrong: { fontFamily: fonts.sansSemiBold, fontSize: 13, lineHeight: 20 },
+  /**
+   * Les pastilles et les onglets : même corps que le sur-titre, mais SANS
+   * capitales. Une pastille d'état et un onglet se lisent d'un coup d'œil ;
+   * les mettre en capitales les rend lourds et leur donne l'importance d'un
+   * titre, qu'ils n'ont pas.
+   */
+  caption: { fontFamily: fonts.sansSemiBold, fontSize: 11, lineHeight: 16, letterSpacing: 0.4 },
+  /** Les sur-titres en capitales. */
+  eyebrow: {
+    fontFamily: fonts.sansSemiBold,
+    fontSize: 11,
+    lineHeight: 16,
+    letterSpacing: 1.2,
+    textTransform: 'uppercase',
+  },
+} satisfies Record<string, TextStyle>;
+
+/**
+ * LA GRILLE D'ESPACEMENT. Six pas, tous multiples de 4.
+ *
+ * La fiche projet portait 17 valeurs, dont 1, 3, 5, 7, 9, 11, 13, 15 et 18 px —
+ * chacune choisie à l'œil, un jour. Avec six pas, choisir un espacement cesse
+ * d'être une appréciation et redevient une décision à trois options.
+ */
+export const space = {
+  xs: 4,
+  sm: 8,
+  md: 12,
+  lg: 16,
+  xl: 20,
+  xxl: 24,
+} as const;
+
 export const radius = {
   card: 22,
   button: 18,
   field: 14,
 } as const;
 
+/**
+ * Les deux espacements de structure, pris DANS la grille ci-dessus plutôt qu'à
+ * côté. `card: 18` traînait hors grille et s'appliquait à toutes les cartes de
+ * l'app : c'est le seul pas commun à tous les écrans, donc le seul qu'on
+ * redresse avant d'avoir converti chacun d'eux.
+ */
 export const spacing = {
-  screen: 16,
-  card: 18,
+  screen: space.lg,
+  card: space.xl,
 } as const;

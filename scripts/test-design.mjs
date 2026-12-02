@@ -349,8 +349,10 @@ for (const [name, source] of [
 
 assert.match(theme, /card: 22/);
 assert.match(theme, /button: 18/);
-assert.match(theme, /screen: 16/);
-assert.match(theme, /card: 18/);
+// Les deux espacements de structure sortent désormais de la grille : la marge
+// d'écran reste à 16, la carte passe de 18 (hors grille) à 20.
+assert.match(theme, /screen: space\.lg/);
+assert.match(theme, /card: space\.xl/);
 assert.match(theme, /start: '#8A6554'/);
 assert.match(theme, /steady: '#B5432A'/);
 assert.match(theme, /advanced: '#96641F'/);
@@ -786,7 +788,10 @@ for (const chemin of [
 // Les mots de l'utilisateur sont en serif ITALIQUE : son nom de projet.
 assert.match(menu, /goalName: \{ fontFamily: fonts\.serifItalic/);
 assert.match(read('src/components/pending-reminder-modal.tsx'), /title: \{ fontFamily: fonts\.serifItalic/);
-assert.match(goal, /fontFamily: fonts\.serifItalic/);
+// La fiche projet passe par l'échelle : le nom du projet prend `type.title`,
+// et c'est `type.title` qui porte le serif italique (vérifié sur le thème).
+assert.match(goal, /projectName: \{ \.\.\.type\.title/);
+assert.match(theme, /title: \{ fontFamily: fonts\.serifItalic/);
 
 // ⚠️ Le piège qui ne se verrait PAS en développement iOS : un fontWeight posé
 // à côté d'une police serif fait chercher à Android une variante qui n'existe
@@ -808,6 +813,32 @@ for (const [nom, source] of sourcesTypo) {
       `${nom} : pas de fontWeight gras à côté d'une police serif (Android retomberait sur la police système)`,
     );
   }
+}
+
+// --- L'échelle typographique et la grille (chantier fond-premium-polish) ---
+// Appliquées pour l'instant à la SEULE fiche projet, l'écran de la maquette du
+// 17/11. Les autres écrans suivront un par un : un balayage à l'aveugle de 324
+// <Text> changerait les métriques partout sans que personne ne l'ait regardé.
+assert.match(theme, /L'ÉCHELLE TYPOGRAPHIQUE/);
+assert.match(theme, /LA GRILLE D'ESPACEMENT/);
+assert.match(theme, /export const space = \{/);
+
+// ⚠️ Les graisses s'arrêtent à 700 : Inter n'est chargé qu'en 400/600/700, et
+// un 800 posé à côté le ferait retomber sur la police système — sans rien
+// signaler, et invisible en développement iOS.
+const blocEchelle = theme.slice(theme.indexOf('export const type = {'), theme.indexOf('satisfies Record'));
+assert.doesNotMatch(blocEchelle, /fontWeight/, "l'échelle porte sa graisse dans la police, pas dans fontWeight");
+
+// Sur l'écran converti : plus aucune taille ni graisse écrite à la main, sauf
+// les deux pictogrammes dimensionnés (l'emoji de catégorie, le chevron).
+assert.equal((goal.match(/fontWeight:/g) ?? []).length, 1, 'seul le chevron garde une graisse');
+assert.equal((goal.match(/fontSize: \d+/g) ?? []).length, 2, 'seuls les pictogrammes gardent une taille');
+// Et les espacements tombent tous sur la grille de 4.
+for (const m of goal.matchAll(/(?:margin|padding)(?:Top|Bottom|Left|Right|Vertical|Horizontal)?: (\d+)/g)) {
+  assert.equal(Number(m[1]) % 4, 0, `espacement hors grille : ${m[0]}`);
+}
+for (const m of goal.matchAll(/\bgap: (\d+)/g)) {
+  assert.equal(Number(m[1]) % 4, 0, `gap hors grille : ${m[0]}`);
 }
 
 assert.match(timing, /MIN_PRIMARY_LOADING_MS = 1_200/);
