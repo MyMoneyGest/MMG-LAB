@@ -754,12 +754,15 @@ assert.match(theme, /LA RÈGLE TYPOGRAPHIQUE/);
 assert.match(theme, /JAMAIS de Serif sur un chiffre/);
 
 // Les titres qui POSENT une question portent le serif.
+// Les écrans passés à l'échelle portent le serif par le pas `question` ; les
+// autres le portent encore en clair. Les deux disent la même chose.
+assert.match(theme, /question: \{ fontFamily: fonts\.serifBold/);
+assert.match(newGoal, /title: \{ \.\.\.type\.question/);
 for (const chemin of [
   'src/app/adjust-goal.tsx',
   'src/app/example.tsx',
   'src/app/onboarding/budget.tsx',
   'src/app/onboarding/country.tsx',
-  'src/app/onboarding/new-goal.tsx',
   'src/components/app-dialog.tsx',
   'src/components/balance-modal.tsx',
   'src/components/contribution-choice-modal.tsx',
@@ -839,6 +842,16 @@ for (const m of goal.matchAll(/(?:margin|padding)(?:Top|Bottom|Left|Right|Vertic
 }
 for (const m of goal.matchAll(/\bgap: (\d+)/g)) {
   assert.equal(Number(m[1]) % 4, 0, `gap hors grille : ${m[0]}`);
+}
+// L'écran de création suit, converti le 02/12 : même échelle, même grille.
+assert.match(newGoal, /import \{ colors, radius, type \} from '@\/constants\/theme'/);
+assert.equal((newGoal.match(/fontSize: \d+/g) ?? []).length, 1, 'seul le chevron garde une taille');
+assert.doesNotMatch(newGoal, /fontWeight:/);
+for (const m of newGoal.matchAll(/(?:margin|padding)(?:Top|Bottom|Left|Right|Vertical|Horizontal)?: (\d+)/g)) {
+  assert.equal(Number(m[1]) % 4, 0, `création, espacement hors grille : ${m[0]}`);
+}
+for (const m of newGoal.matchAll(/\bgap: (\d+)/g)) {
+  assert.equal(Number(m[1]) % 4, 0, `création, gap hors grille : ${m[0]}`);
 }
 
 assert.match(timing, /MIN_PRIMARY_LOADING_MS = 1_200/);

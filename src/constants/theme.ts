@@ -153,6 +153,12 @@ export const type = {
   title: { fontFamily: fonts.serifItalic, fontSize: 26, lineHeight: 32 },
   /** Les titres de section. */
   heading: { fontFamily: fonts.sansBold, fontSize: 20, lineHeight: 26 },
+  /**
+   * La question que MMG pose : même corps que le titre de section, en serif.
+   * Le serif/sans est une distinction de VOIX (cf. la règle plus haut), pas de
+   * taille — les deux partagent donc le même pas plutôt que d'en créer un.
+   */
+  question: { fontFamily: fonts.serifBold, fontSize: 20, lineHeight: 26 },
   /** Les chiffres qu'on compare entre eux : objectif, restant, échéances. */
   figure: {
     fontFamily: fonts.sansBold,
