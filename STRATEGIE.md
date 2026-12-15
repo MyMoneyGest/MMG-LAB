@@ -8,9 +8,13 @@ Les chiffres d'usage viennent de la base de mesure et des consoles Apple et Goog
 le 2 décembre. Ils ne sont pas arrondis en faveur du projet.
 
 *Ajouté le 15 décembre : l'historique de la V1 (§2), l'ambition en quatre univers (§7), le
-concurrent GhettoPay (§8) et quatre questions de trajectoire (§9). La première version de ce
+concurrent GhettoPay (§8) et cinq questions de trajectoire (§9). La première version de ce
 document passait sous silence le fait que le projet avait commencé par une application
 connectée, ce qui en faussait la lecture.*
+
+*Ajouté le soir du 15 décembre, après un premier échange avec le fondateur de GhettoPay :
+une **troisième voie** en §8 — lire les soldes mobile money sans jamais détenir les fonds.
+C'est le développement le plus important depuis le rétropédalage de juillet.*
 
 ---
 
@@ -357,6 +361,40 @@ projets n'existent chez aucun des deux concurrents observés, dont les coffres s
 bloquer une somme. Mais cette valeur n'a encore **aucune preuve d'usage**, et c'est là tout le
 problème.
 
+### Une troisième voie, apparue le 15 décembre : lire sans détenir
+
+Le débat était posé en deux termes — manuel ou connecté — et ils semblaient incompatibles :
+
+- **ne pas détenir l'argent** supprime l'agrément, le cantonnement, le capital immobilisé et
+  toute la charge réglementaire ; c'était le principe n°1 du cahier des charges de janvier ;
+- **ne pas imposer de saisie** est la condition pour qu'une application mensuelle soit
+  seulement ouverte.
+
+Il existe un troisième terme : **lire le solde mobile money, sans jamais le détenir.**
+L'utilisateur ne déclare plus ce qu'il a mis de côté, l'application le constate. MMG ne touche
+toujours à rien.
+
+**Ce que ça change sur le plan réglementaire est considérable.** On ne va plus demander à un
+agrégateur le droit de détenir des fonds — on lui demande un **accès en lecture**. Ce n'est
+ni le même dossier, ni le même KYB, ni le même capital. Le mur de janvier redevient une porte.
+
+**Les deux réserves :**
+
+1. **Ce n'est pas un droit, c'est un contrat.** En zone CEMAC il n'existe pas d'équivalent au
+   cadre européen d'accès aux comptes : ce que l'on peut lire dépend entièrement de ce que
+   l'opérateur et l'agrégateur acceptent d'exposer. Or ces plateformes sont construites pour
+   encaisser et verser au profit de marchands ; la lecture du solde personnel d'un particulier
+   par un tiers est un autre produit, qui peut simplement ne pas exister. **À vérifier auprès
+   d'un agrégateur gabonais avant toute autre chose.**
+2. Le repli connu — lire les **SMS de confirmation** Airtel/Moov plutôt qu'une API — ne
+   demande aucun accord, mais se heurte à la politique de Google Play sur la permission SMS,
+   qui refuse la plupart des demandes. À connaître, pas à bâtir dessus.
+
+**Et le bénéfice stratégique dépasse le produit.** Une application qui lit sans détenir est une
+**couche qui peut se poser sur n'importe quel portefeuille**, y compris celui d'un partenaire.
+Ce qui veut dire que collaboration et indépendance cessent d'être exclusives : la trajectoire
+propre de MMG et une alliance éventuelle se renforcent au lieu de s'annuler.
+
 ---
 
 ## 9. Les questions ouvertes
@@ -401,3 +439,7 @@ Celles sur lesquelles un regard extérieur serait utile.
     et d'intégration déjà fait — et un actif se négocie, il ne se donne pas.
 13. L'ambition en quatre univers suppose des équipes et du capital. Faut-il la garder comme
     cap affiché, ou la ranger tant qu'un seul univers n'a pas trouvé ses utilisateurs ?
+14. **La lecture de solde est-elle accessible ?** C'est désormais la première question à
+    poser à un agrégateur gabonais, avant toute autre. Si la réponse est oui, la trajectoire
+    de MMG change ; si elle est non, le manuel redevient la seule option et il faut cesser de
+    l'envisager comme provisoire.
