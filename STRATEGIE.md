@@ -1,10 +1,16 @@
 # MMG / MyMoneyGest — état des lieux et questions ouvertes
 
-**Document de travail, 2 décembre 2026.** Écrit pour être lu par quelqu'un qui ne connaît
-pas le projet : il est autonome, et destiné à servir de base à une discussion de stratégie.
+**Document de travail, 2 décembre 2026 — complété le 15 décembre 2026.** Écrit pour être lu
+par quelqu'un qui ne connaît pas le projet : il est autonome, et destiné à servir de base à
+une discussion de stratégie.
 
 Les chiffres d'usage viennent de la base de mesure et des consoles Apple et Google, relevés
 le 2 décembre. Ils ne sont pas arrondis en faveur du projet.
+
+*Ajouté le 15 décembre : l'historique de la V1 (§2), l'ambition en quatre univers (§7), le
+concurrent GhettoPay (§8) et quatre questions de trajectoire (§9). La première version de ce
+document passait sous silence le fait que le projet avait commencé par une application
+connectée, ce qui en faussait la lecture.*
 
 ---
 
@@ -24,7 +30,54 @@ Première version en juillet 2026, version courante **2.2.0** livrée le 11 nove
 
 ---
 
-## 2. Ce que l'application fait aujourd'hui
+## 2. D'où vient le projet : la V1, le rétropédalage, la version actuelle
+
+**Ce paragraphe est indispensable pour comprendre le reste.** L'application décrite plus bas
+n'est pas le projet d'origine : c'en est le repli.
+
+### La V1, spécifiée le 30 janvier 2026
+
+Un cahier des charges de sept pages, adressé à un **agrégateur Mobile Money** (Intouch cité en
+exemple), décrivait une application **connectée à Airtel Money et Moov Money au Gabon** :
+
+- des **coffres** — des sous-soldes par objectif, parce que « les soldes Mobile Money sont
+  tout-en-un : difficile de répartir son argent par objectifs » ;
+- du **P2P** par numéro, du **cash-in / cash-out**, du **request-to-pay** ;
+- un **budget** avec calcul du reste à vivre ;
+- et un principe non négociable : **MMG ne détient pas les fonds**, qui sont cantonnés chez un
+  établissement agréé. MMG n'est qu'une interface d'initiation et de suivi.
+
+Le document allait jusqu'au RACI entre les acteurs, aux exigences KYB/KYC et AML/CFT, aux
+contraintes BEAC, à la clé d'idempotence contre les doubles débits, aux webhooks signés, à la
+réconciliation journalière, au settlement et au prefunding.
+
+*Transcrit dans `docs/V1-CAHIER-DES-CHARGES.md`, document d'origine dans `docs/`.*
+
+### Pourquoi elle n'a pas été construite
+
+Le cahier des charges contient sa propre réponse : il suppose une société enregistrée, un
+dossier KYB accepté, un cantonnement chez un établissement agréé, probablement du capital
+immobilisé en prefunding, un back-office, un pentest et une disponibilité de 99 %.
+
+Pour une personne seule, salariée par ailleurs, sans capital levé, c'est une liste
+d'empêchements, pas une feuille de route.
+
+### Ce qui a été construit à la place
+
+L'application décrite dans ce document : **manuelle, sans compte, sans serveur de fonds, sans
+agrément**. C'est ce qui restait du projet une fois retirées toutes les dépendances qu'une
+personne seule ne peut pas satisfaire.
+
+**C'est aussi la seule version qui ait jamais été finie et livrée.**
+
+Ce repli a une conséquence qu'il faut nommer : la proposition de valeur a changé de nature.
+La V1 promettait de **ranger de l'argent réel** ; la version actuelle promet d'**aider à tenir
+une méthode**. Le premier est un service, le second est un outil. Ils ne s'adressent pas au
+même besoin et ne se monétisent pas de la même façon.
+
+---
+
+## 3. Ce que l'application fait aujourd'hui
 
 ### Le plan d'épargne
 
@@ -87,7 +140,7 @@ Première version en juillet 2026, version courante **2.2.0** livrée le 11 nove
 
 ---
 
-## 3. Ce que l'application ne fait PAS
+## 4. Ce que l'application ne fait PAS
 
 C'est au moins aussi important que la liste précédente.
 
@@ -103,7 +156,7 @@ C'est au moins aussi important que la liste précédente.
 
 ---
 
-## 4. Où en est le projet, en chiffres
+## 5. Où en est le projet, en chiffres
 
 ### Distribution
 
@@ -153,7 +206,7 @@ non-concurrence du contrat de travail du développeur.
 
 ---
 
-## 5. Comment le succès est censé se mesurer
+## 6. Comment le succès est censé se mesurer
 
 Critère posé dès le départ, jamais modifié :
 
@@ -172,7 +225,7 @@ proches, pas l'attrait du produit.
 
 ---
 
-## 6. Ce qui est visé à moyen terme
+## 7. Ce qui est visé à moyen terme
 
 Par ordre de ce qui est écrit dans le suivi du projet, pas nécessairement de priorité.
 
@@ -192,15 +245,81 @@ Par ordre de ce qui est écrit dans le suivi du projet, pas nécessairement de p
 5. **Créer une entreprise**, envisagé surtout pour échapper à la règle des 12 testeurs —
    suspendu à la question du conflit d'intérêts avec l'employeur.
 
+### L'ambition longue, telle qu'elle est formulée aujourd'hui
+
+Au-delà du moyen terme, le projet est pensé comme **un écosystème de gestion financière et de
+réalisation de projets**, structuré en quatre univers complémentaires sur une infrastructure
+commune (partenaires financiers, sécurité, gestion des flux, traçabilité, conformité) :
+
+| Univers | Pour qui | Ce qu'il porte |
+|---|---|---|
+| **Personal** | Particuliers | Budget, coffres d'épargne, objectifs, transferts et paiements, tontines et cagnottes, multi-comptes et devises |
+| **Merchant** | Commerçants, indépendants | Encaissements, paiement par QR, historique des ventes, suivi des recettes, facturation, trésorerie |
+| **Business** | Entreprises | Collaborateurs, rôles et habilitations, factures, circuits de validation, suivi comptable, budgets par activité |
+| **Services** | Accompagnement de projets | Agents dédiés, suivi de réalisation, prestataires, suivi des dépenses, justificatifs, reporting au client |
+
+Les noms sont des propositions de structuration, pas des marques arrêtées.
+
+**Deux choses à dire sur cette vision, et elles ne se contredisent pas.**
+
+Elle est **cohérente** : les quatre univers partagent la même infrastructure, et chacun est un
+prolongement plausible du précédent — on passe du particulier au commerçant qu'il paie, puis à
+l'entreprise qui emploie, puis au projet qu'elle finance.
+
+Elle est aussi **hors de portée de l'état actuel**, et de plusieurs ordres de grandeur. La
+version livrée ne couvre qu'une fraction du seul univers Personal — budget, objectifs, une
+forme de coffre — sans transferts, sans paiements, sans tontines, sans multi-comptes. Les
+univers Business et Services supposent des équipes, pas une personne.
+
+Son utilité aujourd'hui est donc **de donner une direction, pas un plan**. Et la question
+qu'elle pose est celle de l'ordre : par quel bout commencer, et avec qui.
+
 ---
 
-## 7. Le paysage, et la tension centrale
 
-### Un concurrent observé de près
+---
 
-**Paykko** : application d'épargne et de tontine, ~100 000 installations, présente dans une
-dizaine de pays africains, 1 520 avis. Elle fait **l'inverse** de MMG sur le point décisif :
-elle détient l'argent et se connecte au mobile money.
+## 8. Le paysage, et la tension centrale
+
+### GhettoPay — quelqu'un a construit la V1
+
+Découverte en novembre 2026, conçue à Libreville, **active au Gabon**. Un contact direct avec
+le fondateur a été établi ; un premier échange téléphonique a lieu le 15 décembre 2026.
+
+Elle couvre **le périmètre du cahier des charges de janvier**, et davantage : envoi et
+réception par numéro ou QR, recharge et retrait via **Airtel Money et Moov Money**, **Coffre**
+(bloquer une somme jusqu'à une date), **tontine**, budget par catégorie, et des **comptes
+marchands** avec encaissement par QR sans terminal.
+
+Modèle économique déjà chiffré et public : recevoir 0 F, payer un commerçant 0 F, **envoyer
+1,5 %**, **retirer 2 %**, **recharger 2,5 %**, commission marchand **1 %** payée par le
+commerçant, **casser un coffre en avance 2 %**. Pas d'abonnement.
+
+Deux choix délibérés, affirmés dans leur propre FAQ :
+
+- **Numéro gabonais obligatoire** — « toute personne de 18 ans et plus avec un numéro de
+  téléphone au Gabon ». C'est leur définition de marché, et probablement une contrainte des
+  rails et de la conformité.
+- **Pas sur les magasins d'applications** — « GhettoPay s'ouvre dans le navigateur de ton
+  téléphone ». C'est une **PWA assumée**, qui évite la revue des stores et, au passage, la
+  règle des 12 testeurs qui bloque MMG depuis septembre.
+
+**Le point qu'il reste à élucider :** leur page dit « GhettoPay garde ton argent ». Si c'est
+exact, c'est l'inverse du principe non négociable de la V1 (non-détention, cantonnement chez
+un établissement agréé) — et cela suppose un agrément d'émetteur de monnaie électronique ou le
+statut d'agent d'un établissement agréé. C'est la première question à leur poser, parce
+qu'elle détermine à qui on parle.
+
+**Ce que leur existence prouve, et ce qu'elle ne prouve pas.** Elle prouve que l'intuition de
+janvier était juste et qu'elle est exécutable au Gabon. Elle ne prouve pas que MMG aurait pu
+l'exécuter : le cahier des charges listait précisément les dépendances qu'une personne seule
+ne peut pas satisfaire.
+
+### Paykko — le même pari, en plus grand
+
+Application d'épargne et de tontine, ~100 000 installations, une dizaine de pays africains,
+1 520 avis. Elle fait **l'inverse** de MMG sur le point décisif : elle détient l'argent et se
+connecte au mobile money.
 
 Deux constats tirés de son examen :
 
@@ -229,9 +348,18 @@ porte l'argument de confiance (« rien ne quitte votre téléphone ») et suppri
 réglementaire. Il impose en retour une friction à chaque versement, et interdit toute
 vérification de ce que l'utilisateur déclare.
 
+L'existence de GhettoPay durcit cette question au lieu de la trancher. Le manuel n'a jamais
+été choisi pour ses qualités : il a été ce qui restait. La question honnête n'est donc pas
+« manuel ou connecté ? » mais : **ce qui a été construit depuis a-t-il créé une valeur propre,
+qui tiendrait même à côté d'une app connectée ?** La réponse plaide plutôt oui — le plan, la
+capacité prudente, le rythme, le report sans reproche, le diagnostic sur l'ensemble des
+projets n'existent chez aucun des deux concurrents observés, dont les coffres se contentent de
+bloquer une somme. Mais cette valeur n'a encore **aucune preuve d'usage**, et c'est là tout le
+problème.
+
 ---
 
-## 8. Les questions ouvertes
+## 9. Les questions ouvertes
 
 Celles sur lesquelles un regard extérieur serait utile.
 
@@ -260,3 +388,16 @@ Celles sur lesquelles un regard extérieur serait utile.
 **Sur la méthode**
 9. Cinq mois de développement soigné pour une poignée d'utilisateurs : le produit est-il en
    avance sur sa distribution, et si oui, que faudrait-il arrêter de construire ?
+
+**Sur la trajectoire, depuis que la V1 est redevenue visible**
+10. La PWA : GhettoPay se passe entièrement des magasins d'applications. Est-ce transposable à
+    MMG, et est-ce la sortie du blocage des 12 testeurs — ou un renoncement à la crédibilité
+    que donne une fiche de store quand on parle d'argent ?
+11. Quelqu'un a exécuté la V1. Cela invite-t-il à **reprendre la trajectoire connectée** avec
+    un partenaire qui a déjà les rails, ou au contraire à **assumer définitivement** le
+    créneau de la méthode, que personne n'occupe ?
+12. S'il doit y avoir collaboration : qu'est-ce qui est apporté, qu'est-ce qui est gardé, et
+    sous quelle forme écrite ? Le cahier des charges V1 est un actif — travail de conformité
+    et d'intégration déjà fait — et un actif se négocie, il ne se donne pas.
+13. L'ambition en quatre univers suppose des équipes et du capital. Faut-il la garder comme
+    cap affiché, ou la ranger tant qu'un seul univers n'a pas trouvé ses utilisateurs ?
