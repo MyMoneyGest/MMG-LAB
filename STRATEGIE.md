@@ -378,22 +378,43 @@ toujours à rien.
 agrégateur le droit de détenir des fonds — on lui demande un **accès en lecture**. Ce n'est
 ni le même dossier, ni le même KYB, ni le même capital. Le mur de janvier redevient une porte.
 
-**Les deux réserves :**
+### Vérification faite le soir même : la voie est fermée chez eBilling
 
-1. **Ce n'est pas un droit, c'est un contrat.** En zone CEMAC il n'existe pas d'équivalent au
-   cadre européen d'accès aux comptes : ce que l'on peut lire dépend entièrement de ce que
-   l'opérateur et l'agrégateur acceptent d'exposer. Or ces plateformes sont construites pour
-   encaisser et verser au profit de marchands ; la lecture du solde personnel d'un particulier
-   par un tiers est un autre produit, qui peut simplement ne pas exister. **À vérifier auprès
-   d'un agrégateur gabonais avant toute autre chose.**
-2. Le repli connu — lire les **SMS de confirmation** Airtel/Moov plutôt qu'une API — ne
-   demande aucun accord, mais se heurte à la politique de Google Play sur la permission SMS,
-   qui refuse la plupart des demandes. À connaître, pas à bâtir dessus.
+La documentation développeur d'eBilling (Digitech Africa), l'agrégateur par lequel passe
+GhettoPay, est publique et complète. **Elle ne contient aucun accès en lecture au solde d'un
+particulier.** L'API est entièrement marchande :
 
-**Et le bénéfice stratégique dépasse le produit.** Une application qui lit sans détenir est une
-**couche qui peut se poser sur n'importe quel portefeuille**, y compris celui d'un partenaire.
-Ce qui veut dire que collaboration et indépendance cessent d'être exclusives : la trajectoire
-propre de MMG et une alliance éventuelle se renforcent au lieu de s'annuler.
+- **PAYIN** — créer une facture, l'envoyer, déclencher un **USSD Push** que le client valide
+  par son code PIN, consulter le statut, rembourser ;
+- **PAYOUT** (API SHAP) — verser vers le portefeuille Mobile Money d'un bénéficiaire ;
+- `GET /merchant/balance` — **le solde du marchand**, pas celui du client. La documentation est
+  explicite : *« Un payout est débité de votre solde marchand : contrôlez
+  GET /merchant/balance avant d'ordonner. »*
+
+Il n'existe ni parcours de consentement, ni liaison de compte, ni lecture tierce. Le MSISDN du
+client n'est qu'une cible de facturation ou de versement.
+
+**Et la conséquence est plus large que l'absence d'une fonction.** Toute utilisation d'eBilling
+suppose d'être marchand avec un solde chez eux — donc **de détenir de l'argent**. Il n'y a pas
+d'usage de cet agrégateur qui préserve le principe de non-détention. La troisième voie
+n'existe pas sur ces rails.
+
+Restent deux pistes, faibles l'une et l'autre : les API directes Airtel et Moov, qui relèvent
+du même modèle marchand et ne sont pas documentées publiquement ; et la lecture des **SMS de
+confirmation**, qui ne demande aucun accord mais se heurte à la politique de Google Play sur
+la permission SMS, laquelle refuse la plupart des demandes.
+
+**Conclusion, à assumer : le manuel n'est pas une étape, c'est l'état du marché.** Tant qu'il
+n'existe pas en zone CEMAC d'équivalent à l'accès aux comptes de paiement, une application qui
+refuse de détenir l'argent ne peut pas lire les soldes. La saisie déclarative n'est pas un
+pis-aller provisoire : c'est le prix du principe de non-détention, et il faut concevoir
+l'application en conséquence — en rendant la déclaration la plus légère possible plutôt qu'en
+attendant de pouvoir s'en passer.
+
+**Corollaire sur GhettoPay.** Puisque eBilling ne fait qu'encaisser et verser pour un marchand,
+leur « coffre » ne peut être qu'une écriture sur leur propre position. **Ils détiennent donc
+bien les fonds de leurs utilisateurs**, et l'exigence bancaire de 100 millions de FCFA s'en
+trouve expliquée. L'hypothèse du §précédent n'en est plus vraiment une.
 
 ---
 
@@ -439,7 +460,9 @@ Celles sur lesquelles un regard extérieur serait utile.
     et d'intégration déjà fait — et un actif se négocie, il ne se donne pas.
 13. L'ambition en quatre univers suppose des équipes et du capital. Faut-il la garder comme
     cap affiché, ou la ranger tant qu'un seul univers n'a pas trouvé ses utilisateurs ?
-14. **La lecture de solde est-elle accessible ?** C'est désormais la première question à
-    poser à un agrégateur gabonais, avant toute autre. Si la réponse est oui, la trajectoire
-    de MMG change ; si elle est non, le manuel redevient la seule option et il faut cesser de
-    l'envisager comme provisoire.
+14. ~~La lecture de solde est-elle accessible ?~~ **Répondu le 15 décembre : non.** La
+    documentation eBilling est marchande de bout en bout, sans lecture du solde d'un
+    particulier. La vraie question devient : **puisque la déclaration manuelle est
+    structurelle et non provisoire, qu'est-ce qui la rendrait assez légère pour qu'on la
+    fasse sans y penser ?** C'est désormais un problème de conception, plus un problème
+    d'accès.
