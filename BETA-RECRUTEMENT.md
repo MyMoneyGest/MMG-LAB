@@ -262,3 +262,82 @@ Je suis le créateur et répondrai volontiers aux questions techniques ou de con
    explicite.
 6. Hardware.fr après lecture du topic et de ses règles locales.
 7. Relance iPhone seulement lorsque le lien TestFlight est réellement actif.
+
+## Éléments à tester — TestFlight
+
+Texte collé dans App Store Connect, champ « Éléments à tester » d'un build. Il s'affiche dans
+TestFlight sous le bouton d'installation. **Texte brut** : pas de gras, pas de puces — les
+retours à la ligne sont tout ce dont on dispose. Limite Apple : 4 000 caractères.
+
+> ⚠️ **Contrainte du 31/07, applicable ici.** Ce texte part à *tous* les testeurs du build,
+> cohorte de décision comprise, qui doit recevoir MMG « comme un outil fini : aucun engagement
+> de test et aucune consigne artificielle sur les rappels ». Les demandes sont donc rédigées en
+> invitations (« si tu te sens de le faire »), jamais en obligations, et **rien n'y demande
+> d'ouvrir l'app ni de modifier son rythme**. Le point 4 dit même l'inverse — c'est lui qui
+> protège le seul signal qui compte.
+
+### Build 8 — version 2.3.0 (19 décembre 2026)
+
+```text
+Merci de prendre le temps. Cette version change surtout des choses invisibles. Trois points
+méritent ton œil — et le quatrième te demande de ne rien faire de particulier.
+
+1. LA SAUVEGARDE, ET SURTOUT LE RETOUR
+
+C'est le point le plus important, et il n'a jamais été vérifié sur un iPhone.
+
+Menu, puis « Sauvegarder mes données » : un fichier daté part dans le partage iOS. Enregistre-le
+dans Fichiers ou envoie-le-toi par mail — il doit survivre à la suppression de l'app.
+
+Ensuite, SEULEMENT si tu as bien le fichier sous la main et que tu te sens de le faire :
+supprime MMG, réinstalle-la depuis TestFlight, puis Menu, « Restaurer une sauvegarde ».
+
+Ce que je cherche à savoir : tes projets reviennent-ils entiers, montants, dates et historique
+compris ? Et est-ce qu'un rappel arrive bien après la restauration ?
+
+Supprimer l'app efface tes projets du téléphone : sans le fichier, ils ne reviennent pas. Si tu
+as le moindre doute, ne désinstalle pas. L'export seul m'aide déjà beaucoup.
+
+2. LES VIBRATIONS
+
+L'app vibre désormais à quatre moments distincts, et nulle part ailleurs. Enregistre un
+versement, change ton jour de rappel, supprime un projet : les trois doivent se sentir
+différemment. Dis-moi si l'une détonne, ou si quelque chose vibre là où ça te paraît déplacé.
+
+3. L'ÉCRAN DE CRÉATION, AU DOIGT
+
+Il a été construit sur ordinateur, jamais éprouvé au pouce. Je voudrais savoir si les durées
+(3 mois, 6 mois, 1 an, 2 ans) défilent et se choisissent sans peine, si tous les champs
+acceptent la saisie, et si le calendrier réagit dès le premier appui.
+
+4. CE QUE JE TE DEMANDE DE NE PAS FAIRE
+
+Ne te force pas à ouvrir l'app. Ce que je cherche à savoir, c'est si on y revient de soi-même —
+si tu l'ouvres chaque jour pour bien faire, je ne l'apprendrai jamais. Utilise-la comme une app
+que tu aurais choisie toi-même, ou laisse-la dormir. Les deux me renseignent autant.
+
+DEUX CHOSES À SAVOIR
+
+Accepte les notifications quand l'app te le demande : sans elles, rien de ce qui précède ne peut
+fonctionner.
+
+Il se peut qu'un message arrive entre deux rappels, ou après une absence. C'est voulu, il ne
+demande jamais rien, et il n'y a rien à en faire.
+
+POUR ME DIRE QUELQUE CHOSE
+
+Une capture d'écran suivie d'un retour TestFlight me parvient directement. Le numéro de version
+est en bas du menu : recopie-le si tu signales un souci.
+```
+
+**D'où viennent ces trois demandes** (suivi des chantiers) :
+
+| Point | Chantier | En attente depuis |
+|---|---|---|
+| 1. Sauvegarde | `liv-export-import`, toujours *en cours* faute d'aller-retour sur appareil | 11/11/2026 |
+| 2. Vibrations | `liv-haptique-etendu` — un navigateur n'a pas de moteur haptique | 12/11/2026 |
+| 3. Création au doigt | `bug-artefacts-pc` — trois blocages vus en démo sur PC, jamais rejoués | 01/11/2026 |
+
+Le coup de pouce n'a pas son propre point : il est **actif par défaut depuis la 2.3.0** et doit
+être rencontré sans y être préparé, sinon on ne saura pas s'il surprend. La mention des « deux
+choses à savoir » suffit à ce qu'il n'inquiète personne.
