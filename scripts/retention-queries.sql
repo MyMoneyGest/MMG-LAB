@@ -9,12 +9,17 @@
 --  Rappel des événements enregistrés (table `events`) :
 --    app_open, goal_created, contribution_logged, reminder_opened,
 --    reminder_postponed, balance_confirmed, rebalance_decided, goal_deleted,
---    nudge_shown.
+--    nudge_shown, onboarding_step.
 --  ⚠️ nudge_shown = affichage d'un coup de pouce (relance douce). Ce N'EST PAS un
 --     signal d'activité/rétention : ne JAMAIS le compter comme un retour. Les
 --     requêtes de rétention ci-dessous s'appuient sur contribution_logged (dépôt),
 --     donc l'excluent déjà ; il sert seulement à analyser l'effet des coups de pouce
 --     (par déclencheur A/B), pas à mesurer l'implication.
+--  ⚠️ onboarding_step = une étape du parcours de création a été ATTEINTE. Même
+--     statut que nudge_shown, et le même piège : ouvrir un écran n'est pas revenir
+--     dans l'app. Ne JAMAIS le compter comme un retour — il ne sert qu'à lire
+--     l'entonnoir (§2.b). Déduplication par SESSION, donc un entonnoir se compte
+--     en count(distinct install_id), jamais en count(*).
 --  Colonnes utiles : install_id (qui), event_type (quoi), created_at (quand),
 --    platform, app_version, metadata (détails en JSON).
 --  Clés metadata connues :
@@ -26,6 +31,10 @@
 --        eu lieu est enregistré. La mesure de rétention n'a besoin que de ça.)
 --    rebalance_decided    → choice ('applied'/'kept'/'deferred')
 --    nudge_shown          → trigger ('mid_cycle'/'inactivity')
+--    onboarding_step      → step ('country'/'goal_form'/'budget'/'goal_plan')
+--    reminder_opened      → source ('notification'/'in_app'), à partir de la 2.3.0
+--    app_open, goal_created → notifPermission ('granted'/'denied'/'blocked'/
+--                           'unavailable'), à partir de la 2.3.0
 --
 --  Principe de mesure (brief §5) : rétention au 3e rappel mensuel.
 --    Dénominateur = personnes ayant créé un projet.
@@ -280,7 +289,45 @@ order by ouvertures desc;
 -- SECTION 2 — ENTONNOIR D'ACTIVATION (combien franchissent chaque étape)
 -- ############################################################################
 
--- 2.b  ⭐ LA FUITE EST AVANT LE PREMIER RAPPEL (constat du 19/12/2026).
+-- 2.a  De l'ouverture au premier versement.
+select
+  count(distinct install_id) filter (where event_type = 'app_open')             as ont_ouvert_lapp,
+  count(distinct install_id) filter (where event_type = 'goal_created')         as ont_cree_un_projet,
+  count(distinct install_id) filter (where event_type = 'contribution_logged'
+                                        and metadata->>'type' = 'deposit')       as ont_verse_au_moins_1x
+from events_reels;
+
+
+-- 2.b  ⭐ OÙ LES GENS S'ARRÊTENT DANS LE PARCOURS DE CRÉATION (depuis la 2.3.0).
+--      La question que le 19/12 a posée sans pouvoir y répondre : 62 personnes
+--      entrées, 23 projets créés, et RIEN entre les deux pour dire où partaient
+--      les trente-neuf autres.
+--      ⚠️ `country` est la seule étape antérieure à app_open (qui attend le pays) :
+--      c'est donc le seul vrai sommet de l'entonnoir. Un écart entre `country` et
+--      app_open mesure exactement les gens qui renoncent sur le premier écran —
+--      ceux qui, avant la 2.3.0, n'existaient dans aucune mesure.
+--      ⚠️ `budget` est un DÉTOUR depuis le formulaire, pas une étape obligatoire :
+--      il n'a pas sa place dans la suite ordonnée, et un taux de passage faible
+--      n'y est pas un abandon. Comparer plutôt « revenus au formulaire après le
+--      détour » pour savoir si ce détour ramène ou perd.
+with etapes as (
+  select metadata->>'step' as step, install_id
+  from events_reels
+  where event_type = 'onboarding_step'
+)
+select e.rang, e.step as etape,
+       count(distinct x.install_id) as personnes
+from (values (1, 'country'), (2, 'goal_form'), (3, 'goal_plan'), (99, 'budget'))
+       as e(rang, step)
+left join etapes x on x.step = e.step
+group by e.rang, e.step
+union all
+select 4, 'goal_created (projet existant)', count(distinct install_id)
+from events_reels where event_type = 'goal_created'
+order by 1;
+
+
+-- 2.c  ⭐ LA FUITE EST AVANT LE PREMIER RAPPEL (constat du 19/12/2026).
 --      L'installation médiane ouvre MMG une seule fois. Sur 23 créateurs de projet,
 --      7 revenaient après 7 jours, 4 après 30, 1 après 60 — or le premier rappel
 --      tombe jusqu'à 30 jours après la création. Le rituel n'a jamais été testé.
@@ -300,14 +347,6 @@ select 'revenus apres '||j||' jours',
           on e.install_id = g.install_id
          and e.created_at > g.t + make_interval(days => j))::text
 from (values (7), (30), (60), (90)) as seuils(j);
-
--- 2.a  De l'ouverture au premier versement.
-select
-  count(distinct install_id) filter (where event_type = 'app_open')             as ont_ouvert_lapp,
-  count(distinct install_id) filter (where event_type = 'goal_created')         as ont_cree_un_projet,
-  count(distinct install_id) filter (where event_type = 'contribution_logged'
-                                        and metadata->>'type' = 'deposit')       as ont_verse_au_moins_1x
-from events_reels;
 
 
 -- ############################################################################

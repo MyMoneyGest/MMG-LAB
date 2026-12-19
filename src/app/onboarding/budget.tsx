@@ -1,5 +1,5 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { AppHeader } from '@/components/app-header';
@@ -12,6 +12,7 @@ import {
   clearGlobalRebalanceReview,
   deferGlobalRebalance,
 } from '@/lib/actions';
+import { trackOnboardingStep } from '@/lib/analytics';
 import { parseAmountInput } from '@/lib/format';
 import {
   buildGlobalRebalanceProposal,
@@ -34,6 +35,22 @@ export default function BudgetScreen() {
   const budget = useStore((s) => s.budget);
   const goals = useStore((s) => s.goals);
   const setBudget = useStore((s) => s.setBudget);
+
+  // Compté comme étape quand on y arrive AUTREMENT que par le menu.
+  //
+  // Les deux entrées d'aujourd'hui : `returnToGoal` depuis le formulaire de
+  // création — c'est le détour qu'on veut mesurer, et il revient au formulaire —
+  // et `standalone` depuis le menu, qui est le geste d'un utilisateur installé,
+  // pas un pas vers un premier projet. Les confondre gonflerait l'entonnoir dans
+  // le sens flatteur. Un arrivant sans paramètre repart vers la création (voir la
+  // sortie plus bas) : il compte donc aussi.
+  //
+  // ⚠️ Le garde-fou s'écrit ici en excluant le menu, et surtout pas en exigeant
+  // `returnToGoal` : un troisième chemin vers cet écran serait alors muet, et
+  // l'entonnoir perdrait une marche sans que rien ne le signale.
+  useEffect(() => {
+    if (standalone !== '1') trackOnboardingStep('budget');
+  }, [standalone]);
 
   const [income, setIncome] = useState(budget ? amountInput(String(budget.income)) : '');
   const [fixed, setFixed] = useState(budget ? amountInput(String(budget.fixedCharges)) : '');

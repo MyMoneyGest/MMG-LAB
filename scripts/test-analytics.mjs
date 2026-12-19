@@ -84,6 +84,40 @@ assert.match(
 // Identité du build dans chaque ligne (chantiers `liv-version-visible` et
 // `dette-flag-test`). Les deux pannes de mesure ont commencé par la même
 // question sans réponse : sur quelle version est la personne qui signale ?
+// ── L'entonnoir de création : savoir OÙ les gens s'arrêtent (19/12) ──
+//
+// Entre app_open et goal_created il n'y avait rien : 62 personnes entrées, 23
+// projets créés, et aucune donnée pour dire où partaient les trente-neuf autres.
+const country = read('src/app/onboarding/country.tsx');
+const newGoal = read('src/app/onboarding/new-goal.tsx');
+assert.match(analytics, /\| 'onboarding_step'/);
+// Le piège de cette mesure est de la lire comme de l'activité : ouvrir un écran
+// n'est pas revenir dans l'app. Même statut que nudge_shown, et la raison doit
+// rester écrite là où quelqu'un la lira avant d'écrire une requête.
+assert.match(analytics, /EXPOSITION[\s\S]{0,200}\| 'onboarding_step'/);
+assert.match(retentionQueries, /onboarding_step = une étape du parcours de création a été ATTEINTE/);
+assert.match(retentionQueries, /Ne JAMAIS le compter comme un retour/);
+// Déduplication par SESSION : revenir à l'étape 1 ne doit pas gonfler le compte,
+// mais retenter le lendemain est une information réelle. D'où count(distinct …).
+assert.match(analytics, /const stepsSeenThisSession = new Set<OnboardingStep>\(\)/);
+assert.match(analytics, /if \(stepsSeenThisSession\.has\(step\)\) return;/);
+assert.match(retentionQueries, /count\(distinct install_id\), jamais en count\(\*\)/);
+// `country` est le SEUL point du parcours antérieur à app_open, qui attend le
+// pays : sans lui, celui qui renonce sur le premier écran n'existe nulle part.
+assert.match(country, /if \(settings !== '1'\) trackOnboardingStep\('country'\)/);
+// Les deux étapes du formulaire, suivies par l'état `step` lui-même : un seul
+// point d'appel, donc rien à oublier si une étape est ajoutée un jour.
+assert.match(newGoal, /trackOnboardingStep\(step === 1 \? 'goal_form' : 'goal_plan'\)/);
+// Le budget est une étape partout SAUF depuis le menu : là c'est le geste d'un
+// utilisateur installé, et le compter gonflerait l'entonnoir dans le sens
+// flatteur. Écrit en excluant le menu, et surtout pas en exigeant `returnToGoal`
+// — un troisième chemin vers cet écran serait alors muet, et l'entonnoir
+// perdrait une marche sans que rien ne le signale. Première version de ce
+// garde-fou : elle exigeait les deux absences, donc elle ne se déclenchait
+// jamais, puisque toute entrée porte l'un ou l'autre.
+assert.match(budgetScreen, /if \(standalone !== '1'\) trackOnboardingStep\('budget'\)/);
+assert.doesNotMatch(budgetScreen, /returnToGoal === '1'[\s\S]{0,60}trackOnboardingStep/);
+
 const buildInfo = read('src/lib/build-info.ts');
 const menu = read('src/components/menu-modal.tsx');
 const easJson = read('eas.json');

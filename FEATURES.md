@@ -434,7 +434,8 @@ Dernière mise à jour : 2026-08-11 (Claude Code).
 ## 13. Tracking de rétention (Supabase)
 
 - **Quoi** : événements pseudonymisés dans la table `events` du projet MMG-LAB — `app_open`
-  (pays + devise sélectionnés + état de la permission de notification), `goal_created`
+  (pays + devise sélectionnés + état de la permission de notification), `onboarding_step`
+  (étape du parcours de création atteinte), `goal_created`
   (catégorie générale + rythme + mode
   guidé/libre + délai d'activation en jours + pays/devise + état de la permission),
   `contribution_logged` (type
@@ -460,6 +461,23 @@ Dernière mise à jour : 2026-08-11 (Claude Code).
   volontairement exclus du tracking afin de ne pas fausser la mesure de rétention.
   Le coup de pouce de mi-cycle est lui aussi exclu : ni son ouverture ni le lancement de l'app
   qu'elle provoque ne produisent `reminder_opened` ou `app_open`.
+- **L'entonnoir de création, instrumenté le 19/12/2026.** Entre `app_open` et `goal_created` il
+  n'y avait rien : 62 personnes entrées, 23 projets créés, et aucune donnée pour dire où
+  partaient les trente-neuf autres — un abandon au pays, un au budget et un devant le
+  formulaire produisaient le même silence. `onboarding_step` porte `step` :
+  `country`, `goal_form`, `budget`, `goal_plan`.
+  - **`country` était le trou le plus profond** : `app_open` n'est tracé qu'une fois le pays
+    choisi, donc quiconque renonçait sur le premier écran n'existait dans **aucune** mesure.
+    Vérifié à l'écran : l'événement `country` précède bien le premier `app_open`.
+  - **`budget` est un détour, pas une marche.** Il n'est compté que si l'on n'arrive pas par le
+    menu — ajuster son budget en utilisateur installé n'est pas un pas vers un premier projet.
+    Le garde-fou exclut le menu plutôt que d'exiger `returnToGoal`, sinon un troisième chemin
+    vers cet écran serait muet et l'entonnoir perdrait une marche en silence.
+  - **Déduplication par session, pas par installation** : revenir à l'étape 1 ne gonfle pas le
+    compte, mais retenter le lendemain est une information réelle. Un entonnoir se lit donc en
+    `count(distinct install_id)`, jamais en `count(*)`. Lecture : `retention-queries.sql` §2.b.
+  - ⚠️ **Ce n'est pas un signal d'activité** — ouvrir un écran n'est pas revenir dans l'app.
+    Même statut que `nudge_shown`, et le même piège : à exclure de toute mesure de rétention.
 - **Deux angles morts fermés le 19/12/2026**, après un relevé qui montrait **1 seul rappel
   ouvert pour 23 projets créés** sans qu'on puisse dire pourquoi :
   - `reminder_opened` ne naissait que du listener des réponses aux notifications. L'autre

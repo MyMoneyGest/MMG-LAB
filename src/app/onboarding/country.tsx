@@ -9,6 +9,7 @@ import { CountryPickerModal } from '@/components/country-picker-modal';
 import { Button, Card, Field, Screen } from '@/components/ui';
 import { colors, fonts, radius } from '@/constants/theme';
 import { changeLocale } from '@/lib/actions';
+import { trackOnboardingStep } from '@/lib/analytics';
 import { COUNTRIES, CURRENCIES, formatMoney } from '@/lib/currency';
 import {
   fetchSuggestedExchangeRate,
@@ -36,6 +37,14 @@ export default function CountryScreen() {
   const hasFinancialData = useStore(
     (state) => Boolean(state.budget) || state.goals.length > 0
   );
+  // Premier écran du premier lancement, et le seul point du parcours qui se
+  // situe AVANT `app_open` (lui attend le pays). Sans cette ligne, quelqu'un qui
+  // renonce ici n'apparaît dans aucune mesure. Une visite depuis les réglages
+  // n'est pas un premier pas : elle ne compte pas.
+  useEffect(() => {
+    if (settings !== '1') trackOnboardingStep('country');
+  }, [settings]);
+
   const [selectedCode, setSelectedCode] = useState(() => suggestedCountryCode(savedCountry));
   const [pickerOpen, setPickerOpen] = useState(false);
   const [saving, setSaving] = useState(false);

@@ -21,6 +21,10 @@ export type EventType =
   // Coup de pouce affiché (déclencheur A/B en metadata). JAMAIS un signal de
   // rétention/engagement : à exclure des mesures d'activité (cf. retention-queries.sql).
   | 'nudge_shown'
+  // Étape du parcours de création atteinte. Même statut que `nudge_shown` : c'est
+  // de l'EXPOSITION, jamais de l'engagement, et ça doit être exclu de toute mesure
+  // d'activité — sinon ouvrir un écran compterait comme revenir dans l'app.
+  | 'onboarding_step'
   | 'goal_deleted';
 
 /**
@@ -98,6 +102,43 @@ export function track(
     if (!error) return;
     useStore.getState().queueEvents([row], error);
   });
+}
+
+/**
+ * Étapes du parcours de création, dans l'ordre où on les franchit.
+ *
+ * `budget` est à part : c'est un DÉTOUR depuis le formulaire, pas une étape
+ * obligatoire. Le distinguer permet de voir si ce détour ramène les gens ou les
+ * perd — on ne peut pas le savoir si on le compte comme les autres.
+ */
+export type OnboardingStep = 'country' | 'goal_form' | 'budget' | 'goal_plan';
+
+/**
+ * Une étape franchie, une fois par session.
+ *
+ * Pourquoi ce chantier existe : entre `app_open` et `goal_created` il n'y avait
+ * RIEN. Le relevé du 19/12 montre 62 personnes entrées et 23 projets créés —
+ * trente-neuf parties en chemin, sans qu'aucune donnée ne dise où. Un abandon au
+ * choix du pays, un au budget et un devant le formulaire produisaient exactement
+ * la même absence, et on ne peut pas choisir un remède sans connaître l'endroit.
+ *
+ * Et il y avait un angle mort au tout début : `app_open` n'est tracé qu'une fois
+ * le pays choisi (pour ne pas classer la ligne en « pays inconnu »). Quelqu'un qui
+ * renonce sur le premier écran n'existait donc dans AUCUNE mesure. L'étape
+ * `country` est la seule chose qui le rende visible — attendre d'avoir son pays
+ * pour le compter revenait à ne compter que ceux qui sont restés.
+ *
+ * Dédupliqué pour la session en cours, pas pour l'installation : revenir à
+ * l'étape 1 puis repartir ne doit pas gonfler le compte, mais rouvrir l'app le
+ * lendemain et retenter est une information réelle. Le dénominateur d'un
+ * entonnoir se lit donc en `count(distinct install_id)`, jamais en `count(*)`.
+ */
+const stepsSeenThisSession = new Set<OnboardingStep>();
+
+export function trackOnboardingStep(step: OnboardingStep): void {
+  if (stepsSeenThisSession.has(step)) return;
+  stepsSeenThisSession.add(step);
+  track('onboarding_step', { metadata: { step } });
 }
 
 /**

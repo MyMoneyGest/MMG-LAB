@@ -48,7 +48,8 @@ export default function LegalScreen() {
         <Text style={styles.section}>Mesure d'usage pendant le test</Text>
         <Text style={styles.paragraph}>
           Pour vérifier la fiabilité du rituel et améliorer l'app, MMG transmet à Supabase des
-          événements techniques pseudonymisés : ouverture de l'app, création ou suppression
+          événements techniques pseudonymisés : ouverture de l'app, étape atteinte dans le
+          parcours de création, création ou suppression
           d'un projet, versement confirmé, rappel ouvert ou reporté, confirmation périodique du
           solde et choix face à une proposition de réajustement. Le solde réel n'est jamais
           transmis. Ces événements sont reliés à un identifiant d'installation aléatoire, pas à

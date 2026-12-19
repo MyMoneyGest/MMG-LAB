@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -13,6 +13,7 @@ import { PlanSummaryDark } from '@/components/plan-summary';
 import { Button, Card, DatePickerField, Field, Screen, StepIndicator } from '@/components/ui';
 import { colors, radius, type } from '@/constants/theme';
 import { createGoal } from '@/lib/actions';
+import { trackOnboardingStep } from '@/lib/analytics';
 import { maxAmountFor } from '@/lib/currency';
 import {
   formatDate,
@@ -122,6 +123,15 @@ export default function NewGoalScreen() {
   const clearError = useCallback(() => setError(null), []);
   const [saving, setSaving] = useState(false);
   const [step, setStep] = useState<1 | 2>(1);
+
+  // Les deux étapes du formulaire. Le franchissement de la seconde est le signal
+  // qui manquait le plus : quelqu'un qui a rempli son objectif et son montant a
+  // fait l'effort d'y réfléchir, et il n'y a plus qu'un bouton entre lui et un
+  // projet. Perdre les gens là ne veut pas dire la même chose que les perdre
+  // devant un formulaire vide, et c'est pourtant le même silence aujourd'hui.
+  useEffect(() => {
+    trackOnboardingStep(step === 1 ? 'goal_form' : 'goal_plan');
+  }, [step]);
 
   const parsedTarget = parseAmountInput(target, currencyCode);
   const parsedAvailable = parseAmountInput(available, currencyCode) ?? 0;
