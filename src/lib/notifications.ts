@@ -191,6 +191,38 @@ export async function hasNotificationPermission(): Promise<boolean> {
 }
 
 /**
+ * État de la permission, SANS jamais la demander.
+ *
+ * Pourquoi ce n'est pas `hasNotificationPermission()` : celle-ci répond `false`
+ * aussi bien pour un refus que pour une plateforme où le module n'existe pas
+ * (web, Expo Go Android). Pour l'interface, les deux cas se valent — il n'y
+ * aura pas de rappel. Pour la mesure, ils ne se valent pas du tout : l'un dit
+ * que la personne a dit non, l'autre qu'on ne lui a jamais posé la question.
+ *
+ * Les confondre nous a coûté cher. On a longtemps vu « un seul rappel ouvert
+ * sur vingt-trois projets » sans pouvoir dire si les rappels étaient refusés,
+ * impossibles, ou simplement arrivés trop tard — la mesure ne distinguait rien.
+ *
+ * `blocked` est le cas qui mérite une action : la personne a refusé et le
+ * système ne redemandera plus ; seul un détour par les réglages la rétablit.
+ */
+export type NotificationPermissionState = 'granted' | 'denied' | 'blocked' | 'unavailable';
+
+export async function notificationPermissionState(): Promise<NotificationPermissionState> {
+  const N = getNotifications();
+  if (!N) return 'unavailable';
+  try {
+    const current = await N.getPermissionsAsync();
+    if (current.granted) return 'granted';
+    return current.canAskAgain ? 'denied' : 'blocked';
+  } catch {
+    // Une permission illisible ne doit jamais empêcher l'app de démarrer ni de
+    // tracer son ouverture : on dit « inconnu » plutôt que de laisser remonter.
+    return 'unavailable';
+  }
+}
+
+/**
  * (Re)programme l'échéance courante et, si nécessaire, le rappel mensuel conservé.
  * Retourne leurs identifiants natifs éventuels.
  */

@@ -27,8 +27,48 @@ assert.match(
 );
 assert.match(layout, /const appOpenTracked = useRef\(false\)/);
 assert.match(layout, /if \(!state\.country\) return/);
-assert.match(layout, /track\('app_open', \{\s*metadata: \{ country: state\.country, currencyCode: state\.currencyCode \}/s);
+assert.match(
+  layout,
+  /track\('app_open', \{\s*metadata: \{\s*country: state\.country,\s*currencyCode: state\.currencyCode,\s*notifPermission,/s,
+);
 assert.match(layout, /appOpenTracked\.current = true/);
+
+// ── Les deux angles morts fermés le 19/12, et les garde-fous qui les tiennent ──
+//
+// 1. SAVOIR QUI PEUT RECEVOIR UN RAPPEL. Sans cet état, une rétention basse est
+//    illisible : impossible de dire si le rituel a échoué ou s'il n'a jamais eu
+//    lieu. Lu sans JAMAIS redemander la permission — une demande surgie à
+//    l'ouverture de l'app contredirait la règle « on ne la demande qu'à la
+//    création du premier objectif ».
+assert.match(
+  notifications,
+  /export async function notificationPermissionState\(\): Promise<NotificationPermissionState>/,
+);
+assert.doesNotMatch(
+  notifications.match(
+    /export async function notificationPermissionState[\s\S]*?\n}\n/,
+  )?.[0] ?? '',
+  /requestPermissionsAsync/,
+  'lire l’état de la permission ne doit jamais la redemander',
+);
+assert.match(layout, /const notifPermission = await notificationPermissionState\(\)/);
+assert.match(actions, /const notifPermission = await notificationPermissionState\(\)/);
+assert.match(actions, /currencyCode: state\.currencyCode,\s*notifPermission,/);
+
+// 2. COMPTER LES DEUX CHEMINS D'OUVERTURE D'UN RAPPEL. Celui qui passe par la
+//    fenêtre affichée à l'ouverture de l'app ne produisait aucun événement : tout
+//    l'usage passant par là était compté zéro. `source` les sépare, pour qu'on ne
+//    les confonde pas une fois réunis sous le même nom d'événement.
+assert.match(layout, /metadata: \{ goalId, source: 'notification' as const \}/);
+assert.match(layout, /track\('reminder_opened', row\)/);
+assert.match(layout, /track\('reminder_opened'[\s\S]{0,120}source: 'in_app'/);
+// « Fermer pour le moment » est l'équivalent d'un balayage de notification : on
+// enregistre l'engagement, jamais la simple exposition (même règle que nudge_shown).
+assert.match(
+  layout,
+  /if \(choice === 'ignore'\) return;\s*if \(!reminder\.isTest\) \{\s*track\('reminder_opened'/,
+  'fermer la fenêtre sans agir ne doit pas compter comme un rappel ouvert',
+);
 assert.match(actions, /state\.addBalanceSnapshot\(snapshot\);\s*track\('balance_confirmed'\);/s);
 assert.match(actions, /track\('rebalance_decided', \{ metadata: \{ choice \} \}\)/);
 assert.match(

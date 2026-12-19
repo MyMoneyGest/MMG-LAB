@@ -23,6 +23,7 @@ import {
   cancelGoalReminder,
   dismissPresentedCycle,
   hasNotificationPermission,
+  notificationPermissionState,
   requestNotificationPermission,
   scheduleGoalReminders,
   scheduleNudges,
@@ -98,6 +99,11 @@ export async function createGoal(input: NewGoalInput): Promise<Goal> {
     await requestNotificationPermission();
     state.setNotifPermissionAsked();
   }
+  // Relu APRÈS la demande, et sans jamais la relancer : c'est le seul instant
+  // où l'on sait si le plan qu'on vient de créer aura des rappels. On marquait
+  // « déjà demandé » sans jamais noter la réponse — un projet créé sans
+  // permission était indiscernable d'un projet dont le rappel a été ignoré.
+  const notifPermission = await notificationPermissionState();
 
   state.addGoal(goal);
   const scheduled = await scheduleGoalReminders(goal, suggestedAmount(goal, now));
@@ -114,6 +120,7 @@ export async function createGoal(input: NewGoalInput): Promise<Goal> {
       activationDelayDays: goalActivationDelayDays(goal),
       country: state.country ?? 'unknown',
       currencyCode: state.currencyCode,
+      notifPermission,
     },
   });
   return goal;

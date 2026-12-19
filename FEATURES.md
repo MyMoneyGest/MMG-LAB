@@ -434,10 +434,12 @@ Dernière mise à jour : 2026-08-11 (Claude Code).
 ## 13. Tracking de rétention (Supabase)
 
 - **Quoi** : événements pseudonymisés dans la table `events` du projet MMG-LAB — `app_open`
-  (pays + devise sélectionnés), `goal_created` (catégorie générale + rythme + mode
-  guidé/libre + délai d'activation en jours + pays/devise),
+  (pays + devise sélectionnés + état de la permission de notification), `goal_created`
+  (catégorie générale + rythme + mode
+  guidé/libre + délai d'activation en jours + pays/devise + état de la permission),
   `contribution_logged` (type
-  deposit/withdrawal, **sans aucun montant**), `reminder_opened`, `reminder_postponed`,
+  deposit/withdrawal, **sans aucun montant**), `reminder_opened` (avec `source` :
+  `notification` ou `in_app`), `reminder_postponed`,
   `balance_confirmed` (sans solde ni montant), `rebalance_decided` (choix `applied`, `kept` ou
   `deferred`), `nudge_shown` (déclencheur A/B, jamais compté comme rétention) et `goal_deleted`.
   Aucune donnée liée à l'argent.
@@ -458,6 +460,20 @@ Dernière mise à jour : 2026-08-11 (Claude Code).
   volontairement exclus du tracking afin de ne pas fausser la mesure de rétention.
   Le coup de pouce de mi-cycle est lui aussi exclu : ni son ouverture ni le lancement de l'app
   qu'elle provoque ne produisent `reminder_opened` ou `app_open`.
+- **Deux angles morts fermés le 19/12/2026**, après un relevé qui montrait **1 seul rappel
+  ouvert pour 23 projets créés** sans qu'on puisse dire pourquoi :
+  - `reminder_opened` ne naissait que du listener des réponses aux notifications. L'autre
+    chemin — ouvrir MMG normalement et traiter le rappel dans la fenêtre prévue — ne produisait
+    **aucun** événement. Il est désormais tracé, avec `source` pour séparer les deux. « Fermer
+    pour le moment » ne compte pas : on enregistre l'engagement, jamais l'exposition, comme
+    pour `nudge_shown`. Les chiffres d'avant la 2.3.0 sous-estiment donc l'usage des rappels,
+    d'un montant inconnu — ne pas les lire comme une absence d'usage.
+  - Le **résultat** de la demande de permission n'était enregistré nulle part : `createGoal`
+    marquait « déjà demandé » que la personne ait accepté ou refusé. `notifPermission`
+    (`granted` / `denied` / `blocked` / `unavailable`) part maintenant avec `app_open` et
+    `goal_created`. Lu par `notificationPermissionState()`, qui ne redemande **jamais** la
+    permission — sinon une demande surgirait à l'ouverture de l'app, contre la règle du §9.
+  - Lecture : `scripts/retention-queries.sql` §1.e, 1.f, 1.g et 2.b.
 - **Où** : `src/lib/analytics.ts`, `src/lib/supabase.ts`. Contrat verrouillé par
   `scripts/test-analytics.mjs`, notamment l'absence de `.select()` et l'absence de tout montant.
 

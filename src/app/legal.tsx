@@ -58,7 +58,10 @@ export default function LegalScreen() {
           Les événements peuvent contenir l'identifiant technique du projet, sa catégorie
           générale, le rythme et le mode guidé ou libre choisis, le pays et la devise
           sélectionnés dans MMG, ainsi que le nombre de jours avant le démarrage d'un projet
-          différé — jamais sa date exacte. Ils peuvent aussi contenir la plateforme, la version
+          différé — jamais sa date exacte. Ils indiquent aussi si les notifications sont
+          autorisées sur ce téléphone, afin de distinguer un rappel ignoré d'un rappel qui n'a
+          jamais pu partir, et par quel chemin un rappel a été ouvert — depuis la notification
+          ou depuis l'app. Ils peuvent enfin contenir la plateforme, la version
           de l'app et son canal de distribution (Play Store, TestFlight, installation directe),
           qui décrivent le logiciel et non la personne. Aucune donnée liée à l'argent n'est
           transmise : ni les montants, même

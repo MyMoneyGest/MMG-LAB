@@ -19,6 +19,7 @@ import type { PendingReminder } from '@/lib/notification-model';
 import {
   addReminderOpenListener,
   addReminderReceivedListener,
+  notificationPermissionState,
   openedByMidCycleNudge,
   scheduleNudges,
   takePresentedReminders,
@@ -67,8 +68,18 @@ export default function RootLayout() {
       if (!state.country) return;
       appOpenTracked.current = true;
       if (await openedByMidCycleNudge()) return;
+      // `notifPermission` dit si cette personne PEUT recevoir un rappel. Sans
+      // lui, une rétention basse est illisible : on ne sait pas si le rituel a
+      // échoué ou s'il n'a jamais eu lieu. C'est un état, pas une identité —
+      // aucune donnée personnelle, et il suit l'évolution d'une ouverture à
+      // l'autre (quelqu'un peut l'accorder plus tard dans les réglages).
+      const notifPermission = await notificationPermissionState();
       track('app_open', {
-        metadata: { country: state.country, currencyCode: state.currencyCode },
+        metadata: {
+          country: state.country,
+          currencyCode: state.currencyCode,
+          notifPermission,
+        },
       });
     };
     if (useStore.persist.hasHydrated()) void send();
@@ -117,13 +128,21 @@ export default function RootLayout() {
             });
             return;
           }
+          // `source` sépare les deux façons d'ouvrir un rappel. Sans elle, les
+          // deux chemins se confondraient dans une seule courbe et on ne
+          // saurait plus lequel marche — voir la note sur l'autre chemin dans
+          // `handlePendingChoice`.
           if (!isTest) {
+            const row = {
+              goalId,
+              metadata: { goalId, source: 'notification' as const },
+            };
             if (useStore.persist.hasHydrated()) {
-              track('reminder_opened', { goalId, metadata: { goalId } });
+              track('reminder_opened', row);
             } else {
               const unsubscribe = useStore.persist.onFinishHydration(() => {
                 unsubscribe();
-                track('reminder_opened', { goalId, metadata: { goalId } });
+                track('reminder_opened', row);
               });
             }
           }
@@ -191,11 +210,34 @@ export default function RootLayout() {
     if (fontsLoaded || fontError) void SplashScreen.hideAsync();
   }, [fontsLoaded, fontError]);
 
+  /**
+   * L'AUTRE chemin d'ouverture d'un rappel, et il était invisible à la mesure.
+   *
+   * Quand on ouvre MMG normalement alors qu'un rappel attend dans le tiroir,
+   * l'app le retire et propose ses trois actions dans une fenêtre. C'est un
+   * parcours délibéré, construit exprès — et il ne produisait aucun événement,
+   * parce que `track('reminder_opened')` ne vivait que dans le listener des
+   * réponses aux notifications. Tout l'usage passant par ici était donc compté
+   * zéro, d'un montant qu'on ne pouvait même pas estimer.
+   *
+   * « Fermer pour le moment » ne compte pas : c'est l'équivalent de balayer la
+   * notification sans la toucher, qui ne compte pas non plus. On enregistre
+   * l'engagement, pas l'exposition — la même règle que pour `nudge_shown`.
+   *
+   * Pas de double compte possible : un rappel ouvert DEPUIS la notification est
+   * retiré de `pendingReminders` par le listener avant d'arriver ici.
+   */
   const handlePendingChoice = (choice: PendingReminderChoice) => {
     const reminder = pendingReminders[0];
     if (!reminder) return;
     setPendingReminders((current) => current.slice(1));
     if (choice === 'ignore') return;
+    if (!reminder.isTest) {
+      track('reminder_opened', {
+        goalId: reminder.goalId,
+        metadata: { goalId: reminder.goalId, source: 'in_app' },
+      });
+    }
     router.push({
       pathname: '/goal/[id]',
       params: {

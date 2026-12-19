@@ -234,9 +234,72 @@ group by coalesce(p.country, 'legacy_inconnu')
 order by personnes desc;
 
 
+-- 1.e  ⭐ QUI PEUT SEULEMENT RECEVOIR UN RAPPEL ? (depuis la 2.3.0)
+--      Le relevé du 19/12/2026 a montré 1 seul rappel ouvert pour 23 projets créés,
+--      sans qu'on puisse dire pourquoi : refus, plateforme sans notifications, ou
+--      simplement personne pour le recevoir. `notifPermission` tranche.
+--        granted     → le rappel part
+--        denied      → refusé, mais le système acceptera de redemander
+--        blocked     → refusé définitivement : seul un détour par les réglages rétablit
+--        unavailable → pas de notifications sur cette plateforme (web, Expo Go Android)
+--      ⚠️ Les lignes antérieures à la 2.3.0 n'ont pas la clé : elles ressortent en
+--      « inconnu » et ne doivent pas être comptées comme un refus.
+select coalesce(metadata->>'notifPermission', 'inconnu (avant 2.3.0)') as permission,
+       count(distinct install_id) as personnes
+from events_reels
+where event_type = 'app_open'
+group by 1
+order by personnes desc;
+
+-- 1.f  LE MÊME ÉTAT, AU MOMENT PRÉCIS OÙ LE PROJET EST CRÉÉ.
+--      C'est le seul instant qui engage : un plan créé sans permission ne produira
+--      jamais son rituel, quoi qu'il arrive ensuite.
+select coalesce(metadata->>'notifPermission', 'inconnu (avant 2.3.0)') as permission,
+       count(*) as projets_crees
+from events_reels
+where event_type = 'goal_created'
+group by 1
+order by projets_crees desc;
+
+-- 1.g  PAR QUEL CHEMIN LES RAPPELS SONT-ILS OUVERTS ?
+--        notification → tap sur le rappel (ou une de ses actions)
+--        in_app       → l'app a été ouverte normalement, la fenêtre du rappel a été traitée
+--      Ce second chemin ne produisait AUCUN événement avant la 2.3.0 : tout l'usage
+--      qui passait par là était compté zéro. Ne pas lire les chiffres d'avant comme
+--      une absence d'usage — c'était une absence de mesure.
+select coalesce(metadata->>'source', 'inconnu (avant 2.3.0)') as chemin,
+       count(*) as ouvertures,
+       count(distinct install_id) as personnes
+from events_reels
+where event_type = 'reminder_opened'
+group by 1
+order by ouvertures desc;
+
+
 -- ############################################################################
 -- SECTION 2 — ENTONNOIR D'ACTIVATION (combien franchissent chaque étape)
 -- ############################################################################
+
+-- 2.b  ⭐ LA FUITE EST AVANT LE PREMIER RAPPEL (constat du 19/12/2026).
+--      L'installation médiane ouvre MMG une seule fois. Sur 23 créateurs de projet,
+--      7 revenaient après 7 jours, 4 après 30, 1 après 60 — or le premier rappel
+--      tombe jusqu'à 30 jours après la création. Le rituel n'a jamais été testé.
+--      À relancer régulièrement : c'est la courbe qui dit si l'app retient AVANT
+--      son propre mécanisme de rétention.
+with g as (
+  select install_id, min(created_at) as t
+  from events_reels
+  where event_type = 'goal_created'
+  group by install_id
+)
+select 'createurs de projet' as etape, count(*)::text as personnes from g
+union all
+select 'revenus apres '||j||' jours',
+       (select count(distinct g.install_id)
+        from g join events_reels e
+          on e.install_id = g.install_id
+         and e.created_at > g.t + make_interval(days => j))::text
+from (values (7), (30), (60), (90)) as seuils(j);
 
 -- 2.a  De l'ouverture au premier versement.
 select
