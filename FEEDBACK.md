@@ -13,6 +13,74 @@ par coup. On les **groupe pour le prochain build obligatoire** (avant l'expirati
 
 ---
 
+## 🤖 2026-12-19 — Le retour le plus important n'a été dit par personne
+
+Aucun testeur n'a écrit. Zéro commentaire TestFlight, zéro avis Play, zéro message. Ce journal
+cherche des motifs récurrents dans ce que les gens **disent** — et pendant cinq semaines, il n'y
+a rien eu à y noter.
+
+Le motif était dans ce qu'ils **font**, et il est sans appel.
+
+| Mesure (Supabase + Play Console, 19/12) | |
+|---|---|
+| Ouvertures de l'app par installation, **médiane** | **1** |
+| Ont ouvert l'app → ont créé un projet | **62 → 23** |
+| Créateurs revenus après 7 jours / 30 / 60 | **7 / 4 / 1** sur 23 |
+| Ont supprimé leur projet | **8**, délai médian **1 jour** |
+| Ont versé au moins une fois | 8 · dernier versement le **15 novembre** |
+| **Rétention au 3ᵉ rappel** | **1 sur 20, soit 5 %** |
+
+Le seuil posé en juillet était : ≥ 40 % bon signal, 20–40 % zone grise, **< 20 % négatif**.
+
+**Mais le chiffre ne veut pas dire ce qu'il a l'air de dire.** Le premier rappel mensuel tombe
+jusqu'à trente jours après la création du projet : à cette échéance il reste quatre personnes sur
+vingt-trois. **Le rituel n'a pas échoué — il n'a jamais eu lieu.** Les 5 % mesurent une cérémonie
+à laquelle presque personne n'a assisté. On ne perd pas les gens au 3ᵉ rappel, on les perd avant
+le premier, et le plus souvent dans les vingt-quatre heures.
+
+### Ce que ça dit de la règle en tête de ce document
+
+> « On note tout, on n'implémente rien pendant le test (gel des fonctionnalités). Évaluation
+> groupée à la fin des 3-4 mois, à la lumière des données de rétention. »
+
+Cette règle supposait que le test produisait des données. **Il n'en produisait pas.** Un seul
+rappel ouvert sur 23 projets, et deux angles morts qui rendaient le chiffre inexploitable : le
+parcours « traiter son rappel dans l'app » n'était tracé nulle part, et le résultat de la demande
+de permission n'était noté nulle part. Le gel protégeait une mesure qui n'existait pas.
+
+Trois changements ont donc été livrés le 19/12, et il faut dire lesquels relèvent du gel et
+lesquels non. **Deux sont des réparations de mesure** (`fe085db`, `bffdc89`) : elles n'ajoutent
+aucune fonctionnalité et ne changent rien à ce que voit l'utilisateur. **Le troisième est une
+décision produit assumée par Patrick** (`bd00969`, coup de pouce actif par défaut) — c'est une
+entorse au gel, prise en connaissance de cause, parce que attendre la fin d'un test qui ne mesure
+rien revenait à attendre pour rien.
+
+### Le retour qu'on a failli ne jamais lire
+
+Le coup de pouce d'inactivité — un message après dix jours sans ouverture — **existait,
+fonctionnait, et avait été rencontré par deux personnes.** Sur vingt-trois. Parce qu'il était
+éteint par défaut et ne s'allumait que depuis un interrupteur sur la fiche projet.
+
+Les cinq `nudge_shown` de la base sont **tous** des `inactivity`, aucun `mid_cycle` : la seule
+relance qui ait jamais sonné chez quelqu'un est précisément celle qui vise l'abandon précoce.
+C'est le levier dont on avait besoin, construit, puis rangé hors de portée.
+
+⚠️ Et ce chiffre penche dans le sens optimiste : `nudge_shown` n'est enregistré qu'au moment où
+l'app est ouverte. Un coup de pouce montré à quelqu'un qui ne revient jamais n'est **jamais**
+compté. On mesure les retours provoqués, pas les échecs.
+
+### Ce qu'il faut en faire ici
+
+1. **Ne pas traiter les 5 % comme un verdict sur la méthode.** Ce serait condamner une recette
+   qu'on n'a pas goûtée.
+2. **Le prochain vrai retour viendra des sept premiers jours**, pas du 3ᵉ rappel. C'est là qu'il
+   faut regarder quand la 2.3.0 aura tourné.
+3. **Relire `onb-accueil-separe` quand l'entonnoir parlera** : 39 personnes sont arrivées sur
+   l'écran de création et reparties. On saura enfin où elles s'arrêtent — ce que David affirmait
+   depuis le 01/11 sans qu'on puisse ni le confirmer ni l'écarter.
+
+---
+
 ## 🤖 2026-11-11 — Onze installations américaines qui n'ont jamais eu de lendemain
 
 Trouvé en cherchant à qui appartenaient six appareils apparus sur la 2.2.0. Patrick en a
@@ -121,6 +189,26 @@ d'utilisateurs Play hors de France ; quant à savoir s'il y en a hors Play, la m
 comme `'FR'`. **L'app ne sait pas où sont ses utilisateurs.** Ce n'est pas grave tant que la
 distribution passe par les stores, qui le savent — mais il ne faut pas chercher cette réponse
 dans Supabase.
+
+### ⚠️ Correction du 19/12 : le critère qui isolait cette cohorte n'existe plus
+
+Toute cette entrée repose sur une singularité : **onze installations avec une seule ouverture et
+aucun lendemain**, trop régulières pour être des gens. Le relevé du 19/12 a mesuré l'ouverture
+médiane par installation sur l'ensemble du parc : **elle est de 1.**
+
+Une ouverture unique sans lendemain n'est donc plus la signature d'une infrastructure de revue —
+**c'est le comportement normal des utilisateurs de MMG.** Le contre-argument que j'avais pris la
+peine de noter le 11/11 (« c'est aussi la signature d'un vrai utilisateur qui a essayé et n'est
+pas revenu ») n'était pas une précaution de principe : c'était la description du cas général, et
+je ne le savais pas encore.
+
+Conséquence : **ne rien exclure, et cesser de chercher la réponse ici.** Pays déclarés au 19/12,
+sur 63 installations : FR 22, non renseigné 20, US 12, BE 5, GA 4, BJ 3, CG 3, CI 1, GQ 1, ML 1.
+Le test prévu — guetter une grappe US dans les heures suivant un envoi — n'a jamais pu être fait
+faute d'envoi entre le 11/11 et le 19/12 ; il redevient possible avec la 2.3.0.
+
+Le chantier correspondant passe de P1 à P3 : ce n'était un préalable à la lecture de la rétention
+que tant qu'on croyait la rétention lisible.
 
 ---
 
