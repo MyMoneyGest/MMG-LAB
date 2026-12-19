@@ -14,6 +14,96 @@ ce qui vient ensuite.
 
 ---
 
+## 2026-12-19 — Claude Code — Session 66 : la fuite est avant le premier rappel, et la mesure ne la voyait pas
+
+### Fait
+
+**Relevé complet, en console et dans la base** (aucun chiffre déduit, tous lus) :
+- Play Console : **2 testeurs inscrits sur 12**, inchangé depuis le 11/11. Audience installée
+  plate à 2 appareils du 21/11 au 17/12, France uniquement. « Demander à publier en production »
+  toujours grisé. Statut de professionnel à déclarer avant février 2027.
+- Supabase `events_reels` : 63 installations, 251 événements, Android 32 / iOS 31. Dernière
+  activité le 17/12. Sur les quinze derniers jours, **1 personne a ouvert l'app, 0 versement** ;
+  dernier versement le 15 novembre.
+- Entonnoir : **62 ont ouvert → 23 ont créé un projet → 8 ont versé → 1 a ouvert un rappel.**
+- **Rétention au 3ᵉ rappel : 1 sur une cohorte de 20, soit 5 %** — sous le seuil « négatif » de
+  20 % posé en juillet. Le chiffre n'existait dans aucun document avant aujourd'hui.
+
+**Le diagnostic, qui renverse la question.** Patrick a demandé pourquoi les rappels ne sont pas
+ouverts. Réponse mesurée : **l'installation médiane ouvre MMG une seule fois.** Sur 23 créateurs,
+7 reviennent après 7 jours, 4 après 30, 1 après 60 ; 8 ont supprimé leur projet, la moitié dans
+la journée. Le premier rappel tombe jusqu'à trente jours après la création — il reste quatre
+personnes pour le recevoir. **Le produit ne perd pas ses utilisateurs au 3ᵉ rappel, il les perd
+avant le premier.** Le rituel mensuel n'a donc jamais été mis à l'épreuve.
+
+**Trois chantiers de mesure, livrés :**
+- `fe085db` — deux angles morts fermés. `reminder_opened` ne naissait que du listener des
+  réponses aux notifications : traiter son rappel dans la fenêtre prévue ne produisait **rien**.
+  Et le résultat de la demande de permission n'était noté nulle part. `notificationPermissionState()`
+  répond désormais granted / denied / blocked / unavailable, sans jamais redemander la permission.
+- `bffdc89` — entonnoir de création instrumenté (`onboarding_step`). Le trou le plus profond était
+  au début : `app_open` n'est tracé qu'une fois le pays choisi, donc **quiconque renonçait sur le
+  premier écran n'existait dans aucune mesure**.
+- `bd00969` — **le coup de pouce est actif par défaut** (décision de Patrick). Trouvé en chemin :
+  la logique B (inactivité, 10 jours) était déjà codée et tournait, les 5 `nudge_shown` de la base
+  sont tous des `inactivity` — mais pour **2 personnes sur 23**, l'interrupteur étant éteint par
+  défaut. `undefined` vaut désormais OUI ; `false` reste `false`, un refus explicite n'est pas écrasé.
+
+**Livraison :** `app.json` en **2.3.0**, builds EAS lancés et terminés (iOS build **8**, Android
+versionCode **6**), les deux envoyés. Vérifié en Play Console : la 2.3.0 est bien sur
+**Tests fermés — Alpha**, en examen. `eas.json` épingle désormais cette piste (`d01333c`) — le
+défaut d'`eas submit` est `internal`, qui ne déclenche pas la règle des 12 testeurs / 14 jours et
+aurait laissé le compteur bloqué sans rien signaler.
+
+**Documents :** `REFERENTIEL-PRODUIT.md` créé (base factuelle pour la stratégie marketing, avec ce
+qui n'a pas pu être vérifié signalé comme tel) ; texte « Éléments à tester » de la 2.3.0 rédigé
+dans `BETA-RECRUTEMENT.md` ; suivi des chantiers mis à jour (2 créés, 6 révisés).
+
+### En cours
+- **Apple traite le build 8.** Le texte « Éléments à tester » reste à coller dans App Store Connect
+  — il est prêt, 2 343 caractères sur les 4 000 permis.
+- **Google examine la 2.3.0** sur la piste Alpha. En examen ≠ distribuée : à revérifier.
+- `liv-export-import` toujours **en cours** : l'aller-retour sauvegarde/restauration attend un
+  appareil réel depuis le 11/11. C'est le premier point du texte testeurs.
+- `fond-premium-polish` : 3 écrans convertis, **28 fichiers restants**. Pas touché aujourd'hui.
+
+### Ensuite
+- **Ne pas lire la rétention avant qu'un parc réel ne tourne sur la 2.3.0.** Les lignes antérieures
+  n'ont ni `source`, ni `notifPermission`, ni `onboarding_step` : elles ressortent en « inconnu »
+  et les compter comme des refus donnerait une image fausse, dans le sens pessimiste.
+- `onb-premiers-jours` (nouveau, P0) devient le chantier dominant : que peut-on offrir dans les
+  sept premiers jours sans trahir la promesse de silence ?
+- `onb-accueil-separe` attend maintenant la donnée, et elle est en route — l'instrumentation dira
+  enfin **où** s'arrêtent les 39 personnes qui n'ont pas créé de projet.
+- `ops-testeurs` reste à 2/12. Recruter davantage demeure le chemin critique vers la production,
+  mais ce n'est plus le chemin critique du produit : dix personnes de plus qui ouvrent une fois
+  et disparaissent n'apprendraient rien.
+- Statut de professionnel (février 2027) et création de société : **Patrick réfléchit encore**, ne
+  pas relancer.
+
+---
+
+## ⚠️ 2026-08-14 → 2026-12-18 — Journal non tenu
+
+**93 commits** sur `v2` séparent l'entrée du 13 août de celle du 19 décembre. La règle « mise à
+jour à CHAQUE session » n'a pas été suivie, par aucun des deux relais. Ce n'est pas rattrapable
+honnêtement après coup : reconstruire des sessions de mémoire produirait des dates et des
+décisions inventées.
+
+**Où regarder à la place**, par ordre de fiabilité :
+1. **Le suivi des chantiers** — chaque entrée porte sa date, sa décision et ce qui a été vérifié
+   à l'écran plutôt que supposé. C'est le document le mieux tenu de la période.
+2. **`git log --format="%ad %h %s" --date=short`** — les messages de commit de cette période sont
+   détaillés et disent le pourquoi, pas seulement le quoi.
+3. **`FEATURES.md`** pour l'état fonctionnel, **`REFERENTIEL-PRODUIT.md`** pour l'état d'ensemble
+   au 19 décembre.
+
+⚠️ **Ne pas se fier aux entrées antérieures de ce journal pour décrire l'app d'aujourd'hui** :
+elles décrivent `src/app/home.tsx` et `src/app/onboarding/mode.tsx`, supprimés le 16 août, et
+cinq catégories de projet quand il y en a six.
+
+---
+
 ## 2026-08-13 — Codex — Session 65 : Google Play, test fermé Android V2 envoyé en examen
 
 ### Fait
