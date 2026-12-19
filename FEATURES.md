@@ -319,9 +319,19 @@ Dernière mise à jour : 2026-08-11 (Claude Code).
 - **Message contextuel** : les surplus du cycle sont additionnés dans le rappel d'ancre
   (« Tu as déjà mis X € ce mois-ci… »). Chaque nouveau surplus reprogramme les rappels afin que
   le message et le montant conseillé restent à jour.
-- **Coup de pouce facultatif** : depuis la fiche d'un projet, l'utilisateur peut activer un
-  message à mi-chemin entre deux ancres mensuelles. Il est **désactivé par défaut**, se règle
-  séparément pour chaque projet, ne contient aucun bouton et ne demande aucune action.
+- **Coup de pouce facultatif** : un message à mi-chemin entre deux ancres mensuelles, ou après
+  une longue absence. **Actif par défaut depuis la 2.3.0** (décision de Patrick du 19/12), il se
+  désactive depuis la fiche du projet, séparément pour chacun, ne contient aucun bouton et ne
+  demande aucune action.
+  - ⚠️ **Ne jamais lire `goal.midCycleNudgeEnabled` directement** : passer par `nudgeEnabled()`
+    (`plan.ts`), seul endroit qui sache que `undefined` vaut OUI. Une lecture directe retombe
+    **en silence** sur l'ancien défaut, puisque `undefined` est faux en JavaScript. Deux tests
+    l'interdisent. `false` reste `false` : basculer un défaut n'écrase pas un refus explicite.
+  - **Pourquoi ce basculement** : le relevé du 19/12 a montré que le coup de pouce d'inactivité
+    est le seul levier de MMG contre l'abandon de la première semaine, qu'il fonctionne
+    (5 affichages, tous `inactivity`) — et que **2 personnes sur 23 créateurs de projet
+    l'avaient trouvé.** Un levier derrière une porte que personne ne pousse ne sert à rien.
+    Voir `onb-premiers-jours` et `fond-nudge-inactivite` au suivi des chantiers.
   Un report ponctuel ne déplace pas ce milieu de cycle. Aucun message n'est programmé avant la
   date de démarrage du projet, pour un cycle déjà soldé, ni à moins de 4 jours du rappel mensuel
   (évite deux notifs rapprochées) ; tout versement qui solde le cycle annule aussi son coup de

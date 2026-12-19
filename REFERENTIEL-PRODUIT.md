@@ -431,7 +431,11 @@ onze installations américaines n'ont eu aucun lendemain.
 
 ### 4.1 Versions ✅
 
-- **Version applicative : 2.2.0**, livrée le **11 novembre 2026** (`app.json`).
+- **Version en distribution : 2.2.0**, livrée le **11 novembre 2026** — c'est elle qui tourne
+  sur les téléphones, en TestFlight comme en Alpha Play.
+- **Version en préparation : 2.3.0** (`app.json` au 19 décembre 2026). Non livrée. Elle porte
+  les trois correctifs de mesure du 19/12 et le coup de pouce actif par défaut ; tant qu'elle
+  n'est pas partie, aucun de ces changements n'est mesurable.
 - Identifiant unique sur les deux plateformes : `com.mymoneygest.mmglab`.
 - Branche de développement : `v2`. `main` reste la V1, taguée `v1.0.0`.
 - ⚠️ `package.json` porte encore `1.0.0` : champ inutilisé, ne pas le citer.

@@ -589,17 +589,27 @@ assert.doesNotMatch(actions, /savingsLocation/);
 assert.match(goal, /<Switch/);
 assert.match(goal, /Coup de pouce à mi-parcours/);
 assert.match(goal, /Un message entre deux rappels, sans action demandée/);
-assert.match(goal, /Boolean\(goal\.midCycleNudgeEnabled\)/);
+// Actif par défaut depuis la 2.3.0 : l'interrupteur et TOUTE lecture passent par
+// nudgeEnabled(), seul endroit qui sache que `undefined` vaut OUI. Lire le champ
+// directement retomberait en silence sur l'ancien défaut, puisque `undefined` est
+// faux en JavaScript — c'est la régression que ces deux lignes empêchent.
+assert.match(goal, /value=\{nudgeEnabled\(goal\)\}/);
+assert.doesNotMatch(goal, /Boolean\(goal\.midCycleNudgeEnabled\)|goal\.midCycleNudgeEnabled \?/);
 assert.match(goal, /changeMidCycleNudge\(currentGoal, enabled\)/);
 // Outils de test (M + aperçu du coup de pouce) gardés par le même drapeau, absents en distribution.
 assert.match(header, /TEST_TOOLS_ENABLED \?/);
 assert.doesNotMatch(header, /__DEV__/);
-assert.match(goal, /TEST_TOOLS_ENABLED && goal\.midCycleNudgeEnabled && notificationsSupported/);
+assert.match(goal, /TEST_TOOLS_ENABLED && nudgeEnabled\(goal\) && notificationsSupported/);
 assert.match(
   read('src/lib/test-tools.ts'),
   /EXPO_PUBLIC_MMG_TEST_TOOLS === '1'/,
 );
 assert.match(goalTypes, /midCycleNudgeEnabled\?: boolean/);
+// Le sens de l'absence est documenté là où le champ est déclaré : c'est la seule
+// façon qu'un lecteur du type ne le prenne pas pour un booléen ordinaire.
+assert.match(goalTypes, /Actif par défaut depuis la\s+\* 2\.3\.0/);
+// `false` reste `false` : basculer un défaut n'autorise pas à écraser un refus.
+assert.match(read('src/lib/plan.ts'), /return goal\.midCycleNudgeEnabled !== false;/);
 assert.doesNotMatch(newGoal, /midCycleNudgeEnabled|Coup de pouce à mi-parcours/);
 assert.doesNotMatch(goal, /Solde global (?:pas encore )?confirmé/);
 assert.match(goal, /Jour de rappel : le \{formatReminderDay\(goal\.reminderDay\)\} à\{' '\}/);

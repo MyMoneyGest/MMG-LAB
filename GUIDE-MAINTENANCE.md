@@ -362,7 +362,8 @@ serveur.
 
 ### Le menu affiche une version qui n'est pas la bonne (en local)
 
-Depuis la 2.3.0, le bas du menu affiche `Version 2.2.0 · production`. Si, **en local
+Depuis la 2.2.0, le bas du menu affiche la version et le canal, par exemple
+`Version 2.3.0 · production`. Si, **en local
 seulement**, il affiche une version plus ancienne que celle d'`app.json`, ce n'est pas un bug
 de l'app : Expo inscrit la version dans le code au moment où il fabrique le bundle, et ce
 travail est mis en cache. Le cache survit à l'arrêt du serveur, à `--clear`, et il n'est

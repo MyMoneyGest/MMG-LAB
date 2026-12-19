@@ -102,7 +102,16 @@ export interface Goal {
    * Cette valeur libre reste locale et n'est jamais envoyée aux analytics.
    */
   savingsLocation?: string;
-  /** Coup de pouce non-punitif entre deux rappels, désactivé par défaut. */
+  /**
+   * Coup de pouce non-punitif entre deux rappels. **Actif par défaut depuis la
+   * 2.3.0** : ne jamais lire ce champ directement, passer par `nudgeEnabled()`,
+   * qui seul connaît le sens de son absence.
+   *
+   * Trois états, et c'est voulu : `true` = allumé à la main, `false` = ÉTEINT à
+   * la main, `undefined` = jamais touché, donc allumé. Un refus explicite se
+   * distingue ainsi d'une absence de choix, et bascule le défaut sans écraser la
+   * décision de personne.
+   */
   midCycleNudgeEnabled?: boolean;
   /** ISO datetime de la prochaine action attendue (rappel à 9h) */
   nextReminderAt: string;

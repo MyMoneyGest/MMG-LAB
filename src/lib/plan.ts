@@ -120,6 +120,28 @@ export function savedTotal(goal: Goal): number {
   return Math.max(0, (goal.confirmedBalance ?? goal.alreadyAvailable) + moves);
 }
 
+/**
+ * Le coup de pouce est-il actif sur ce projet ?
+ *
+ * **Actif par défaut depuis la 2.3.0**, décision de Patrick du 19/12. Le relevé
+ * du jour a montré pourquoi : le coup de pouce d'inactivité est le seul levier
+ * de MMG contre l'abandon de la première semaine, il fonctionne — 5 affichages,
+ * tous `inactivity` — et **deux personnes sur vingt-trois créateurs de projet
+ * l'avaient trouvé.** Un levier derrière une porte que personne ne pousse ne
+ * sert à rien.
+ *
+ * `undefined` vaut donc OUI. C'est le seul endroit de l'app qui le sait : lire
+ * `goal.midCycleNudgeEnabled` ailleurs retomberait silencieusement sur l'ancien
+ * défaut, puisque `undefined` est faux en JavaScript. Un test l'interdit.
+ *
+ * ⚠️ `false` reste `false`. Quelqu'un qui a explicitement éteint le coup de
+ * pouce ne le voit pas se rallumer parce qu'on a changé d'avis — basculer un
+ * défaut n'autorise pas à écraser un refus.
+ */
+export function nudgeEnabled(goal: Goal): boolean {
+  return goal.midCycleNudgeEnabled !== false;
+}
+
 export function remainingAmount(goal: Goal): number {
   return Math.max(0, Math.round((goal.targetAmount - savedTotal(goal)) * 100) / 100);
 }

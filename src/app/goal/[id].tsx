@@ -50,6 +50,7 @@ import {
   latestBalanceSnapshot,
   progressPct,
   rebalanceReviewDue,
+  nudgeEnabled,
   recentDeposits,
   remainingAmount,
   goalReminderHour,
@@ -368,16 +369,16 @@ export default function GoalScreen() {
         </View>
         <Switch
           accessibilityLabel="Activer le coup de pouce à mi-parcours"
-          accessibilityState={{ checked: Boolean(goal.midCycleNudgeEnabled), disabled: nudgeSaving }}
-          value={Boolean(goal.midCycleNudgeEnabled)}
+          accessibilityState={{ checked: nudgeEnabled(goal), disabled: nudgeSaving }}
+          value={nudgeEnabled(goal)}
           disabled={nudgeSaving}
           onValueChange={(enabled) => void toggleMidCycleNudge(enabled)}
           trackColor={{ false: colors.border, true: colors.cardSoftBorder }}
-          thumbColor={goal.midCycleNudgeEnabled ? colors.accent : colors.card}
+          thumbColor={nudgeEnabled(goal) ? colors.accent : colors.card}
           ios_backgroundColor={colors.border}
         />
       </View>
-      {TEST_TOOLS_ENABLED && goal.midCycleNudgeEnabled && notificationsSupported ? (
+      {TEST_TOOLS_ENABLED && nudgeEnabled(goal) && notificationsSupported ? (
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Voir un aperçu du coup de pouce"

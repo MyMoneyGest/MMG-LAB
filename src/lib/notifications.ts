@@ -10,6 +10,7 @@ import {
   midCycleNudgeAt,
   nextReminderFromCycles,
   normalizedReminderCycles,
+  nudgeEnabled,
   oldestUnsettledDebt,
   remainingAmount,
   reminderAtForCycle,
@@ -458,7 +459,7 @@ export async function scheduleNudges(): Promise<void> {
     );
 
     const goals = store.goals;
-    const anyEligible = goals.some((g) => g.midCycleNudgeEnabled && remainingAmount(g) > 0);
+    const anyEligible = goals.some((g) => nudgeEnabled(g) && remainingAmount(g) > 0);
     if (!anyEligible) {
       store.setNudgePlan([], lastNudgeIso);
       return;
@@ -479,7 +480,7 @@ export async function scheduleNudges(): Promise<void> {
         : new Date(goal.createdAt).getTime();
       return {
         goalId: goal.id,
-        nudgeEnabled: Boolean(goal.midCycleNudgeEnabled),
+        nudgeEnabled: nudgeEnabled(goal),
         reached: remainingAmount(goal) <= 0,
         activationAt: goalActivationDate(goal).getTime(),
         lastTouchedAt,
