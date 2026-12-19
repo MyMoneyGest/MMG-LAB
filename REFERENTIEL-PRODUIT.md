@@ -659,7 +659,7 @@ préalable n'est pas résolu : la clause d'exclusivité du contrat de travail du
 | Date | Échéance |
 |---|---|
 | **Février 2027** | Déclarer un statut de professionnel sur Google Play, sous peine de **suppression mondiale du profil et des applications**. ✅ Bandeau actif dans la console le 19 décembre : « Déclarez votre statut de professionnel d'ici février 2027 », marqué **Action requise**. La console dit « février » sans préciser le jour ; les notes internes retiennent le 1ᵉʳ février. |
-| **10 février 2027** | Expiration du build TestFlight 2.2.0. ✅ **Levée le 19/12** : le build 8 (2.3.0) a été transmis, ce qui remet le compteur de 90 jours à zéro dès qu'Apple l'aura traité. Cette échéance n'est donc plus celle qui commande le calendrier — c'est désormais février 2027. |
+| ~~10 février 2027~~ | Expiration du build TestFlight 2.2.0. ✅ **Levée le 19/12, confirmé dans la console** : le build 8 (2.3.0) est chargé et porte « expire dans 90 jours », soit **le 19 mars 2027**. La 2.2.0 affiche 52 jours, ce qui recoupe l'ancienne date. Cette échéance ne commande donc plus le calendrier — **c'est désormais février 2027 qui le commande, seul.** |
 | En continu | La base de mesure est sur un palier gratuit qui **met le projet en pause après une semaine sans requête**. Les événements sont mis en file et rejoués, rien n'est perdu, mais la mesure peut s'interrompre sans prévenir. |
 
 L'échéance du 1ᵉʳ février est la plus dure : elle n'est pas négociable et son non-respect efface
@@ -956,12 +956,16 @@ pays, état de la piste Production, bandeau du statut professionnel. Base de mes
 
 **Pas vérifiable sans une connexion de Patrick** :
 
-- **App Store Connect** a demandé une authentification. Les chiffres TestFlight (9 invitations,
-  5 installations, 1 session) datent donc du 2 décembre. L'envoi du build 8 a réussi (EAS a
-  confirmé la transmission), mais **le traitement par Apple n'a pas été vu**, pas plus que
-  l'apparition du build dans TestFlight.
-- **Le texte « Éléments à tester » n'est pas encore en ligne.** Il est rédigé dans
-  `BETA-RECRUTEMENT.md` ; le coller dans App Store Connect demande une connexion de Patrick.
+- **App Store Connect** a demandé une authentification à l'agent. Les chiffres TestFlight
+  globaux (9 invitations, 5 installations, 1 session) datent donc du 2 décembre.
+  ✅ **Relevé par Patrick en fin de journée du 19/12** : le build **2.3.0 (8)** est chargé et
+  **en attente de vérification** par Apple ; la 2.2.0 (7) reste « en cours de test » avec
+  **1 session**. Le groupe externe « publics testers » compte **2 testeurs**.
+- ✅ **Le texte « Éléments à tester » a été soumis** le 19/12 avec le build 8, par Patrick.
+  Source dans `BETA-RECRUTEMENT.md`.
+- ⚠️ **La revue bêta d'Apple n'est pas finie.** Tant qu'elle ne l'est pas, le build 8 n'est
+  installable par personne dans le groupe externe. Les groupes internes, eux, ne passent pas par
+  cette revue.
 
 Restent également à revérifier :
 
