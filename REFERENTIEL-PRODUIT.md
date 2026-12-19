@@ -6,8 +6,14 @@ partagé avec d'autres outils (ChatGPT pour la stratégie, Codex pour la product
 
 **Comment il a été établi.** À partir du code source de la branche `v2` au 19 décembre 2026,
 des documents internes du dépôt (`FEATURES.md`, `STRATEGIE.md`, `FEEDBACK.md`,
-`PLAY-STORE.md`, `PROGRESS.md`, `BETA-RECRUTEMENT.md`) et de l'historique git. Les chiffres
-d'usage proviennent du relevé du 2 décembre consigné dans `STRATEGIE.md`.
+`PLAY-STORE.md`, `PROGRESS.md`, `BETA-RECRUTEMENT.md`) et de l'historique git. **Les chiffres
+d'usage proviennent du relevé du 19 décembre**, fait directement dans la Play Console et dans la
+base de mesure — pas repris d'un document.
+
+*Mis à jour en fin de journée du 19 décembre : la 2.3.0 a été construite et envoyée aux deux
+magasins, trois trous de mesure ont été fermés, et le coup de pouce est passé actif par défaut.
+Les sections concernées sont §2.5, §4.2, §4.3, §4.5, §4.7, §4.8 et §7.6. Les quatre autres
+documents internes ont été remis à jour le même jour : ils ne se contredisent plus.*
 
 **Trois conventions de lecture**, tenues partout :
 
@@ -328,9 +334,18 @@ Celles qui ont un effet visible pour l'utilisateur, donc exploitables en communi
 
 - Notifications **locales uniquement**, jamais de push serveur. Canal Android dédié.
 - Permission demandée **uniquement** à la création du premier objectif — jamais à l'ouverture.
+  Depuis la 2.3.0, son résultat est enregistré (§4.5) ; avant, il était perdu.
 - Bannière dans l'app si la permission manque.
 - Si un rappel est encore dans le tiroir à l'ouverture, MMG le retire et propose la même fenêtre
-  *Fait / Modifier / Reporter / Fermer pour le moment*.
+  *Fait / Modifier / Reporter / Fermer pour le moment*. Depuis la 2.3.0, ce chemin est compté
+  comme une ouverture de rappel — il ne l'était pas, et c'est une part inconnue de l'usage réel
+  qui n'apparaissait nulle part.
+- **Le coup de pouce est actif par défaut depuis la 2.3.0**, et se désactive projet par projet.
+  ⚠️ Changement de comportement, et il mérite d'être compris : le mécanisme existait depuis
+  septembre, fonctionnait, et n'avait été rencontré que par **2 personnes sur 23** parce qu'il
+  était éteint par défaut et caché derrière un interrupteur sur la fiche projet. Les 5 messages
+  de ce type jamais envoyés sont **tous** des relances d'inactivité — la seule forme de rappel
+  qui vise l'abandon précoce, c'est-à-dire exactement le problème du §4.5.
 - ⚠️ **Limite technique** : `expo-notifications` est indisponible sur **web** et sur **Expo Go
   Android**. Support complet sur iOS et sur les builds natifs Android. La version web n'a donc
   **pas de rappel** — ce qui la prive du cœur du produit (§4.3).
@@ -433,9 +448,11 @@ onze installations américaines n'ont eu aucun lendemain.
 
 - **Version en distribution : 2.2.0**, livrée le **11 novembre 2026** — c'est elle qui tourne
   sur les téléphones, en TestFlight comme en Alpha Play.
-- **Version en préparation : 2.3.0** (`app.json` au 19 décembre 2026). Non livrée. Elle porte
-  les trois correctifs de mesure du 19/12 et le coup de pouce actif par défaut ; tant qu'elle
-  n'est pas partie, aucun de ces changements n'est mesurable.
+- **Version 2.3.0 : construite et envoyée aux deux magasins le 19 décembre**, en attente de
+  validation (iOS build **8**, Android versionCode **6**). Elle porte les trois correctifs de
+  mesure du 19/12 et le coup de pouce actif par défaut. ⚠️ **Envoyée n'est pas installée** :
+  tant qu'elle ne tourne pas sur de vrais téléphones, aucun de ces changements ne produit de
+  donnée. Compter plusieurs semaines (§7.6).
 - Identifiant unique sur les deux plateformes : `com.mymoneygest.mmglab`.
 - Branche de développement : `v2`. `main` reste la V1, taguée `v1.0.0`.
 - ⚠️ `package.json` porte encore `1.0.0` : champ inutilisé, ne pas le citer.
@@ -448,8 +465,8 @@ Playfair Display + Inter.
 
 | Plateforme | État | Détail |
 |---|---|---|
-| **Android** | ✅ Fonctionnel, 🔒 distribution bloquée | Piste **Alpha fermée** sur Google Play. **Jamais passé en production.** |
-| **iOS** | ✅ Fonctionnel, 🔒 distribution fermée | TestFlight, build 2.2.0, **expire le 10 février 2027**. |
+| **Android** | ✅ Fonctionnel, 🔒 distribution bloquée | Piste **Alpha fermée** sur Google Play. **Jamais passé en production.** 2.3.0 (versionCode 6) en examen depuis le 19/12, vérifié dans la console. |
+| **iOS** | ✅ Fonctionnel, 🔒 distribution fermée | TestFlight, build 2.2.0, **expire le 10 février 2027**. Build 8 (2.3.0) transmis le 19/12, en traitement chez Apple. |
 | **Web** | 🔨 Partiel, non distribué | L'app compile pour le web, mais **sans notifications** — donc sans le rituel mensuel, c'est-à-dire sans le produit. |
 
 ⚠️ **Non vérifiable ici** : l'état exact des deux consoles aujourd'hui, et le statut de la page
@@ -458,8 +475,14 @@ Playfair Display + Inter.
 ### 4.3 État des publications sur les stores
 
 **Google Play** — piste Tests fermés / Alpha, configurée le 13 août 2026, release
-« MMG 2.0.0 — test fermé » puis 2.1.0 le 15 septembre. Fiche store rédigée et en ligne sur la
-piste. Aucun passage en production.
+« MMG 2.0.0 — test fermé » puis 2.1.0 le 15 septembre, 2.2.0 le 11 novembre. Fiche store rédigée
+et en ligne sur la piste. Aucun passage en production. ✅ **19/12** : la 2.3.0 est en examen, et
+la console la montre bien sous « Tests fermés — Alpha ».
+
+⚠️ **Un piège de livraison, évité le 19/12 et noté pour la prochaine fois.** `eas submit` envoie
+par défaut sur la piste `internal`, qui ne déclenche **pas** la règle des 12 testeurs / 14 jours
+du §4.6. L'envoi aurait réussi sans la moindre erreur, et le compteur serait resté bloqué sans
+que rien ne l'explique. La piste `alpha` est désormais épinglée dans `eas.json`.
 
 **App Store** — rien. iOS n'existe que par TestFlight.
 
@@ -588,16 +611,28 @@ rétention de 5 % mesure un rituel auquel presque personne n'a assisté. Elle n'
 méthode — elle dit qu'on ne l'a pas encore testée.
 
 **Deux angles morts de mesure, trouvés dans le code au passage.** Ils ne causent pas le
-problème, mais ils empêchent de le suivre :
+problème, mais ils empêchaient de le suivre. ✅ **Les deux sont corrigés et partent dans la
+2.3.0** (commit `fe085db`) :
 
-1. `reminder_opened` n'est enregistré que si quelqu'un **entre dans l'app depuis la
-   notification**. Quelqu'un qui ouvre MMG normalement et traite son rappel dans la fenêtre
-   prévue pour ça n'est jamais compté (`src/app/_layout.tsx`). Le vrai usage des rappels est
-   donc sous-estimé, d'un montant inconnu.
-2. **Le résultat de la demande de permission n'est enregistré nulle part.** `createGoal` appelle
-   `requestNotificationPermission()` puis marque « déjà demandé » que la personne ait accepté ou
-   refusé (`src/lib/actions.ts`). On ne sait donc pas combien d'utilisateurs **peuvent** recevoir
-   un rappel. C'est la première chose à instrumenter.
+1. `reminder_opened` n'était enregistré que si quelqu'un **entrait dans l'app depuis la
+   notification**. Quelqu'un qui ouvrait MMG normalement et traitait son rappel dans la fenêtre
+   prévue pour ça n'était jamais compté. L'événement porte désormais un champ `source`
+   (`notification` ou `in_app`). ⚠️ **Conséquence pour la lecture** : tout ce qui a été mesuré
+   avant la 2.3.0 sous-estime l'usage réel des rappels, d'un montant qui restera inconnu.
+2. **Le résultat de la demande de permission n'était enregistré nulle part**, donc on ignorait
+   combien d'utilisateurs **peuvent** recevoir un rappel. `app_open` et `goal_created` portent
+   maintenant `notifPermission` (`granted` / `denied` / `blocked` / `unavailable`), lu sans
+   jamais redemander la permission.
+
+**Un troisième trou, plus profond, fermé le même jour** (commit `bffdc89`) : `app_open` n'était
+émis qu'une fois le pays choisi. **Quiconque renonçait sur le tout premier écran n'existait dans
+aucune mesure.** L'événement `onboarding_step` trace désormais les quatre étapes de la création
+(`country`, `goal_form`, `budget`, `goal_plan`). C'est ce qui dira enfin **où** s'arrêtent les 39
+personnes qui ont ouvert l'app sans jamais créer de projet.
+
+⚠️ **À ne pas faire avant qu'un parc réel ne tourne sur la 2.3.0** : lire ces trois champs sur
+l'historique. Les lignes antérieures ne les portent pas et ressortiront en « inconnu » ; les
+compter comme des refus donnerait une image fausse, cette fois dans le sens pessimiste.
 
 ### 4.6 Le blocage structurel ✅ *(vérifié le 19 décembre 2026)*
 
@@ -624,7 +659,7 @@ préalable n'est pas résolu : la clause d'exclusivité du contrat de travail du
 | Date | Échéance |
 |---|---|
 | **Février 2027** | Déclarer un statut de professionnel sur Google Play, sous peine de **suppression mondiale du profil et des applications**. ✅ Bandeau actif dans la console le 19 décembre : « Déclarez votre statut de professionnel d'ici février 2027 », marqué **Action requise**. La console dit « février » sans préciser le jour ; les notes internes retiennent le 1ᵉʳ février. |
-| **10 février 2027** | Expiration du build TestFlight 2.2.0 — fixe la date du prochain envoi iOS. |
+| **10 février 2027** | Expiration du build TestFlight 2.2.0. ✅ **Levée le 19/12** : le build 8 (2.3.0) a été transmis, ce qui remet le compteur de 90 jours à zéro dès qu'Apple l'aura traité. Cette échéance n'est donc plus celle qui commande le calendrier — c'est désormais février 2027. |
 | En continu | La base de mesure est sur un palier gratuit qui **met le projet en pause après une semaine sans requête**. Les événements sont mis en file et rejoués, rien n'est perdu, mais la mesure peut s'interrompre sans prévenir. |
 
 L'échéance du 1ᵉʳ février est la plus dure : elle n'est pas négociable et son non-respect efface
@@ -640,7 +675,11 @@ tout.
   pas totalement — il ne protège pas du téléphone perdu.
 - ⚠️ **À reproduire** : après un report, l'écran reparlerait du mois précédent (signalé le
   1ᵉʳ novembre, non reproduit depuis).
-- ⚠️ `FEATURES.md` et `PROGRESS.md` ne sont plus à jour (§2).
+- ✅ **`FEATURES.md` et `PROGRESS.md` ont été remis à jour le 19 décembre** — cette ligne
+  avertissait du contraire, elle n'a plus lieu d'être. `PROGRESS.md` signale désormais
+  explicitement son propre trou : **93 commits** se sont écoulés entre son entrée du 13 août et
+  celle du 19 décembre, et ses entrées antérieures décrivent des écrans supprimés. Elles ne
+  doivent pas servir à décrire l'app d'aujourd'hui.
 
 ---
 
@@ -883,6 +922,20 @@ premiers jours**, pendant lesquels MMG ne donne aucune raison de revenir — par
 puisqu'elle est faite pour ne pas déranger. C'est le prix de la sobriété, et il est visible
 dans les chiffres pour la première fois.
 
+**Deux choses ont bougé le 19 décembre sur ce point précis**, et elles changent ce qu'on pourra
+dire dans quelques semaines :
+
+- L'entonnoir de création est instrumenté (§4.5). On saura **où** les gens s'arrêtent, au lieu
+  de constater qu'ils s'arrêtent. C'est la différence entre un problème diagnostiquable et un
+  problème dont on débat.
+- Le coup de pouce d'inactivité est actif par défaut (§2.5). C'est le premier mécanisme de MMG
+  qui s'adresse aux sept premiers jours, et il existait déjà — il suffisait de l'allumer.
+
+⚠️ **Ces deux changements ne produiront rien tant que personne ne tourne sur la 2.3.0.** Entre
+l'examen Google, le traitement Apple et le délai d'installation des testeurs, compter plusieurs
+semaines avant que la donnée ne devienne lisible. **Ne pas construire de plan éditorial sur des
+chiffres qu'on n'aura pas avant la fin janvier.**
+
 Ensuite seulement : tant que §4.6 n'est pas résolu, une campagne de notoriété large reste
 prématurée — elle enverrait des gens vers une porte fermée. **Le seul objectif qui débloque la
 distribution, c'est 12 testeurs inscrits.** Les vidéos les plus utiles sont donc, dans l'ordre :
@@ -904,9 +957,17 @@ pays, état de la piste Production, bandeau du statut professionnel. Base de mes
 **Pas vérifiable sans une connexion de Patrick** :
 
 - **App Store Connect** a demandé une authentification. Les chiffres TestFlight (9 invitations,
-  5 installations, 1 session) datent donc du 2 décembre.
+  5 installations, 1 session) datent donc du 2 décembre. L'envoi du build 8 a réussi (EAS a
+  confirmé la transmission), mais **le traitement par Apple n'a pas été vu**, pas plus que
+  l'apparition du build dans TestFlight.
+- **Le texte « Éléments à tester » n'est pas encore en ligne.** Il est rédigé dans
+  `BETA-RECRUTEMENT.md` ; le coller dans App Store Connect demande une connexion de Patrick.
 
 Restent également à revérifier :
+
+- **Que la 2.3.0 soit effectivement distribuée** aux testeurs Alpha. Vérifié le 19/12 : elle est
+  sur la bonne piste et **en examen**. En examen n'est pas distribuée, et c'est une nuance qui a
+  déjà coûté du temps sur ce projet.
 
 - Le ciblage géographique réellement actif sur la piste Alpha (14 pays au 13 août).
 - L'état actuel de Paykko et de GhettoPay (relevés de novembre et du 15 décembre).
