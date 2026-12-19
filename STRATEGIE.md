@@ -1,11 +1,18 @@
 # MMG / MyMoneyGest — état des lieux et questions ouvertes
 
-**Document de travail, 2 décembre 2026 — complété le 15 décembre 2026.** Écrit pour être lu
-par quelqu'un qui ne connaît pas le projet : il est autonome, et destiné à servir de base à
+**Document de travail, 2 décembre 2026 — complété les 15 et 19 décembre 2026.** Écrit pour être
+lu par quelqu'un qui ne connaît pas le projet : il est autonome, et destiné à servir de base à
 une discussion de stratégie.
 
 Les chiffres d'usage viennent de la base de mesure et des consoles Apple et Google, relevés
-le 2 décembre. Ils ne sont pas arrondis en faveur du projet.
+le 19 décembre. Ils ne sont pas arrondis en faveur du projet.
+
+*Ajouté le 19 décembre, et c'est la correction la plus lourde depuis l'écriture de ce document :
+**la rétention au 3ᵉ rappel existe, et le §6 affirmait le contraire.** Elle est de 5 %, pour un
+seuil « négatif » fixé à 20 %. Mais le même relevé montre que ce chiffre ne mesure pas ce qu'on
+croyait : l'installation médiane ouvre l'app **une seule fois**, et le premier rappel arrive
+trente jours plus tard. Le rituel mensuel n'a jamais été mis à l'épreuve. §5 et §6 sont réécrits
+en conséquence, et la question centrale du produit (§9.6) a changé.*
 
 *Ajouté le 15 décembre : l'historique de la V1 (§2), l'ambition en quatre univers (§7), le
 concurrent GhettoPay (§8) et cinq questions de trajectoire (§9). La première version de ce
@@ -30,7 +37,8 @@ Cible annoncée : **France et Afrique francophone**. L'app gère l'euro, le doll
 francs CFA (XAF, XOF), sur 16 pays.
 
 Développée par une personne seule, en parallèle d'un emploi, avec l'assistance d'IA.
-Première version en juillet 2026, version courante **2.2.0** livrée le 11 novembre 2026.
+Première version en juillet 2026. Version **en distribution : 2.2.0**, livrée le 11 novembre
+2026. Version **2.3.0** construite et envoyée aux deux magasins le 19 décembre, en examen.
 
 ---
 
@@ -166,8 +174,8 @@ C'est au moins aussi important que la liste précédente.
 
 | Canal | État |
 |---|---|
-| Google Play | Piste **Alpha fermée**. Jamais passé en production. |
-| TestFlight (iOS) | Build 2.2.0 actif, expire le 10 février 2027. |
+| Google Play | Piste **Alpha fermée**. Jamais passé en production. 2.3.0 en examen depuis le 19/12. |
+| TestFlight (iOS) | Build 2.2.0 actif, expire le 10 février 2027. Build 8 (2.3.0) envoyé le 19/12. |
 | APK direct | Abandonné comme canal officiel (friction, méfiance), mais quelques personnes en ont encore un. |
 
 ### Usage réel
@@ -177,12 +185,28 @@ C'est au moins aussi important que la liste précédente.
   donc **jamais distribué l'app hors de France**.
 - **TestFlight, build 2.2.0** : 9 invitations, **5 installations**, **1 session**. Aucune
   panne, aucun commentaire.
-- **Base de mesure, depuis juillet** : 59 installations réelles tous canaux confondus (après
-  exclusion des appareils de test et des sessions de navigateur).
-- **Quinze derniers jours** : **4 ouvertures**, par 4 appareils, **aucun versement**. Un seul
-  de ces appareils est un **retour** (il avait créé un projet deux semaines plus tôt).
+- **Base de mesure, depuis juillet** : 63 installations réelles tous canaux confondus (après
+  exclusion des appareils de test et des sessions de navigateur), 251 événements.
+- **Quinze derniers jours (relevé du 19 décembre)** : **1 personne** a ouvert l'app, **aucun
+  versement**.
 - **Dernier versement enregistré** : 15 novembre, par un utilisateur iPhone au Gabon qui avait
   l'app depuis le 10 août et n'avait jamais versé jusque-là.
+
+**L'entonnoir, mesuré le 19 décembre — c'est le chiffre qui manquait à ce document :**
+
+| Étape | Personnes |
+|---|---|
+| Ont ouvert l'app | **62** |
+| Ont créé un projet | **23** |
+| Ont versé au moins une fois | **8** |
+| Ont déjà ouvert un rappel | **1** |
+
+Et la forme de l'usage, qui compte plus que ces totaux :
+
+- **Ouvertures de l'app par installation, médiane : 1.** La moitié des gens ouvrent MMG une
+  seule fois et ne reviennent jamais.
+- Sur 23 créateurs de projet : **7 reviennent après 7 jours, 4 après 30, 1 après 60.**
+- **8 ont supprimé leur projet**, délai médian entre création et suppression : **1 jour**.
 
 ### Le blocage structurel
 
@@ -219,13 +243,39 @@ Critère posé dès le départ, jamais modifié :
 >
 > Seuils de décision : **≥ 40 %** bon signal · **20–40 %** zone grise · **< 20 %** négatif.
 
-**Ce chiffre n'existe pas encore.** Il faudrait un cohorte suffisante ayant passé trois
-rappels mensuels, c'est-à-dire trois mois d'usage par un groupe de personnes. On n'en est
-nulle part près.
+### ⚠️ Ce chiffre existe depuis le 19 décembre, et il est mauvais
 
-Un biais connu et assumé : la quasi-totalité des installations actuelles viennent du réseau
-personnel du développeur. Ce qu'on mesurerait aujourd'hui mesurerait la complaisance des
-proches, pas l'attrait du produit.
+Ce document affirmait jusqu'ici qu'il n'existait pas. C'était faux : la cohorte était là,
+personne n'avait posé la requête.
+
+> Cohorte de **20 personnes** ayant créé un projet il y a plus de 90 jours.
+> **1 seule** était encore active au 3ᵉ rappel. **5 %.**
+
+Le seuil « négatif » était fixé à 20 %. On est quatre fois en dessous.
+
+**Mais ce chiffre ne mesure pas ce que le critère croyait mesurer**, et c'est le point le plus
+important de ce document. Le premier rappel mensuel tombe **jusqu'à trente jours après la
+création du projet**. À cette échéance, sur 23 créateurs, il en reste **quatre**. Le rituel
+mensuel — la partie la plus soignée de l'application — **n'a jamais été mis à l'épreuve** : les
+gens sont partis avant qu'il ne se déclenche la première fois.
+
+Autrement dit : **le produit ne perd pas ses utilisateurs au 3ᵉ rappel, il les perd avant le
+premier**, et le plus souvent dans les vingt-quatre heures. Les 5 % mesurent une cérémonie à
+laquelle presque personne n'a assisté. Ce n'est pas un verdict sur la méthode — c'est le constat
+qu'on ne l'a pas encore testée.
+
+**Le biais que ce document invoquait ne protège plus.** Il était écrit que la quasi-totalité des
+installations viennent du réseau personnel du développeur, et qu'on mesurerait donc la
+complaisance des proches plutôt que l'attrait du produit. C'était juste — mais ce biais
+**gonfle** la rétention, il ne la déprime pas. Un parc de proches bienveillants rend 5 %. Il
+faut donc lire ce chiffre comme un plafond optimiste, pas comme une mesure à relativiser.
+
+⚠️ **Deux réserves de méthode, dans l'autre sens.** La mesure comportait jusqu'au 19 décembre
+deux angles morts, tous deux réparés depuis : traiter son rappel depuis l'application plutôt
+que depuis la notification n'était enregistré nulle part, et le résultat de la demande de
+permission n'était jamais noté — on ne pouvait donc pas distinguer un rappel ignoré d'un rappel
+qui n'a jamais pu partir. L'usage réel des rappels est donc **sous-estimé d'un montant
+inconnu**. Cela n'explique pas la courbe d'abandon, qui se lit sur les ouvertures de l'app.
 
 ---
 
@@ -435,8 +485,18 @@ Celles sur lesquelles un regard extérieur serait utile.
    mènent à des produits très différents.
 5. France ou Afrique francophone : où concentrer ? Les deux marchés n'ont ni les mêmes usages
    d'épargne, ni les mêmes canaux, ni les mêmes concurrents.
-6. Une app mensuelle peut-elle se mesurer et s'améliorer à un rythme raisonnable, ou faut-il
-   accepter des cycles de trois mois ?
+6. ~~Une app mensuelle peut-elle se mesurer à un rythme raisonnable ?~~ **Reformulée le 19
+   décembre, et c'est devenue la question centrale du produit.** L'installation médiane ouvre
+   MMG **une fois**. Le premier rappel arrive trente jours plus tard, quand il ne reste plus
+   personne. **Que peut offrir MMG dans les sept premiers jours sans trahir sa promesse de
+   silence ?** C'est une tension réelle, pas un oubli de conception : l'app est faite pour ne
+   pas déranger, donc elle ne donne aucune raison de revenir avant l'échéance. Le prix de la
+   sobriété est apparu dans les chiffres.
+   Un levier existait déjà, et personne ne l'avait trouvé : un message après dix jours sans
+   ouverture, construit et fonctionnel — **activé par 2 personnes sur 23**, parce qu'il était
+   éteint par défaut. Il est allumé d'office depuis le 19 décembre. La question que ça pose, et
+   qui n'est pas technique : jusqu'où une app qui promet le silence peut-elle aller pour
+   rappeler son existence, avant de devenir ce qu'elle refuse d'être ?
 
 **Sur le modèle**
 7. Aucune monétisation n'a jamais été définie. Faut-il la poser maintenant, ou cela n'a-t-il
