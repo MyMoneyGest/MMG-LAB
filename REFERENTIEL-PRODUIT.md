@@ -465,8 +465,8 @@ Playfair Display + Inter.
 
 | Plateforme | État | Détail |
 |---|---|---|
-| **Android** | ✅ Fonctionnel, 🔒 distribution bloquée | Piste **Alpha fermée** sur Google Play. **Jamais passé en production.** 2.3.0 (versionCode 6) en examen depuis le 19/12, vérifié dans la console. |
-| **iOS** | ✅ Fonctionnel, 🔒 distribution fermée | TestFlight, build 2.2.0, **expire le 10 février 2027**. Build 8 (2.3.0) transmis le 19/12, en traitement chez Apple. |
+| **Android** | ✅ Fonctionnel, 🔒 distribution bloquée | Piste **Alpha fermée** sur Google Play. **Jamais passé en production.** 2.3.0 (versionCode 6) : **examen terminé, mais pas encore publiée** — relevé dans la console le 20/12 au soir : « Modifications prêtes à être publiées », en attente d'un clic de Patrick sur « Publier 1 modification » (publication gérée activée). Le canal indique « Fichiers prêts à être publiés » pour la 2.3.0 ; seule la 2.2.0 est « Disponible pour certains testeurs ». |
+| **iOS** | ✅ Fonctionnel, 🔒 distribution fermée | TestFlight, build 2.2.0, **expire le 10 février 2027**. Build 8 (2.3.0) transmis le 19/12 ; **état non relevé le 20/12** (App Store Connect a demandé une connexion), dernier état connu : en attente de vérification. |
 | **Web** | 🔨 Partiel, non distribué | L'app compile pour le web, mais **sans notifications** — donc sans le rituel mensuel, c'est-à-dire sans le produit. |
 
 ⚠️ **Non vérifiable ici** : l'état exact des deux consoles aujourd'hui, et le statut de la page
@@ -476,8 +476,11 @@ Playfair Display + Inter.
 
 **Google Play** — piste Tests fermés / Alpha, configurée le 13 août 2026, release
 « MMG 2.0.0 — test fermé » puis 2.1.0 le 15 septembre, 2.2.0 le 11 novembre. Fiche store rédigée
-et en ligne sur la piste. Aucun passage en production. ✅ **19/12** : la 2.3.0 est en examen, et
-la console la montre bien sous « Tests fermés — Alpha ».
+et en ligne sur la piste. Aucun passage en production. ✅ **19/12** : la 2.3.0 est en examen, sous « Tests fermés — Alpha ».
+✅ **20/12 au soir, lu à l'écran** : l'examen est passé. La vue d'ensemble de la publication affiche
+« Modifications prêtes à être publiées » (Tests fermés — Alpha, 2.3.0, « Lancer le déploiement
+complet ») et la page du canal « Fichiers prêts à être publiés ». **Rien n'est distribué tant que
+Patrick n'a pas cliqué sur « Publier 1 modification »** ; l'agent n'a pas touché ce bouton.
 
 ⚠️ **Un piège de livraison, évité le 19/12 et noté pour la prochaine fois.** `eas submit` envoie
 par défaut sur la piste `internal`, qui ne déclenche **pas** la règle des 12 testeurs / 14 jours
@@ -963,14 +966,17 @@ pays, état de la piste Production, bandeau du statut professionnel. Base de mes
   **1 session**. Le groupe externe « publics testers » compte **2 testeurs**.
 - ✅ **Le texte « Éléments à tester » a été soumis** le 19/12 avec le build 8, par Patrick.
   Source dans `BETA-RECRUTEMENT.md`.
-- ⚠️ **La revue bêta d'Apple n'est pas finie.** Tant qu'elle ne l'est pas, le build 8 n'est
+- ⚠️ **Le 20/12 au soir, App Store Connect a de nouveau demandé une connexion : l'état du build 8 n'a pas pu être relevé.** Dernier état connu (19/12) : en attente de vérification.
+- ⚠️ **La revue bêta d'Apple n'est pas finie** (au dernier état connu). Tant qu'elle ne l'est pas, le build 8 n'est
   installable par personne dans le groupe externe. Les groupes internes, eux, ne passent pas par
   cette revue.
 
 Restent également à revérifier :
 
-- **Que la 2.3.0 soit effectivement distribuée** aux testeurs Alpha. Vérifié le 19/12 : elle est
-  sur la bonne piste et **en examen**. En examen n'est pas distribuée, et c'est une nuance qui a
+- **Que la 2.3.0 soit effectivement distribuée** aux testeurs Alpha. Vérifié le 20/12 au soir :
+  l'examen est terminé, la version est **prête à être publiée mais pas publiée** (clic de Patrick
+  attendu). La liste de diffusion du canal compte 5 adresses ; le nombre de testeurs **inscrits** n'a
+  pas été relevé (dernier chiffre connu : 2 sur 12). En examen n'est pas distribuée, et c'est une nuance qui a
   déjà coûté du temps sur ce projet.
 
 - Le ciblage géographique réellement actif sur la piste Alpha (14 pays au 13 août).
