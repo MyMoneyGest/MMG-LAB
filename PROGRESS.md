@@ -31,7 +31,8 @@ Même branche, `claude/app-store-preparation`. **Ni poussée, ni fusionnée. Auc
 - Captures App Store : une neuvième, le projet terminé, et « Billets pour Libreville » remplacé par
   « Prochain voyage » sur les quatre écrans où il apparaissait, dans les deux tailles. **Décision de
   Patrick : pas de ville ni de pays dans les exemples**, l'app sert dans plusieurs pays, et rien qui
-  puisse frustrer un petit budget (donc pas « Vacances à Miami » non plus).
+  puisse frustrer un petit budget (donc pas « Vacances à Miami » non plus). L'exemple de la fête, sur
+  l'écran de création, passe pour la même raison de 1 800 € à 600 €.
 
 Vérifié dans le simulateur : fiche, échéancier, report, versement, texte des notifications
 programmées par iOS, et l'arbre d'accessibilité de chaque fenêtre. **Pas essayé** : VoiceOver à
