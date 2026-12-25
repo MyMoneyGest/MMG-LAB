@@ -17,7 +17,8 @@ ce qui vient ensuite.
 ## 2026-12-25 — Claude Code — Session 69 : prochaine version, quatre ajouts et les rendez-vous
 
 Branche **`claude/prochaine-version`**, partie de `claude/app-store-preparation` (`c5d860e`), donc avec
-toutes les corrections des sessions 67 et 68. **Rien n'est commité, poussé ni fusionné. Aucun build.**
+toutes les corrections des sessions 67 et 68. **Sur GitHub depuis le 25/12 au soir. Pas fusionnée dans
+`v2`, aucun build.** L'app `2.3.0` est celle installée sur Android et sur iPhone (dit par Patrick le 24/12).
 
 ### Fait
 - **Pourcentage** (`plan.ts`) : calcul en centimes entiers, et 100 % seulement quand le restant est nul.
