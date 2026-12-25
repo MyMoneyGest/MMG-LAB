@@ -906,9 +906,14 @@ export default function NewGoalScreen() {
         transparent
         animationType="fade"
         onRequestClose={() => setCategoryPickerOpen(false)}>
-        <Pressable style={styles.pickerBackdrop} onPress={() => setCategoryPickerOpen(false)}>
+        <Pressable
+          accessible={false}
+          style={styles.pickerBackdrop}
+          onPress={() => setCategoryPickerOpen(false)}>
           <Pressable
+            accessible={false}
             accessibilityViewIsModal
+            onAccessibilityEscape={() => setCategoryPickerOpen(false)}
             style={[styles.pickerSheet, { paddingBottom: Math.max(insets.bottom + 8, 20) }]}
             onPress={() => {}}>
             <View style={styles.pickerGrabber} />

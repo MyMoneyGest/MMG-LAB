@@ -45,8 +45,12 @@ export function SavingsLocationModal({
         <KeyboardSafeScrollView
           contentContainerStyle={styles.scrollContent}
           keyboardShouldPersistTaps="handled">
-          <Pressable style={styles.backdrop} onPress={onClose}>
-            <Pressable accessibilityViewIsModal style={styles.sheet} onPress={() => {}}>
+          <Pressable accessible={false} style={styles.backdrop} onPress={onClose}>
+            <Pressable
+              accessible={false}
+              accessibilityViewIsModal
+              style={styles.sheet}
+              onPress={() => {}}>
               <Text style={styles.eyebrow}>Repère facultatif</Text>
               <Text style={styles.title}>Où gardes-tu cette épargne ?</Text>
               <Text style={styles.body}>

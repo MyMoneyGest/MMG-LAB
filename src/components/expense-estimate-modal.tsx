@@ -117,8 +117,12 @@ export function ExpenseEstimateModal({
           keyboardDismissMode={process.env.EXPO_OS === 'ios' ? 'interactive' : 'on-drag'}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}>
-          <Pressable style={styles.backdrop} onPress={onClose}>
-            <Pressable accessibilityViewIsModal style={styles.sheet} onPress={() => {}}>
+          <Pressable accessible={false} style={styles.backdrop} onPress={onClose}>
+            <Pressable
+              accessible={false}
+              accessibilityViewIsModal
+              style={styles.sheet}
+              onPress={() => {}}>
               <Text style={styles.eyebrow}>Aide facultative</Text>
               <Text style={styles.title}>Estime tes dépenses du mois</Text>
               <Text style={styles.subtitle}>

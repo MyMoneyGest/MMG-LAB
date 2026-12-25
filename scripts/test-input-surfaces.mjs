@@ -21,6 +21,28 @@ const savingsLocationModal = read('src/components/savings-location-modal.tsx');
 const nameModal = read('src/components/name-modal.tsx');
 const menuModal = read('src/components/menu-modal.tsx');
 
+// Sur iPhone, un Pressable cache au lecteur d'écran tout ce qu'il contient. Dans
+// chaque fenêtre, le fond qui ferme et la feuille qui retient le toucher doivent
+// donc s'effacer, sinon VoiceOver ne lit aucun bouton (25/12/2026).
+const surfaces = [
+  ...fs
+    .readdirSync(path.join(process.cwd(), 'src/components'))
+    .filter((file) => file.endsWith('.tsx'))
+    .map((file) => `src/components/${file}`),
+  'src/app/onboarding/new-goal.tsx',
+];
+let sheets = 0;
+for (const file of surfaces) {
+  for (const [tag] of read(file).matchAll(/<Pressable\b(?:=>|[^>])*>/g)) {
+    const sheet = /onPress=\{\(\) => \{\}\}/.test(tag);
+    if (!sheet && !/[bB]ackdrop\b/.test(tag)) continue;
+    assert.match(tag, /accessible=\{false\}/, `${file} : fenêtre muette pour VoiceOver`);
+    if (sheet) sheets += 1;
+  }
+}
+assert.equal(sheets, 12, 'toutes les fenêtres à feuille doivent être contrôlées');
+assert.match(ui, /export function Button\([\s\S]*?<Pressable\s+accessibilityRole="button"/);
+
 assert.match(ui, /<KeyboardAvoidingView/);
 assert.match(ui, /keyboardDismissMode=/);
 assert.match(ui, /scrollResponderScrollNativeHandleToKeyboard/);

@@ -62,8 +62,12 @@ export function ReminderDayModal({
         <KeyboardSafeScrollView
           contentContainerStyle={styles.scrollContent}
           keyboardShouldPersistTaps="handled">
-          <Pressable style={styles.backdrop} onPress={onClose}>
-            <Pressable accessibilityViewIsModal style={styles.sheet} onPress={() => {}}>
+          <Pressable accessible={false} style={styles.backdrop} onPress={onClose}>
+            <Pressable
+              accessible={false}
+              accessibilityViewIsModal
+              style={styles.sheet}
+              onPress={() => {}}>
               <Text style={styles.eyebrow}>Rappel mensuel</Text>
               <Text style={styles.title}>Quand te prévenir ?</Text>
               <Field

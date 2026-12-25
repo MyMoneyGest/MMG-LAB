@@ -31,6 +31,11 @@ import { Button } from './ui';
 // Choisir l'écran où l'on se trouve déjà ferme simplement le menu. Sans ça
 // chaque sélection empilait une copie de l'écran courant, et il fallait ensuite
 // autant de retours qu'on avait tapé pour ressortir.
+//
+// Un `Pressable` est par défaut UN élément pour le lecteur d'écran, et sur iPhone
+// il cache tout ce qu'il contient. Le fond et la feuille ne servent qu'à fermer
+// au toucher : ils portent donc `accessible={false}`, ici comme dans toutes les
+// fenêtres bâties ainsi. Sans ça, VoiceOver ne lisait aucune entrée du menu.
 
 const RESTORED_REMINDERS_COPY: Record<RestoredReminders, string> = {
   scheduled: 'Tes rappels ont été reprogrammés sur ce téléphone.',
@@ -189,8 +194,11 @@ export function MenuModal({
   return (
     <>
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      <Pressable style={styles.backdrop} onPress={onClose}>
+      <Pressable accessible={false} style={styles.backdrop} onPress={onClose}>
         <Pressable
+          accessible={false}
+          accessibilityViewIsModal
+          onAccessibilityEscape={onClose}
           style={[styles.sheet, { paddingBottom: Math.max(insets.bottom + 8, 20) }]}
           onPress={() => {}}>
           <ScrollView
@@ -204,22 +212,28 @@ export function MenuModal({
               const active = g.id === currentGoalId;
               // Le projet déjà ouvert : on ferme, sans réempiler sa fiche.
               const onGoalScreen = active && pathname === `/goal/${g.id}`;
+              const open = () =>
+                onGoalScreen
+                  ? onClose()
+                  : go(() => router.push({ pathname: '/goal/[id]', params: { id: g.id } }));
               return (
+                // Toute la ligne s'ouvre au toucher, mais le lecteur d'écran y
+                // trouve deux boutons distincts : ouvrir et supprimer.
                 <Pressable
                   key={g.id}
-                  accessibilityState={{ selected: onGoalScreen }}
-                  onPress={() =>
-                    onGoalScreen
-                      ? onClose()
-                      : go(() => router.push({ pathname: '/goal/[id]', params: { id: g.id } }))
-                  }
+                  accessible={false}
+                  onPress={open}
                   style={[styles.goalRow, active && styles.goalRowActive]}>
-                  <View style={{ flex: 1 }}>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: onGoalScreen }}
+                    onPress={open}
+                    style={{ flex: 1 }}>
                     <Text style={styles.goalName}>{g.name}</Text>
                     <Text style={styles.goalMeta}>
                       {progressPct(g)} % atteint · {glance(remainingAmount(g))} restants
                     </Text>
-                  </View>
+                  </Pressable>
                   <View style={styles.goalActions}>
                     {active ? <Text style={styles.activeBadge}>Actif</Text> : null}
                     <Pressable

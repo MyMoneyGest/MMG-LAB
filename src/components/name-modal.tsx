@@ -44,8 +44,12 @@ export function NameModal({
         <KeyboardSafeScrollView
           contentContainerStyle={styles.scrollContent}
           keyboardShouldPersistTaps="handled">
-          <Pressable style={styles.backdrop} onPress={onClose}>
-            <Pressable accessibilityViewIsModal style={styles.sheet} onPress={() => {}}>
+          <Pressable accessible={false} style={styles.backdrop} onPress={onClose}>
+            <Pressable
+              accessible={false}
+              accessibilityViewIsModal
+              style={styles.sheet}
+              onPress={() => {}}>
               <Text style={styles.eyebrow}>Facultatif</Text>
               <Text style={styles.title}>Comment veux-tu qu'on t'appelle ?</Text>
               <Text style={styles.body}>

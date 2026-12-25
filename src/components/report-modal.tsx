@@ -142,8 +142,12 @@ export function ReportModal({
           contentContainerStyle={styles.scrollContent}
           keyboardDismissMode={process.env.EXPO_OS === 'ios' ? 'interactive' : 'on-drag'}
           keyboardShouldPersistTaps="handled">
-          <Pressable style={styles.backdrop} onPress={onClose}>
-            <Pressable style={styles.sheet} onPress={() => {}}>
+          <Pressable accessible={false} style={styles.backdrop} onPress={onClose}>
+            <Pressable
+              accessible={false}
+              accessibilityViewIsModal
+              style={styles.sheet}
+              onPress={() => {}}>
               <Text style={styles.eyebrow}>Report</Text>
               <Text style={styles.title}>Quand te le rappeler ?</Text>
               <Text style={styles.subtitle}>
@@ -153,7 +157,11 @@ export function ReportModal({
               </Text>
 
               {quickOptions.map((opt) => (
-                <Pressable key={opt.label} style={styles.option} onPress={() => chooseDate(opt.date)}>
+                <Pressable
+                  key={opt.label}
+                  accessibilityRole="button"
+                  style={styles.option}
+                  onPress={() => chooseDate(opt.date)}>
                   <Text style={styles.optionLabel}>{opt.label}</Text>
                   <Text style={styles.optionDate}>{formatDayMonth(opt.date)}</Text>
                 </Pressable>

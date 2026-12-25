@@ -43,6 +43,7 @@ export function AppDialog({
         if (!loading) onClose();
       }}>
       <Pressable
+        accessible={false}
         style={styles.backdrop}
         onPress={() => {
           if (!loading) onClose();
@@ -51,7 +52,7 @@ export function AppDialog({
           accessibilityViewIsModal
           entering={FadeInUp.duration(360).reduceMotion(ReduceMotion.System)}
           style={styles.card}>
-          <Pressable onPress={() => {}}>
+          <Pressable accessible={false} onPress={() => {}}>
             <View style={[styles.symbol, tone === 'success' && styles.symbolSuccess]}>
               <Text style={[styles.symbolText, tone === 'success' && styles.symbolTextSuccess]}>
                 {symbol}

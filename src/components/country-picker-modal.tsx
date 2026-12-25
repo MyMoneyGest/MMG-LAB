@@ -30,8 +30,9 @@ export function CountryPickerModal({
 
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      <Pressable style={styles.backdrop} onPress={onClose}>
+      <Pressable accessible={false} style={styles.backdrop} onPress={onClose}>
         <Pressable
+          accessible={false}
           accessibilityViewIsModal
           style={[styles.sheet, { paddingBottom: Math.max(insets.bottom + 8, 20) }]}
           onPress={() => {}}>
