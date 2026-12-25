@@ -84,7 +84,7 @@ RIEN À CONNECTER
 CE QUE MMG N'EST PAS
 MMG n'est ni une banque, ni un service de paiement, ni un conseil en placement. L'app ne détient pas ton argent et ne le déplace jamais. Les montants proposés sont des estimations, calculées à partir de ce que tu saisis.
 
-Pour améliorer l'app, MMG transmet des données d'usage reliées à un identifiant d'installation aléatoire. Aucun montant ni nom de projet n'est transmis.
+Pour améliorer l'app, MMG transmet des données d'usage reliées à un identifiant d'installation aléatoire. Aucun montant ni nom de projet n'est transmis. Tu peux couper cette mesure dans l'app, à tout moment.
 
 L'app est en français. Les montants s'affichent en euro, en franc CFA ou en dollar.
 
@@ -114,6 +114,8 @@ Les mots du nom et du sous-titre n'y sont pas répétés, comme le conseille App
 - CGU : « l'application en phase de test », « Installer une version de test », « La bêta peut évoluer ».
 - Mentions légales : « découvrir la version de test ».
 - Les liens « Accéder à la bêta » en bas de ces pages.
+- Confidentialité, à ajouter : dans l'app, la mesure se coupe avec l'interrupteur « Autoriser la mesure
+  d'usage », dans « Confidentialité · CGU ». L'e-mail reste utile pour effacer ce qui est déjà envoyé.
 
 L'examinateur ouvrira ces pages : une app présentée comme une bêta est refusée (règle 2.2).
 
@@ -136,6 +138,9 @@ Réponses tirées de `src/lib/analytics.ts`, `src/lib/actions.ts`, `src/app/_lay
 | Usage Data → **Product Interaction** | Ouverture, étape de création, projet créé ou supprimé, versement noté, rappel ouvert ou reporté, coup de pouce affiché, solde confirmé, choix de réajustement | Analytics | **Oui** | Non |
 | Usage Data → **Other Usage Data** | Pays et devise choisis, catégorie, rythme et mode du projet, délai avant démarrage, notifications autorisées ou non, version, système, canal | Analytics | **Oui** | Non |
 | Identifiers → **Device ID** | Identifiant d'installation aléatoire, créé par MMG, et identifiant technique du projet | Analytics | **Oui** | Non |
+
+**L'interrupteur de l'app ne change pas ces réponses** : la mesure est allumée au départ, donc il faut
+tout déclarer.
 
 **Pourquoi « lié ».** Aucun nom n'est envoyé. Mais le même identifiant relie tous les événements d'un
 téléphone, et Apple considère les données personnelles au sens du RGPD comme liées. Notre propre page
@@ -177,7 +182,7 @@ NOTIFICATIONS
 Local reminders only, on the day and time chosen by the user. No push server, no marketing messages.
 
 DATA
-Projects, amounts, budget and first name stay on the device. The app sends usage events (for example "project created", "deposit recorded") linked to a random installation ID, with no amount, no project name and no advertising ID. There is no tracking and there are no ads. An exchange rate is requested from a public API only when the user changes currency.
+Projects, amounts, budget and first name stay on the device. The app sends usage events (for example "project created", "deposit recorded") linked to a random installation ID, with no amount, no project name and no advertising ID. The user can turn this off at any time: menu, "Confidentialité · CGU", switch "Autoriser la mesure d'usage". Nothing is sent once it is off. There is no tracking and there are no ads. An exchange rate is requested from a public API only when the user changes currency.
 
 MMG is an independent project. Contact: contact@mymoneygest.com
 ```

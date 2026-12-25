@@ -14,7 +14,7 @@ ce qui vient ensuite.
 
 ---
 
-## 2026-12-25 — Claude Code — Session 68 : montant stable le jour du rappel, fenêtres lisibles par VoiceOver
+## 2026-12-25 — Claude Code — Session 68 : montant stable le jour du rappel, VoiceOver, mesure d'usage à couper soi-même
 
 Même branche, `claude/app-store-preparation`. **Ni poussée, ni fusionnée. Aucun build lancé.**
 
@@ -33,12 +33,24 @@ Même branche, `claude/app-store-preparation`. **Ni poussée, ni fusionnée. Auc
   Patrick : pas de ville ni de pays dans les exemples**, l'app sert dans plusieurs pays, et rien qui
   puisse frustrer un petit budget (donc pas « Vacances à Miami » non plus). L'exemple de la fête, sur
   l'écran de création, passe pour la même raison de 1 800 € à 600 €.
+- Écran Confidentialité (décisions 1 et 2 de `docs/app-store/DECISIONS.md`, accord de Patrick du
+  25/12) : `contact@mymoneygest.com` remplace le Gmail, un lien ouvre la politique du site, et un
+  interrupteur **« Autoriser la mesure d'usage »** coupe la mesure. Allumé par défaut. Coupé, rien ne
+  part, rien n'attend, et la file est effacée ; le choix survit à un redémarrage et une restauration
+  ne le rallume pas. Vérifié dans le simulateur : 28 événements en attente avant, zéro après, zéro
+  encore après une réouverture et un versement.
 
 Vérifié dans le simulateur : fiche, échéancier, report, versement, texte des notifications
 programmées par iOS, et l'arbre d'accessibilité de chaque fenêtre. **Pas essayé** : VoiceOver à
 l'oreille, sur un vrai iPhone.
 
 ### À savoir
+- Une installation qui coupe la mesure ressemble à un abandon dans les relevés (noté en tête de
+  `scripts/retention-queries.sql`).
+- **Le site doit suivre avant l'envoi** (Codex) : l'app ouvre désormais sa page de confidentialité, qui
+  dit encore « Pendant la bêta » et ne parle pas de l'interrupteur. Détail dans `FICHE.md`, partie 3.
+- **Play Console**, avec la première version qui contient l'interrupteur : la collecte devient
+  facultative (noté dans `PLAY-STORE.md`).
 - `npx expo lint` installe ESLint et modifie `package.json` et `package-lock.json` sans demander.
   Lancé par erreur, puis tout remis en état (`npm ci`). Le projet n'a pas de lint configuré.
 
@@ -50,7 +62,7 @@ Branche `claude/app-store-preparation`, partie de `v2`. **Ni poussée, ni fusion
 
 ### Fait
 - `37b66e2` — l'écran Confidentialité et CGU ne parle plus de test ni d'autres plateformes (règles
-  Apple 2.2 et 2.3.10). L'adresse Gmail y est toujours : son remplacement attend Patrick.
+  Apple 2.2 et 2.3.10). L'adresse Gmail y restait ; remplacée en session 68.
 - `623f6a8` — **aller-retour sauvegarde/restauration vérifié dans le simulateur** (app désinstallée,
   second iPhone neuf, mauvais fichier, annulation, restauration par-dessus un projet absent du
   fichier) : les données reviennent identiques. Trois défauts trouvés et corrigés : sur un téléphone
@@ -64,7 +76,7 @@ Branche `claude/app-store-preparation`, partie de `v2`. **Ni poussée, ni fusion
 
 ### En cours
 - `liv-export-import` : vérifié au simulateur, **reste un vrai iPhone**.
-- Sept décisions dans `docs/app-store/DECISIONS.md`.
+- Sept décisions dans `docs/app-store/DECISIONS.md` (les deux premières appliquées en session 68).
 
 ### Ensuite
 - Un nouveau build est nécessaire : le build 8 porte encore les anciens textes et ces défauts.
