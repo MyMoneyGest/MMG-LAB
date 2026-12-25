@@ -24,5 +24,7 @@ encore sur un vrai iPhone), défauts trouvés corrigés, fiche et captures prêt
 
 ## Dans l'ordre, le jour où tu dis oui
 
+**D'abord, les améliorations de l'app** (décision de Patrick, 25 décembre) : pas de build avant.
+
 1. Je lance le build. 2. Tu l'essaies sur ton iPhone, sauvegarde, restauration et interrupteur compris.
 3. On remplit la fiche. 4. Codex rend l'accueil du site neutre. 5. Tu cliques sur « Envoyer ».
