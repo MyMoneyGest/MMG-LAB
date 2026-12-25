@@ -1012,10 +1012,19 @@ const styles = StyleSheet.create({
   statLabel: { ...type.eyebrow, color: colors.textSecondary },
   revealToggle: { alignSelf: 'center', paddingVertical: 8, paddingHorizontal: 12 },
   revealToggleLabel: { ...type.labelStrong, color: colors.textSecondary },
-  statValue: { ...type.figure, color: colors.text },
+  // Un point d'air au-dessus de la hauteur de ligne, sur chaque texte à la fois
+  // `adjustsFontSizeToFit` et à hauteur de ligne fixe. Sans lui, un décalage de la
+  // page (le bandeau « C'est noté ») fait arrondir la case un rien trop bas ;
+  // réduire le texte n'y change rien, puisque sa hauteur est fixe, et iOS descend
+  // jusqu'à 4 points. « Restant » devenait illisible après chaque versement.
+  statValue: { ...type.figure, color: colors.text, minHeight: type.figure.lineHeight + 1 },
   // Une date n'est pas un montant qu'on compare d'une ligne à l'autre : au pas
   // « figure » elle déborde de son tiers de rangée et se fait couper.
-  statValueDate: { ...type.bodyStrong, color: colors.text },
+  statValueDate: {
+    ...type.bodyStrong,
+    color: colors.text,
+    minHeight: type.bodyStrong.lineHeight + 1,
+  },
   savingsLocation: {
     alignSelf: 'flex-start',
     maxWidth: '100%',
@@ -1092,7 +1101,12 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   adviceLabel: { ...type.eyebrow, color: colors.text },
-  adviceAmount: { ...type.display, color: colors.text, marginVertical: 4 },
+  adviceAmount: {
+    ...type.display,
+    color: colors.text,
+    marginVertical: 4,
+    minHeight: type.display.lineHeight + 1,
+  },
   adviceFreeAmount: { ...type.heading, color: colors.text,
     marginVertical: 8 },
   adviceReminder: { ...type.label, color: colors.text },

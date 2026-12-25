@@ -886,4 +886,10 @@ assert.match(timing, /MIN_PRIMARY_LOADING_MS = 1_200/);
 assert.match(timing, /MIN_INLINE_LOADING_MS = 900/);
 assert.match(timing, /minimumDuration - \(Date\.now\(\) - startedAt\)/);
 
+// Sur iPhone, un texte ajusté à hauteur de ligne fixe retombe à 4 points dès que
+// sa case est arrondie trop bas : un point d'air l'en empêche (25/12/2026).
+assert.match(goal, /statValue: \{[^}]*minHeight: type\.figure\.lineHeight \+ 1/);
+assert.match(goal, /statValueDate: \{[^}]*minHeight: type\.bodyStrong\.lineHeight \+ 1/);
+assert.match(goal, /adviceAmount: \{[^}]*minHeight: type\.display\.lineHeight \+ 1/);
+
 console.log('Design mobile validé : accueil, parcours, projet, menu, chargements et animations.');
