@@ -155,6 +155,14 @@ assert.match(legal, /le pays et la devise\s+sélectionnés dans MMG/);
 assert.match(legal, /le mode guidé ou libre choisis/);
 assert.match(legal, /nombre de jours avant le démarrage/);
 assert.match(legal, /jamais sa date exacte/);
+assert.match(legal, /coup de pouce affiché/);
+// L'écran légal part tel quel à l'examen d'Apple : ni mention de version d'essai
+// (règle 2.2), ni nom d'une autre plateforme ou d'un autre magasin (règle 2.3.10).
+assert.doesNotMatch(
+  legal,
+  /phase de test|pendant le test|cadre d'un test|bêta|TestFlight|Play Store|Android/i,
+  'l’écran légal ne doit parler ni de test ni d’une autre plateforme',
+);
 assert.match(retentionQueries, /Répartition des installations par pays choisi/);
 assert.match(retentionQueries, /Même mesure, séparée par pays choisi/);
 assert.match(retentionQueries, /group by c\.country/);

@@ -15,9 +15,9 @@ export default function LegalScreen() {
         <Eyebrow>Informations</Eyebrow>
         <Text style={styles.title}>Éditeur et contact</Text>
         <Text style={styles.paragraph}>
-          MMG est éditée, pour cette phase de test, sous le nom MyMoneyGest par Patrick
-          NGOUALA, responsable du traitement des données au sens du RGPD. Pour toute question
-          sur l'app, tes données ou les présentes conditions, écris à :
+          MMG est éditée sous le nom MyMoneyGest par Patrick NGOUALA, responsable du
+          traitement des données au sens du RGPD. Pour toute question sur l'app, tes données
+          ou les présentes conditions, écris à :
         </Text>
         <Text selectable style={styles.contact}>mymoneygest@gmail.com</Text>
       </Card>
@@ -45,15 +45,15 @@ export default function LegalScreen() {
           donnée bancaire.
         </Text>
 
-        <Text style={styles.section}>Mesure d'usage pendant le test</Text>
+        <Text style={styles.section}>Mesure d'usage</Text>
         <Text style={styles.paragraph}>
           Pour vérifier la fiabilité du rituel et améliorer l'app, MMG transmet à Supabase des
-          événements techniques pseudonymisés : ouverture de l'app, étape atteinte dans le
-          parcours de création, création ou suppression
-          d'un projet, versement confirmé, rappel ouvert ou reporté, confirmation périodique du
-          solde et choix face à une proposition de réajustement. Le solde réel n'est jamais
-          transmis. Ces événements sont reliés à un identifiant d'installation aléatoire, pas à
-          un nom, une adresse e-mail ou un compte.
+          événements techniques pseudonymisés, avec leur date et leur heure : ouverture de
+          l'app, étape atteinte dans le parcours de création, création ou suppression d'un
+          projet, versement confirmé, rappel ouvert ou reporté, coup de pouce affiché,
+          confirmation périodique du solde et choix face à une proposition de réajustement.
+          Le solde réel n'est jamais transmis. Ces événements sont reliés à un identifiant
+          d'installation aléatoire, pas à un nom, une adresse e-mail ou un compte.
         </Text>
         <Text style={styles.paragraph}>
           Les événements peuvent contenir l'identifiant technique du projet, sa catégorie
@@ -61,20 +61,20 @@ export default function LegalScreen() {
           sélectionnés dans MMG, ainsi que le nombre de jours avant le démarrage d'un projet
           différé — jamais sa date exacte. Ils indiquent aussi si les notifications sont
           autorisées sur ce téléphone, afin de distinguer un rappel ignoré d'un rappel qui n'a
-          jamais pu partir, et par quel chemin un rappel a été ouvert — depuis la notification
-          ou depuis l'app. Ils peuvent enfin contenir la plateforme, la version
-          de l'app et son canal de distribution (Play Store, TestFlight, installation directe),
-          qui décrivent le logiciel et non la personne. Aucune donnée liée à l'argent n'est
-          transmise : ni les montants, même
-          approximatifs, ni le nom des projets, ni le détail du budget. Ces données ne servent ni
-          à la publicité ni à la revente.
+          jamais pu partir, par quel chemin un rappel a été ouvert — depuis la notification
+          ou depuis l'app — et si un versement a été confirmé en un geste ou avec un autre
+          montant, sans jamais dire lequel. Ils peuvent enfin contenir le système du téléphone,
+          la version de l'app et son canal de distribution, qui décrivent le logiciel et non la
+          personne. Aucune donnée liée à l'argent n'est transmise : ni les montants, même
+          approximatifs, ni le nom des projets, ni le détail du budget. Ces données ne servent
+          ni à la publicité ni à la revente.
         </Text>
         <Text style={styles.paragraph}>
           La base légale de cette mesure est l'intérêt légitime de MyMoneyGest à vérifier la
-          fiabilité du rituel et à améliorer l'app pendant sa phase de test, sans traiter
-          aucune donnée personnelle identifiante. Tu peux t'opposer à tout moment à cette
-          mesure en écrivant à mymoneygest@gmail.com. Ces événements pseudonymisés sont
-          conservés 12 mois au maximum, puis supprimés.
+          fiabilité du rituel et à améliorer l'app, sans traiter aucune donnée personnelle
+          identifiante. Tu peux t'opposer à tout moment à cette mesure en écrivant à
+          mymoneygest@gmail.com. Ces événements pseudonymisés sont conservés 12 mois au
+          maximum, puis supprimés.
         </Text>
 
         <Text style={styles.section}>Taux de conversion</Text>
@@ -95,9 +95,8 @@ export default function LegalScreen() {
           rituel choisi. Chaque projet reçoit aussi un message facultatif et sans action
           demandée entre deux rappels, ou après une longue absence ; il est actif par défaut, se
           désactive projet par projet, et son ouverture n'est pas comptée dans la mesure de
-          rétention. Tu peux désactiver les
-          notifications dans les réglages Android ou iOS ; cela n'efface pas tes projets, mais
-          empêche les rappels et leur report.
+          rétention. Tu peux désactiver les notifications dans les réglages de ton téléphone ;
+          cela n'efface pas tes projets, mais empêche les rappels et leur report.
         </Text>
 
         <Text style={styles.section}>Suppression et droits</Text>
@@ -120,12 +119,12 @@ export default function LegalScreen() {
       </Card>
 
       <Card>
-        <Eyebrow>CGU — phase de test</Eyebrow>
+        <Eyebrow>CGU</Eyebrow>
         <Text style={styles.title}>Conditions d'utilisation</Text>
         <Text style={styles.paragraph}>
-          MMG est mise à disposition gratuitement dans le cadre d'un test. En utilisant
-          l'application, tu acceptes les présentes conditions. Les fonctionnalités peuvent
-          évoluer, être corrigées ou être temporairement indisponibles pendant cette phase.
+          MMG t'aide à préparer et suivre tes propres projets. En utilisant l'application, tu
+          acceptes les présentes conditions. Les fonctionnalités peuvent évoluer, être
+          corrigées ou être temporairement indisponibles.
         </Text>
         <Text style={styles.paragraph}>
           Les plans et diagnostics sont des estimations fondées sur les informations que tu
@@ -142,8 +141,8 @@ export default function LegalScreen() {
         <Text style={styles.paragraph}>
           Utilise MMG uniquement à des fins personnelles et licites. L'équipe MyMoneyGest
           apporte un soin raisonnable au fonctionnement du service, sans pouvoir garantir une
-          disponibilité continue pendant le test. La version des conditions affichée dans
-          l'app est la version applicable.
+          disponibilité continue. La version des conditions affichée dans l'app est la version
+          applicable.
         </Text>
       </Card>
     </Screen>
