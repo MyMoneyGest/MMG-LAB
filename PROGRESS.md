@@ -14,6 +14,54 @@ ce qui vient ensuite.
 
 ---
 
+## 2026-12-25 — Claude Code — Session 69 : prochaine version, quatre ajouts et les rendez-vous
+
+Branche **`claude/prochaine-version`**, partie de `claude/app-store-preparation` (`c5d860e`), donc avec
+toutes les corrections des sessions 67 et 68. **Rien n'est commité, poussé ni fusionné. Aucun build.**
+
+### Fait
+- **Pourcentage** (`plan.ts`) : calcul en centimes entiers, et 100 % seulement quand le restant est nul.
+  Un projet payé en entier pouvait rester à 99 % : 278 cas sur 1 357 avec l'ancien calcul, aucun
+  maintenant.
+- **Nom modifiable** (`adjust-goal.tsx`) : champ « Nom du projet » dans « Ajuster », 32 caractères comme
+  à la création. Les notifications déjà posées sont reprogrammées avec le nouveau nom, coups de pouce
+  compris. Le type, lui, ne se change toujours pas.
+- **Trois types** : Mariage, Anniversaire, Rentrée des enfants. La liste défile si le texte est agrandi.
+- **Bouée corrigée** : un nom tapé à la main donne « Autre projet », plus « Fonds d'urgence ».
+- **« Vidéos et guides »** dans le menu ouvre `mymoneygest.com/#guides`. ⚠️ L'app dépend maintenant de
+  cette ancre du site : la garder si la page est refaite.
+
+- **Rendez-vous entre deux rappels** (« Oui, développe-les », Patrick, vers 14 h 55) : un petit point tous
+  les trois jours pendant les deux premières semaines d'un projet, puis chaque semaine ; choix « tous
+  les trois jours » ou « rappel du mois seulement » ; jamais après une visite récente ; silence après
+  huit messages sans visite. Chaque message propose une petite chose, et une carte l'attend en haut du
+  projet. L'ancienne règle (mi-parcours, inactivité, un par quinzaine) est retirée. Un refus posé avant
+  reste valable. Détail dans `FEATURES.md`.
+- **Grandes dates** (« Oui, développe-les », Patrick, vers 15 h 25) : un mot aux fêtes, au Nouvel An et à
+  la rentrée, programmé par le téléphone, qui prend la place d'un petit point. Les neuf textes, et
+  « Joyeuses fêtes » plutôt que « Joyeux Noël », sont **validés par Patrick** le 25/12
+  (`src/lib/nudge-copy.ts`) : ne pas les changer sans lui. La carte ouvre un projet déjà
+  amorcé : « Cadeaux de fin d'année » au 15 décembre, « Rentrée des enfants » au 20 août.
+- **Petite somme en un geste** : trois pastilles, « Annuler » pendant huit secondes. Une première petite
+  somme affiche « < 1 % » au lieu de « 0 % ».
+- Textes mis en accord : écran Confidentialité, et note aux examinateurs dans `docs/app-store/FICHE.md`.
+
+Vérifié dans le simulateur iPhone, y compris en très gros caractères : calendrier réellement posé par
+iOS pour les trois rythmes, noter puis annuler, les sept cartes. L'arrivée d'un message a été simulée
+en avançant sa date dans la copie d'essai. Quatorze suites de tests passées.
+**Pas essayé** : Android, un vrai téléphone, et un message reçu pour de vrai. Comme ils sont discrets
+(sans son), c'est sur un vrai téléphone qu'il faut juger s'ils se remarquent assez.
+
+### Ensuite
+- Captures App Store à refaire là où l'écran a changé (« Ajuster », menu, choix du type).
+- Constaté, pas corrigé (`bug-ecran-cest-note`) : sur « C'est noté », l'heure se lit mal, et « même moins
+  que prévu » s'affiche même quand le montant prévu est mis en entier.
+- Page de confidentialité du site : vérifier qu'elle dit la même chose que l'app sur les notifications.
+- Module de communication à distance : besoin et faisabilité notés (`fond-messages-distance`), **à ne pas
+  développer** sans décision de Patrick.
+
+---
+
 ## 2026-12-25 — Claude Code — Session 68 : montant stable le jour du rappel, VoiceOver, mesure d'usage à couper soi-même
 
 Même branche, `claude/app-store-preparation`. **Ni poussée, ni fusionnée. Aucun build lancé.**

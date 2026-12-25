@@ -116,8 +116,9 @@ Dernière mise à jour : 2026-08-11 (Claude Code).
 - **Choix du cadre** : avant chaque nouveau projet, MMG propose **Plan guidé** pour les revenus
   réguliers ou **Épargne libre** pour les revenus irréguliers. Un champ `savingsMode` est
   persisté sur le projet ; son absence sur une donnée plus ancienne signifie `guided`.
-- **Plan guidé** : parcours de création en deux écrans compacts : étape 1/2 **Projet** avec les cinq
-  catégories (Fonds d'urgence, Voiture, Déménagement, Vacances, Autre), nom, montant cible,
+- **Plan guidé** : parcours de création en deux écrans compacts : étape 1/2 **Projet** avec les neuf
+  catégories (Fonds d'urgence, Voiture, Déménagement, Vacances, Immobilier, Mariage,
+  Anniversaire, Rentrée des enfants, Autre), nom, montant cible,
   déjà disponible et date cible ; puis étape 2/2 **Rythme** avec le jour de rappel (1-28) et le
   choix entre trois rythmes : **stable** (même montant), **progressif** (effort croissant)
   et **régressif** (effort décroissant). Chaque carte affiche la moyenne et le mois-pic.
@@ -138,15 +139,17 @@ Dernière mise à jour : 2026-08-11 (Claude Code).
   rappel mensuel conserve le jour choisi par l'utilisateur. Les projets plus anciens sans
   `startDate` restent actifs immédiatement.
 - **Ajustement dédié** : « Ajuster le plan » ouvre un seul écran, séparé du parcours de
-  création. Le nom et la catégorie restent inchangés ; l'utilisateur peut modifier le montant
+  création. La catégorie reste inchangée ; l'utilisateur peut modifier le nom, le montant
   cible, la date cible, le jour de rappel et le rythme. Un tableau **Avant → après** recalcule
   immédiatement le versement conseillé et le mois le plus élevé. Pour un projet libre, il
   montre seulement la cible, la date et le jour de rappel, sans recréer de mensualité. La
   nouvelle cible ne peut pas
-  être inférieure au montant déjà mis de côté. Toute sauvegarde reprogramme les rappels.
+  être inférieure au montant déjà mis de côté. Toute sauvegarde reprogramme les rappels, y
+  compris quand seul le nom change : les notifications déjà posées portent alors le nouveau.
 - **Suggestions** : sélectionner une catégorie préremplit le nom correspondant. Changer de
   catégorie actualise un nom suggéré, sans écraser un nom personnalisé ; « Autre » vide le
-  champ et affiche « Choisis un nom pour ton projet » pour guider la saisie libre.
+  champ et affiche « Choisis un nom pour ton projet » pour guider la saisie libre. Un nom tapé
+  sans choisir de catégorie donne « Autre », jamais « Fonds d'urgence ».
 - **Saisie** : la date cible est une seule ligne `JJ / MM / AAAA` dont les séparateurs restent
   toujours visibles. Chaque bloc utilise le clavier numérique et passe automatiquement au
   suivant. L'écran reste défilable et remonte son contenu lorsque le clavier est affiché.
@@ -319,53 +322,47 @@ Dernière mise à jour : 2026-08-11 (Claude Code).
 - **Message contextuel** : les surplus du cycle sont additionnés dans le rappel d'ancre
   (« Tu as déjà mis X € ce mois-ci… »). Chaque nouveau surplus reprogramme les rappels afin que
   le message et le montant conseillé restent à jour.
-- **Coup de pouce facultatif** : un message à mi-chemin entre deux ancres mensuelles, ou après
-  une longue absence. **Actif par défaut depuis la 2.3.0** (décision de Patrick du 19/12), il se
-  désactive depuis la fiche du projet, séparément pour chacun, ne contient aucun bouton et ne
-  demande aucune action.
+- **Petits points entre deux rappels** (décision de Patrick du 25/12/2026, remplace le « coup de
+  pouce ») : un message court qui propose **une petite chose à faire en une minute**.
+  - **Rythme** : tous les trois jours pendant les deux premières semaines d'un projet, puis une fois
+    par semaine. La personne choisit sur la fiche d'un projet, **pour toute l'app** (`nudgeRhythm` du
+    store) : chaque semaine (défaut), tous les trois jours, ou rappel du mois seulement.
+  - **Jamais à quelqu'un qui vient de venir** : tout se compte à partir de la dernière ouverture, et
+    chaque ouverture reprogramme tout. Le rappel du mois compte aussi comme un rendez-vous, même
+    celui d'un autre projet : rien la veille ni le jour même, et le décompte repart de lui.
+  - **Silence après huit messages sans visite** (environ 40 jours). Le rappel du mois, lui, continue.
+    Trop insister, c'est risquer que la personne coupe tout, rappel compris.
+  - **Aucun message** pour un projet atteint, pas encore démarré, ou dont les messages ont été éteints
+    à la main. Plusieurs projets : un seul message à la fois, à tour de rôle.
   - ⚠️ **Ne jamais lire `goal.midCycleNudgeEnabled` directement** : passer par `nudgeEnabled()`
-    (`plan.ts`), seul endroit qui sache que `undefined` vaut OUI. Une lecture directe retombe
-    **en silence** sur l'ancien défaut, puisque `undefined` est faux en JavaScript. Deux tests
-    l'interdisent. `false` reste `false` : basculer un défaut n'écrase pas un refus explicite.
-  - **Pourquoi ce basculement** : le relevé du 19/12 a montré que le coup de pouce d'inactivité
-    est le seul levier de MMG contre l'abandon de la première semaine, qu'il fonctionne
-    (5 affichages, tous `inactivity`) — et que **2 personnes sur 23 créateurs de projet
-    l'avaient trouvé.** Un levier derrière une porte que personne ne pousse ne sert à rien.
-    Voir `onb-premiers-jours` et `fond-nudge-inactivite` au suivi des chantiers.
-  Un report ponctuel ne déplace pas ce milieu de cycle. Aucun message n'est programmé avant la
-  date de démarrage du projet, pour un cycle déjà soldé, ni à moins de 4 jours du rappel mensuel
-  (évite deux notifs rapprochées) ; tout versement qui solde le cycle annule aussi son coup de
-  pouce. Un tap ouvre simplement le bon projet. Une ouverture normale de MMG retire le message
-  du tiroir sans afficher la fenêtre Fait / Modifier / Reporter.
-  - **Contenu (batterie de messages, `src/lib/nudge-copy.ts`)** : le message unique creux a été
-    remplacé par un **pool qui tourne**. Intention : reconnecter au « pourquoi » du projet +
-    micro-valorisation de l'épargne. **Registre familier, parlé, concret** (pas « coach » /
-    développement personnel — une partie du public commence tout juste à épargner, Afrique
-    francophone incluse). Garde-fous : **aucun verbe d'action**, **aucun montant**, aucun
-    pointage du restant ; le **nom du projet** est toujours injecté, précédé de « ton projet »
-    là où un nom court le rendrait bancal (« ton projet Voyage »). Copie « assez bonne »,
-    destinée à être affinée avec les premiers testeurs sur place. Trois pools avec
-    sélection *démarrage > libre > principal* : un sous-ensemble « démarrage » (projet de moins
-    d'un cycle, 0-1 versement), un sous-ensemble « épargne libre » (sans cible ni échéance), et
-    le pool principal. **Titres variés** tirés indépendamment du corps (sans « Coucou »).
-    Rotation **déterministe** par `hashSeed(installId + cycle)` : varie d'un cycle et d'un
-    utilisateur à l'autre sans rien persister. L'aperçu de test (`scheduleTestNudge`) pioche au
-    hasard pour montrer la variété. Module autonome, prêt à être complété un jour par une source
-    distante (spec §7) sans réécriture.
-  - **Planification globale (Étape 2, `src/lib/nudge-planner.ts`)** : un module PUR décide la
-    liste des coups de pouce à programmer, garantissant un **plafond partagé d'un coup de pouce
-    par quinzaine, TOUS projets confondus** (un utilisateur à 4 projets n'en reçoit jamais 4
-    éparpillés). Deux déclencheurs alimentent ce plafond : **(A) mi-cycle** calendaire et **(B)
-    inactivité** (l'app pas ouverte depuis ~10 j — relance comportementale ciblant ceux qui
-    décrochent, sur le projet le plus anciennement touché ; réarmée à chaque ouverture). Cas
-    « ne rien envoyer » : projet atteint, cycle soldé, avant activation, à moins de 4 j du rappel,
-    hors horizon. `scheduleNudges()` (notifications) annule les précédents, trace une fois ceux
-    dont l'heure est passée, puis programme la sortie du planificateur.
-  - **Tracing (`nudge_shown`)** : chaque affichage est tracé avec son déclencheur (A/B) en
-    metadata, **jamais compté comme rétention** (cf. `retention-queries.sql`). Permet d'analyser
-    l'effet des coups de pouce sans polluer la mesure d'implication.
-  - *Cadre* : on est passés d'un test de rétention pur à un mini-déploiement où capter l'attention
-    est légitime (décision Patrick, cf. FEEDBACK.md + EXCHANGES.md).
+    (`plan.ts`), seul endroit qui sache que `undefined` vaut OUI. Deux tests l'interdisent. Un refus
+    posé avant le 25/12 reste valable, et la fiche affiche alors « Rappel du mois seulement ».
+  - **La petite chose** (`nudgeSteps`) dépend de ce qui manque : première petite somme, endroit où
+    l'argent est gardé, budget (mode guidé seulement), petite somme, ou « regarde où tu en es ». Une
+    chose faite n'est jamais redemandée : noter l'endroit ou le budget reprogramme aussitôt.
+  - **Grandes dates** (`SEASONS`, demande de Patrick du 25/12) : un mot aux fêtes (25 au 28 décembre),
+    au Nouvel An (1er au 5 janvier) et à la rentrée (1er au 7 septembre). Le téléphone le programme
+    seul, sans serveur. Il **prend la place** d'un petit point, avec les mêmes règles : au moins trois
+    jours après une visite ou un rappel, rien pour « Rappel du mois seulement », et il compte dans les
+    huit. D'où une période et non un jour : un rappel fixé au 25 ou au 1er passe d'abord. Un mot reçu
+    ne revient pas (`lastSeason`). « Fêtes » et pas « Noël », que tout le monde ne fête pas. La carte
+    des fêtes et celle de la rentrée ouvrent un projet déjà amorcé (nom, date, exemple de 150 €).
+  - **La carte « Petit point »** (`nudge-card.tsx`) : le dernier message arrivé attend un jour en haut
+    de la fiche, que la personne ait touché la notification ou ouvert l'app elle-même.
+  - **Textes** (`src/lib/nudge-copy.ts`) : aucun montant, aucun pointage du restant, on ne réclame
+    pas (ni « verse », ni « ajoute », ni « mets »), aucun reproche d'être absent, nom du projet
+    toujours présent. Le texte avance d'un cran quand une même étape revient, au lieu d'être tiré au
+    sort : tiré au sort, il se répétait trois fois de suite dans le premier essai.
+  - **Discret** : passif sur iOS, importance basse sur Android, aucun bouton.
+  - **Planification** (`src/lib/nudge-planner.ts`) : module PUR, tout s'y teste. `scheduleNudges()`
+    annule d'après la liste du **téléphone** et non du store, et passe un appel après l'autre : sinon
+    des messages en double pourraient partir sans que personne ne sache les annuler.
+  - **Mesure (`nudge_shown`)** : tracé avec son déclencheur (`first_weeks`, `weekly`, `three_days`, `season`),
+    **jamais compté comme rétention** (cf. `retention-queries.sql`).
+- **Petite somme en un geste** (`small-amounts.tsx`, 25/12/2026) : trois pastilles sur la fiche, 2, 5
+  et 10 en euros ou dollars, 500, 1 000 et 2 000 en FCFA. On touche, c'est noté, « Annuler » reste
+  huit secondes. **Toujours un supplément** : deux euros ne soldent jamais un mois en attente. Une
+  pastille qui finirait le projet n'est pas proposée, atteindre son objectif passe par le grand bouton.
 - **Ouverture normale de l'app** : si un rappel est encore dans le tiroir Android, MMG le retire
   puis affiche une fenêtre compacte au-dessus de l'écran courant avec **Fait**, **Modifier**,
   **Reporter** et **Fermer pour le moment**. Plusieurs rappels sont mis en file sans doublon.
@@ -389,8 +386,9 @@ Dernière mise à jour : 2026-08-11 (Claude Code).
   ⚠️ expo-notifications est chargé **paresseusement** : indisponible sur web et Expo Go
   Android (crash à l'import sinon) — support complet sur iOS Expo Go et dev builds.
 - **Où** : `src/lib/notifications.ts` (unique point d'accès au module), `src/lib/nudge-copy.ts`
-  (pool de messages du coup de pouce), `src/lib/nudge-planner.ts` (décision pure : plafond,
-  déclencheurs, cas « ne rien envoyer »), `src/app/_layout.tsx`, `src/lib/notification-model.ts`,
+  (textes des petits points), `src/lib/nudge-planner.ts` (décision pure : rythme, espacement, cas
+  « ne rien envoyer »), `src/components/nudge-card.tsx`, `src/components/nudge-rhythm-modal.tsx`,
+  `src/components/small-amounts.tsx`, `src/app/_layout.tsx`, `src/lib/notification-model.ts`,
   `src/components/pending-reminder-modal.tsx`, `src/components/app-header.tsx`,
   `src/app/goal/[id].tsx`.
 
@@ -398,12 +396,13 @@ Dernière mise à jour : 2026-08-11 (Claude Code).
 
 - **Quoi** : bottom sheet compacte ouverte depuis `⋯`, à hauteur de contenu — liste « Mes
   projets » (nom, % atteint, restants, badge Actif, Supprimer avec confirmation), puis Nouveau
-  projet comme unique CTA principal. Ajuster le plan, Budget, Exemple et Confidentialité · CGU
-  sont des lignes compactes à chevron, toujours sur une ligne. Le contenu reste défilable et le
+  projet comme unique CTA principal. Ajuster le plan, Budget, Exemple, Vidéos et guides et
+  Confidentialité · CGU sont des lignes compactes à chevron, toujours sur une ligne. Le contenu reste défilable et le
   bas de la feuille respecte la zone sûre Android : aucune action ne passe sous la navigation
   système, avec une marge supplémentaire qui remonte légèrement l'ensemble. L'entrée Budget
   ouvre l'écran Budget en mode autonome puis revient à l'écran précédent après sauvegarde ;
-  elle ne déclenche pas le parcours de création. L'entrée Accueil a été retirée : « Mes
+  elle ne déclenche pas le parcours de création. « Vidéos et guides » ouvre
+  `mymoneygest.com/#guides` dans le navigateur, sans rien ajouter à l'adresse. L'entrée Accueil a été retirée : « Mes
   projets » remplit ce rôle. Le projet
   actuellement consulté est toujours présenté en tête, sans modifier l'ordre stocké.
 - **Actions sensibles** : la suppression n'utilise plus la boîte de dialogue système Android.
@@ -437,10 +436,10 @@ Dernière mise à jour : 2026-08-11 (Claude Code).
 ## 12. Persistance locale
 
 - **Quoi** : budget, projets (dont leur mode guidé/libre, éventuelle date de démarrage, repère
-  facultatif du lieu d'épargne, choix du coup de pouce, rythme, cycles et enveloppe confirmée),
+  facultatif du lieu d'épargne, rythme, cycles et enveloppe confirmée),
   versements,
   snapshots du solde global et part non affectée, éventuelle relance de réajustement différée,
-  pays, devise, dernier projet consulté, installId — tout survit au redémarrage, uniquement
+  pays, devise, fréquence des petits points, dernier projet consulté, installId — tout survit au redémarrage, uniquement
   sur le téléphone.
 - **Comment** : zustand + middleware `persist` sur AsyncStorage (`mmg-store-v1`).
   `installId` généré une fois (`install-<timestamp>-<aléa>`, format de l'ancienne app).
@@ -457,7 +456,7 @@ Dernière mise à jour : 2026-08-11 (Claude Code).
   deposit/withdrawal, **sans aucun montant**), `reminder_opened` (avec `source` :
   `notification` ou `in_app`), `reminder_postponed`,
   `balance_confirmed` (sans solde ni montant), `rebalance_decided` (choix `applied`, `kept` ou
-  `deferred`), `nudge_shown` (déclencheur A/B, jamais compté comme rétention) et `goal_deleted`.
+  `deferred`), `nudge_shown` (avec son déclencheur, jamais compté comme rétention) et `goal_deleted`.
   Aucune donnée liée à l'argent.
 - **Comment** : `track()` fire-and-forget, no-op si `.env` absent. **Aucune donnée de montant
   transmise** (la tranche `amountBucket` a été retirée au contre-audit Codex). RLS « anon insert
@@ -474,7 +473,7 @@ Dernière mise à jour : 2026-08-11 (Claude Code).
   Le lieu d'épargne saisi sur un projet n'est inclus dans aucun événement : il reste local.
   Les notifications marquées `isTest` et les gestes déclenchés depuis leurs actions sont
   volontairement exclus du tracking afin de ne pas fausser la mesure de rétention.
-  Le coup de pouce de mi-cycle est lui aussi exclu : ni son ouverture ni le lancement de l'app
+  Un petit point est lui aussi exclu : ni son ouverture ni le lancement de l'app
   qu'elle provoque ne produisent `reminder_opened` ou `app_open`.
 - **L'entonnoir de création, instrumenté le 19/12/2026.** Entre `app_open` et `goal_created` il
   n'y avait rien : 62 personnes entrées, 23 projets créés, et aucune donnée pour dire où

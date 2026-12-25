@@ -49,9 +49,10 @@ test sur téléphone sert ensuite de confirmation du comportement natif Android.
 - `src/lib/notifications.ts` — un rappel local par objectif à son échéance (9h), ou deux
   temporairement lorsqu'un report conserve aussi le rappel mensuel suivant. Le message contient
   le montant conseillé en mode guidé et invite à saisir le montant réel en mode libre, avec le
-  deep link `mmg://goal/[id]`. Un coup de pouce facultatif, désactivé par défaut et réglé par
-  projet, peut aussi partir à mi-cycle sans bouton ni effet sur la rétention. Permission demandée
-  uniquement à la création du premier objectif ou lors de son activation explicite. Inactif
+  deep link `mmg://goal/[id]`. De petits points facultatifs, actifs par défaut, partent entre deux
+  rappels (tous les trois jours les deux premières semaines, puis chaque semaine), sans bouton ni
+  effet sur la rétention ; leur fréquence se règle sur la fiche d'un projet. Permission demandée
+  uniquement à la création du premier objectif ou lors d'un choix explicite. Inactif
   sur web.
 - `src/lib/analytics.ts` — insertion d'événements dans la table Supabase `events`
   (tracking de rétention uniquement, aucune donnée utilisateur) : `app_open`, `goal_created`,

@@ -185,8 +185,9 @@ Tout ce qui suit sous ✅ a été lu dans le code de la branche `v2` au 19 déce
 **Projets**
 - Nombre illimité. Chacun porte un nom, une catégorie, un montant cible, un montant déjà
   disponible et une date cible.
-- 6 catégories : Fonds d'urgence 🛟, Voiture 🚗, Déménagement 🏠, Vacances ✈️, Immobilier 🏡,
-  Autre projet 🎯. Choisir une catégorie préremplit un nom suggéré sans écraser un nom
+- 9 catégories : Fonds d'urgence 🛟, Voiture 🚗, Déménagement 🏠, Vacances ✈️, Immobilier 🏡,
+  Mariage 💍, Anniversaire 🎂, Rentrée des enfants 🎒, Autre projet 🎯. Les trois dernières avant
+  « Autre » datent du 25/12 et ne sont pas dans la 2.3.0. Choisir une catégorie préremplit un nom suggéré sans écraser un nom
   personnalisé.
 - **Deux sens de calcul** : *je fixe la date* → l'app calcule la mensualité ; *je fixe mon
   montant* → l'app calcule la date d'arrivée. Dans ce second sens, le montant est l'engagement :
@@ -224,11 +225,14 @@ Tout ce qui suit sous ✅ a été lu dans le code de la branche `v2` au 19 déce
 - **Report sans pénalité**, jusqu'à la veille du rappel suivant — et décalable dès qu'on sait,
   sans attendre le jour J. L'ancre mensuelle n'est jamais déplacée : le mois suivant repart
   normalement.
-- **Coup de pouce à mi-parcours**, désactivé par défaut, réglé par projet : un message sans
-  bouton ni action entre deux rappels. Textes tirés d'un pool qui tourne (trois sous-ensembles :
-  démarrage, épargne libre, principal), rotation déterministe, jamais de montant, jamais de
-  verbe d'action. Second déclencheur : **inactivité** (app pas ouverte depuis ~10 jours).
-  **Plafond partagé d'un coup de pouce par quinzaine, tous projets confondus.**
+- **Petits points entre deux rappels** *(prochaine version, pas livrés)* : un message court qui propose
+  une petite chose à faire. Tous les trois jours pendant les deux premières semaines d'un projet, puis
+  un par semaine ; la personne peut choisir tous les trois jours ou le rappel du mois seul. Jamais
+  après une visite récente, silence après huit messages sans visite. Un mot aux fêtes, au Nouvel An
+  et à la rentrée prend la place de l'un d'eux. *(2.3.0 : un message par
+  quinzaine au plus, ou après dix jours sans ouverture.)*
+- **Petite somme en un geste** *(prochaine version, pas livrée)* : trois pastilles sur la fiche, notées
+  sans question et annulables pendant huit secondes. Toujours un supplément, le rappel du mois reste dû.
 - **Écran de confirmation** après chaque versement : fond sombre, coche terracotta, montant,
   message encourageant, prochain rappel. Variante « objectif atteint ».
 
@@ -294,7 +298,7 @@ différent, report, solde réel, deux prochaines échéances), *Échéancier* (o
 jusqu'à la cible, montants reflétant le rythme), *Historique* (versements datés).
 
 **Menu ⋯** — liste des projets avec pourcentage et restant, nouveau projet, ajuster le plan,
-budget, exemple, confidentialité, sauvegarde.
+budget, exemple, vidéos et guides (ouvre le site, après la 2.3.0), confidentialité, sauvegarde.
 
 ### 2.3 Règles de gestion importantes ✅
 
@@ -321,9 +325,10 @@ Celles qui ont un effet visible pour l'utilisateur, donc exploitables en communi
 - **Répartition automatique du solde réel** en enveloppes virtuelles proportionnelles.
 - **Extinction par cycle** : dès qu'un cycle est soldé, ses notifications programmées sont
   annulées en silence — y compris le coup de pouce — sans toucher aux autres cycles.
-- **Planificateur global de coups de pouce** : module pur qui arbitre entre mi-cycle et
-  inactivité sous un plafond partagé, avec des cas explicites de « ne rien envoyer » (projet
-  atteint, cycle soldé, avant activation, à moins de 4 jours du rappel).
+- **Planificateur global des messages** : module pur qui espace les messages entre tous les projets,
+  avec des cas explicites de « ne rien envoyer » (projet atteint, avant activation, trop près d'un
+  rappel). 2.3.0 : mi-cycle et inactivité. Prochaine version : petits points comptés à partir de la
+  dernière visite.
 - **File d'attente de la mesure** : les événements survivent à une panne réseau ou à une mise en
   pause de la base, et sont rejoués. Plafond de 300, les plus anciens sont jetés en premier.
 - **Migration silencieuse des anciennes données** : chaque champ ajouté depuis la V1 a une
@@ -757,7 +762,8 @@ profond (100 %). Le pourcentage écrit reste affiché pour que la couleur ne por
 l'information.
 
 **Couleurs de catégorie** : urgence `#2E7D8A`, voiture `#3A6EA5`, déménagement `#C08A2D`,
-vacances `#8A3A62`, immobilier `#4F8B5B`, autre `#6E675C`.
+vacances `#8A3A62`, immobilier `#4F8B5B`, mariage `#C2607A`, anniversaire `#7657A8`, rentrée
+`#9A5B34`, autre `#6E675C`.
 
 **Typographie — une règle de voix, pas de décoration.** Le serif (Playfair Display) ne dit que
 deux choses : **la question que MMG pose**, et **les mots de l'utilisateur** (nom de projet,
@@ -779,8 +785,9 @@ commence tout juste à épargner.
 
 **Ce qu'il n'est jamais** :
 - **Punitif.** « Même moins que prévu, c'est déjà bien. » Aucun écart n'est reproché.
-- **Pressant.** Le coup de pouce ne contient aucun verbe d'action, aucun montant, aucun pointage
-  du restant.
+- **Pressant.** Un petit point propose, il ne réclame pas : aucun montant, aucun pointage du restant,
+  aucun reproche d'être absent. *(Jusqu'à la 2.3.0 : aucun verbe d'action non plus. Assoupli le
+  25/12/2026 par Patrick, pour donner une raison de revenir.)*
 - **Célébratoire à l'excès.** L'objectif atteint est marqué par une capsule et un message, sans
   confettis ni animation permanente.
 

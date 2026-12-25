@@ -125,8 +125,8 @@ même besoin et ne se monétisent pas de la même façon.
 - **Confirmation en un geste** le jour venu, ou saisie d'un montant différent. Un versement
   inférieur au prévu est accueilli par « même moins que prévu, c'est déjà bien » : le plan se
   recalcule, il ne reproche rien.
-- **Coup de pouce à mi-parcours**, désactivé par défaut : un message entre deux rappels, sans
-  action demandée.
+- **Petits points entre deux rappels** *(prochaine version)* : une petite chose à faire en une minute,
+  tous les trois jours les deux premières semaines puis chaque semaine, réglable ou à couper.
 - **Solde réel** : l'utilisateur peut déclarer périodiquement ce qu'il a vraiment de côté,
   tous projets confondus ; l'app recale la progression à partir de là.
 

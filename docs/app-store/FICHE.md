@@ -177,7 +177,7 @@ HOW TO TEST (no account, no login, no demo data needed)
 "Voir un exemple" in the same menu shows a read-only sample project.
 
 NOTIFICATIONS
-Local reminders only, on the day and time chosen by the user. No push server, no marketing messages.
+Local notifications only, no push server, no advertising. The monthly reminder arrives on the day and time chosen by the user. Between two reminders, the app may send short optional check-ins (every three days during the first two weeks of a project, then weekly, plus a short greeting at the end-of-year holidays, New Year and back-to-school), always about the user's own projects. The user can change this or keep the monthly reminder only: project screen, "Petits points entre deux rappels".
 
 DATA
 Projects, amounts, budget and first name stay on the device. The app sends usage events (for example "project created", "deposit recorded") linked to a random installation ID, with no amount, no project name and no advertising ID. The user can turn this off at any time: menu, "Confidentialité · CGU", switch "Autoriser la mesure d'usage". Nothing is sent once it is off. There is no tracking and there are no ads. An exchange rate is requested from a public API only when the user changes currency.
