@@ -14,6 +14,35 @@ ce qui vient ensuite.
 
 ---
 
+## 2026-12-25 — Claude Code — Session 68 : montant stable le jour du rappel, fenêtres lisibles par VoiceOver
+
+Même branche, `claude/app-store-preparation`. **Ni poussée, ni fusionnée. Aucun build lancé.**
+
+### Fait
+- `5b5a850` — le montant ne change plus à l'heure du rappel. **Règle : une échéance due et pas encore
+  notée compte jusqu'au jour du rappel suivant.** L'exemple reste à 90 € avant et après 9 h, passe à
+  95 € une fois 50 € notés, et ne bouge pas après un report. Un mois sauté se répartit sur les
+  suivants, dès le matin du rappel suivant. Chaque notification annonce désormais le montant de son
+  propre jour ; les trois posées d'avance portaient toutes celui du premier. La ligne due s'affiche
+  « Rappel en cours » dans l'échéancier.
+- `17da333` — le menu et les douze fenêtres à feuille ne formaient qu'un seul bloc pour VoiceOver sur
+  iPhone. Chaque entrée a maintenant son nom et son rôle, et « Supprimer » est séparé de son projet.
+  Toucher dehors ferme toujours, toucher dedans non. Un test empêche le retour du défaut.
+- Captures App Store : une neuvième, le projet terminé, et « Billets pour Libreville » remplacé par
+  « Prochain voyage » sur les quatre écrans où il apparaissait, dans les deux tailles. **Décision de
+  Patrick : pas de ville ni de pays dans les exemples**, l'app sert dans plusieurs pays, et rien qui
+  puisse frustrer un petit budget (donc pas « Vacances à Miami » non plus).
+
+Vérifié dans le simulateur : fiche, échéancier, report, versement, texte des notifications
+programmées par iOS, et l'arbre d'accessibilité de chaque fenêtre. **Pas essayé** : VoiceOver à
+l'oreille, sur un vrai iPhone.
+
+### À savoir
+- `npx expo lint` installe ESLint et modifie `package.json` et `package-lock.json` sans demander.
+  Lancé par erreur, puis tout remis en état (`npm ci`). Le projet n'a pas de lint configuré.
+
+---
+
 ## 2026-12-25 — Claude Code — Session 67 : dossier App Store prêt, rien d'envoyé à Apple
 
 Branche `claude/app-store-preparation`, partie de `v2`. **Ni poussée, ni fusionnée. Aucun build lancé.**
@@ -39,10 +68,9 @@ Branche `claude/app-store-preparation`, partie de `v2`. **Ni poussée, ni fusion
 ### Ensuite
 - Un nouveau build est nécessaire : le build 8 porte encore les anciens textes et ces défauts.
 - Le site dit encore « bêta » sur ses pages légales : à changer avant l'envoi (Codex).
-- Constaté, pas corrigé : le jour du rappel, le montant conseillé change après 9 h (90 € à 8 h 59,
-  101,25 € à 9 h 01 sur l'exemple), donc il diffère de celui de la notification. Les entrées du
-  menu sont invisibles pour VoiceOver. Un projet au nom tapé à la main reçoit la bouée et la phrase du
-  fonds d'urgence. L'heure se lit mal sur l'écran sombre « C'est noté ».
+- Constaté, pas corrigé : un projet au nom tapé à la main reçoit la bouée et la phrase du fonds
+  d'urgence. L'heure se lit mal sur l'écran sombre « C'est noté ». (Le montant qui changeait à 9 h et
+  le menu muet pour VoiceOver sont corrigés en session 68.)
 
 ---
 

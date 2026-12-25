@@ -187,8 +187,9 @@ MMG is an independent project. Contact: contact@mymoneygest.com
 ## 7. Captures
 
 Faites le 25 décembre 2026 dans le simulateur, avec la version 2.3.0 et les corrections de cette
-branche. Prénom, projets et montants sont inventés. Huit écrans, dans deux tailles acceptées par
-Apple, en PNG sans transparence :
+branche. Prénom, projets et montants sont inventés. Le projet s'appelle « Prochain voyage », sans
+ville ni pays : l'app sert dans plusieurs pays (choix de Patrick). Neuf écrans, dans deux tailles
+acceptées par Apple, en PNG sans transparence :
 
 - [captures/iphone-6.9-pouces/](captures/iphone-6.9-pouces/) : 1320 × 2868
 - [captures/iphone-6.3-pouces/](captures/iphone-6.3-pouces/) : 1206 × 2622
@@ -206,8 +207,9 @@ ce sont des propositions, si tu veux un titre au-dessus de chaque écran.
 | 6 | Budget | Combien mettre de côté sans te serrer ? |
 | 7 | Plusieurs projets | Tes projets, chacun à son rythme. |
 | 8 | Création | Donne une date, MMG calcule le montant. |
+| 9 | Le projet terminé | Le voyage ? Tout est de côté. |
 
-Les captures 1 à 5 racontent la même histoire que la description. Sur la première, l'heure et la
+Les captures 1 à 5 racontent la même histoire que la description, et la 9 montre ce projet arrivé au bout. Sur la première, l'heure et la
 batterie se lisent mal, car le fond est sombre : c'est l'affichage réel de l'app.
 
 **À refaire** si les textes ou les écrans changent avant l'envoi : une capture doit montrer l'app
