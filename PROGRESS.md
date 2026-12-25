@@ -47,9 +47,9 @@ l'oreille, sur un vrai iPhone.
 ### À savoir
 - Une installation qui coupe la mesure ressemble à un abandon dans les relevés (noté en tête de
   `scripts/retention-queries.sql`).
-- **Le site doit suivre avant l'envoi** : l'app ouvre désormais sa page de confidentialité, qui dit
-  encore « Pendant la bêta ». Les trois pages légales corrigées sont prêtes hors dépôt, à mettre en
-  ligne par Codex. L'accueil parle aussi de TestFlight. Détail dans `FICHE.md`, partie 3.
+- **Site** : les trois pages légales sans « bêta » sont en ligne (publiées par Codex, relues le 25/12,
+  identiques à la version préparée). L'accueil parle encore de TestFlight : à changer juste avant
+  l'envoi. Détail dans `FICHE.md`, partie 3.
 - **Play Console**, avec la première version qui contient l'interrupteur : la collecte devient
   facultative (noté dans `PLAY-STORE.md`).
 - `npx expo lint` installe ESLint et modifie `package.json` et `package-lock.json` sans demander.

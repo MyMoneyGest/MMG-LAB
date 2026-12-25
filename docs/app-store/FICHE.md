@@ -106,14 +106,13 @@ Les mots du nom et du sous-titre n'y sont pas répétés, comme le conseille App
 | Champ | Adresse | État le 25 décembre |
 |---|---|---|
 | Assistance (obligatoire) | `https://mymoneygest.com/#contact` | En ligne, avec contact@mymoneygest.com |
-| Confidentialité (obligatoire) | `https://mymoneygest.com/confidentialite` | En ligne, mais parle encore de « bêta » |
+| Confidentialité (obligatoire) | `https://mymoneygest.com/confidentialite` | En ligne, sans « bêta », relue le 25 décembre |
 | Marketing (facultatif) | `https://mymoneygest.com/` | En ligne |
 
 **À changer sur le site avant l'envoi** (Codex publie le site, sur ChatGPT Sites) :
-- **Les trois pages légales sont prêtes** depuis le 25 décembre : plus de « bêta », l'interrupteur de
-  mesure expliqué, l'engagement de Supabase ajouté (Apple le demande, règle 5.1.1(i)). Dossier :
-  `~/Documents/MMG-LAB/mmg-app/outputs/MMG-Site-Pages-Legales-Claude-Code-25dec-V01/`. Pas en ligne.
-- **La page d'accueil** dit encore « Sur iPhone, l'accès se fait via TestFlight » et « Bêta via TestFlight ».
+- ✅ **Les trois pages légales sont en ligne** depuis le 25 décembre : plus de « bêta », l'interrupteur de
+  mesure expliqué, l'engagement de Supabase ajouté (Apple le demande, règle 5.1.1(i)). Relues en ligne.
+- **Reste la page d'accueil**, qui dit encore « Sur iPhone, l'accès se fait via TestFlight » et « Bêta via TestFlight ».
   C'est vrai aujourd'hui. À rendre neutre juste avant l'envoi, puis à remplacer par le lien App Store.
 
 L'examinateur ouvrira ces pages : une app présentée comme une bêta est refusée (règle 2.2).

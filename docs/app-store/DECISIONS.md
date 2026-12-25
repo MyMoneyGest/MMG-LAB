@@ -11,7 +11,7 @@ encore sur un vrai iPhone), défauts trouvés corrigés, fiche et captures prêt
 | 2 | **Couper la mesure d'usage dans l'app** ✅ | Un interrupteur dans l'écran Confidentialité, allumé au départ, et un lien vers la politique en ligne. Apple veut un accord, ou l'« intérêt légitime » du RGPD respecté en entier, et un retrait facile (règle 5.1.1(ii)). Le risque de refus baisse, il ne disparaît pas. | **Fait le 25 décembre**, avec ton accord. |
 | 3 | **« Trader » ou non en Europe (DSA)** | Apple ne décide pas pour toi. Si **oui** : adresse ou boîte postale, téléphone et e-mail affichés sur la fiche dans l'UE, avec un justificatif. Si **non** : rien à afficher, mais les acheteurs lisent que le droit de la consommation ne s'applique pas à leurs contrats avec toi. | **« Non » semble coller aujourd'hui** : ni revenu, ni publicité dans l'app, ni société. Deux points jouent en sens inverse : ta promotion sur six réseaux, et une intention de gagner de l'argent plus tard. Le choix se change. Donne la même réponse à Google, qui la demande avant février 2027. |
 | 4 | **Ton nom ou une société** | À ton nom, « Patrick NGOUALA » s'affiche comme vendeur. Une société exige une entité légale et un numéro D-U-N-S ; un nom commercial seul est refusé. Apple veut que la « gestion d'argent » soit soumise par l'établissement qui la fournit (3.2.1(viii)), et les domaines très réglementés par une société (5.1.1(ix)). | **Commencer à ton nom.** MMG ne fournit aucun service financier, et les notes à l'examinateur le disent. Un refus reste possible : c'est le premier risque. On répond alors, ou tu passes en société. |
-| 5 | **Moment de l'envoi** | Il faut d'abord : le site sans « bêta », un nouveau build, un essai sur ton iPhone. Je n'ai pas trouvé de délai d'examen officiel, donc je n'en annonce pas. | **Envoyer une fois ces trois points cochés**, avec mise en ligne manuelle. |
+| 5 | **Moment de l'envoi** | Il faut d'abord : un nouveau build, un essai sur ton iPhone, l'accueil du site sans « Bêta via TestFlight ». Les pages légales du site sont en ligne depuis le 25 décembre. Je n'ai pas trouvé de délai d'examen officiel, donc je n'en annonce pas. | **Envoyer une fois ces trois points cochés**, avec mise en ligne manuelle. |
 | 6 | **Pays de mise en vente** | L'app est en français seulement. | **Les pays francophones de ta cible d'abord**, pas les États-Unis. |
 | 7 | **Textes et captures** | Nom, sous-titre, description, mots-clés et ordre des captures sont dans [FICHE.md](FICHE.md). | **Les lire à voix haute**, puis me dire ce qui sonne faux. |
 
@@ -24,5 +24,5 @@ encore sur un vrai iPhone), défauts trouvés corrigés, fiche et captures prêt
 
 ## Dans l'ordre, le jour où tu dis oui
 
-1. Codex met en ligne les pages légales déjà prêtes. 2. Je lance le build. 3. Tu l'essaies sur ton iPhone, sauvegarde,
-restauration et interrupteur compris. 4. On remplit la fiche. 5. Tu cliques sur « Envoyer ».
+1. Je lance le build. 2. Tu l'essaies sur ton iPhone, sauvegarde, restauration et interrupteur compris.
+3. On remplit la fiche. 4. Codex rend l'accueil du site neutre. 5. Tu cliques sur « Envoyer ».
