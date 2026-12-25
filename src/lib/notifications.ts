@@ -14,6 +14,7 @@ import {
   oldestUnsettledDebt,
   remainingAmount,
   reminderAtForCycle,
+  suggestedAmount,
   surplusForCycle,
 } from './plan';
 import {
@@ -226,11 +227,13 @@ export async function notificationPermissionState(): Promise<NotificationPermiss
 /**
  * (Re)programme l'échéance courante et, si nécessaire, le rappel mensuel conservé.
  * Retourne leurs identifiants natifs éventuels.
+ *
+ * Chaque rappel annonce le montant que l'app affichera CE JOUR-LÀ si rien n'est
+ * noté d'ici là, et non celui du jour de la programmation : trois rappels sont
+ * posés d'avance, et ils annonçaient tous le montant du premier. Tout versement,
+ * report ou réglage reprogramme, donc le texte reste juste.
  */
-export async function scheduleGoalReminders(
-  goal: Goal,
-  suggestedAmount: number
-): Promise<ScheduledGoalReminders> {
+export async function scheduleGoalReminders(goal: Goal): Promise<ScheduledGoalReminders> {
   const now = new Date();
   const cleanCycles = normalizedReminderCycles(goal, now).map((cycle) => ({
     ...cycle,
@@ -266,13 +269,14 @@ export async function scheduleGoalReminders(
           const isPostponed = Boolean(cycle.postponedTo);
           const surplus = isPostponed ? 0 : surplusForCycle(goal, cycle);
           const freeMode = goalSavingsMode(goal) === 'free';
+          const amount = suggestedAmount(goal, when);
           const body = freeMode
             ? surplus > 0
               ? `Tu as déjà mis ${formatMoney(surplus, currencyCode)} ce mois-ci pour « ${goal.name} ». Ajoute quelque chose seulement si tu le souhaites.`
               : `C'est ton rappel pour « ${goal.name} ». Mets de côté le montant qui te convient aujourd'hui.`
             : surplus > 0
-              ? `Tu as déjà mis ${formatMoney(surplus, currencyCode)} ce mois-ci. Ton versement prévu (${formatMoney(suggestedAmount, currencyCode)}) — fait, ou tu ajustes ?`
-              : `Mets ${formatMoney(suggestedAmount, currencyCode)} de côté pour « ${goal.name} ». Même moins, c'est déjà bien.`;
+              ? `Tu as déjà mis ${formatMoney(surplus, currencyCode)} ce mois-ci. Ton versement prévu (${formatMoney(amount, currencyCode)}) — fait, ou tu ajustes ?`
+              : `Mets ${formatMoney(amount, currencyCode)} de côté pour « ${goal.name} ». Même moins, c'est déjà bien.`;
           const notificationId = await N.scheduleNotificationAsync({
             content: {
               title: 'MMG — ton rituel du mois',
@@ -315,7 +319,7 @@ export async function scheduleGoalReminders(
  */
 export async function scheduleTestReminder(
   goal: Goal,
-  suggestedAmount: number
+  amount: number
 ): Promise<TestReminderResult> {
   const N = getNotifications();
   if (!N) return { ok: false, reason: 'unsupported' };
@@ -336,8 +340,8 @@ export async function scheduleTestReminder(
         ? `Tu as déjà mis ${formatMoney(surplus, currencyCode)} ce mois-ci pour « ${goal.name} ». Ajoute quelque chose seulement si tu le souhaites.`
         : `C'est ton rappel pour « ${goal.name} ». Mets de côté le montant qui te convient aujourd'hui.`
       : surplus > 0
-        ? `Tu as déjà mis ${formatMoney(surplus, currencyCode)} ce mois-ci. Ton versement prévu (${formatMoney(suggestedAmount, currencyCode)}) — fait, ou tu ajustes ?`
-        : `Mets ${formatMoney(suggestedAmount, currencyCode)} de côté pour « ${goal.name} ». Même moins, c'est déjà bien.`;
+        ? `Tu as déjà mis ${formatMoney(surplus, currencyCode)} ce mois-ci. Ton versement prévu (${formatMoney(amount, currencyCode)}) — fait, ou tu ajustes ?`
+        : `Mets ${formatMoney(amount, currencyCode)} de côté pour « ${goal.name} ». Même moins, c'est déjà bien.`;
     if (lastTestNotificationId) {
       await N.cancelScheduledNotificationAsync(lastTestNotificationId).catch(() => {});
     }

@@ -193,7 +193,7 @@ assert.match(menu, /title="Remplacer tes données \?"/);
 assert.match(menu, /tone="danger"/);
 // Et les rappels sont reprogrammés après coup, sinon le plan restauré
 // n'émettrait plus jamais la moindre notification.
-assert.match(backupIo, /scheduleGoalReminders\(goal, suggestedAmount\(goal\)\)/);
+assert.match(backupIo, /scheduleGoalReminders\(goal\)/);
 assert.match(backupIo, /await scheduleNudges\(\);/);
 // Sur un téléphone neuf, la permission n'a jamais été demandée : sans cette
 // demande, les rappels « reprogrammés » ne sonnaient pas (iPhone, 25/12/2026).
@@ -233,7 +233,7 @@ for (const [label, key] of [
 }
 assert.match(actions, /state\.setLocale\(\{ country, currencyCode \}\)/);
 assert.match(actions, /state\.convertLocale\(\{ country, currencyCode, rate: conversionRate \}\)/);
-assert.match(actions, /scheduleGoalReminders\(goal, suggestedAmount\(goal\)\)/);
+assert.match(actions, /scheduleGoalReminders\(goal\)/);
 
 // Le choix guidé/libre n'est plus un écran séparé : un bascule inline sur
 // l'écran 2 (jour de rappel) remplace l'ancien /onboarding/mode.

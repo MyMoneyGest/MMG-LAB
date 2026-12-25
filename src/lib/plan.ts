@@ -641,7 +641,16 @@ export function cyclesAfterReminderDayChange(
   return rebuilt;
 }
 
-/** Échéancier prévisionnel : occurrences mensuelles jusqu'à la date cible. */
+/**
+ * Échéancier prévisionnel : occurrences mensuelles jusqu'à la date cible.
+ *
+ * Une échéance due et pas encore notée compte tant que le jour du rappel suivant
+ * n'est pas arrivé. Elle sortait du compte à l'heure pile du rappel : la
+ * notification disait 90 €, et l'app ouverte juste après en demandait 101,25.
+ * Le relais se fait au changement de JOUR, pas d'heure, pour que le montant ne
+ * bouge jamais pendant la journée d'un rappel. Une seule échéance due compte :
+ * un mois sauté se répartit ainsi sur les suivants, il ne s'empile pas.
+ */
 export function upcomingSchedule(
   goal: Goal,
   now: Date = new Date(),
@@ -667,9 +676,18 @@ export function upcomingSchedule(
   const neededCount = monthly ? monthsForMonthly(remaining, monthly) : null;
   const withinHorizon = (date: Date) => (neededCount === null ? date <= target : true);
   const cycles = normalizedReminderCycles(goal, now, 3).filter((cycle) => !cycle.settledAt);
-  const dates = cycles
+  const endOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59, 999);
+  const dates: Date[] = [];
+  // Appelé dans l'ordre des dates : la plus récente échéance arrivée remplace la précédente.
+  const keep = (date: Date) => {
+    if (dates.length && date <= endOfToday) dates.pop();
+    dates.push(date);
+  };
+  cycles
     .map(reminderAtForCycle)
-    .filter((date) => date >= now && withinHorizon(date));
+    .filter(withinHorizon)
+    .sort((a, b) => a.getTime() - b.getTime())
+    .forEach(keep);
   let cursor = cycles.length
     ? new Date(cycles.at(-1)!.anchorAt)
     : nextReminderAfter(now, goal.reminderDay, goalReminderHour(goal));
@@ -677,7 +695,7 @@ export function upcomingSchedule(
   while (dates.length < maxDates && dates.length < 600 && (neededCount !== null || cursor <= target)) {
     cursor = nextReminderAfter(cursor, goal.reminderDay, goalReminderHour(goal));
     if (!withinHorizon(cursor)) break;
-    dates.push(new Date(cursor));
+    keep(new Date(cursor));
   }
   if (!dates.length) dates.push(new Date(cursor));
   if (neededCount !== null && dates.length > neededCount) dates.length = neededCount;

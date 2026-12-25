@@ -305,7 +305,11 @@ export default function GoalScreen() {
       globalPlan &&
       (globalPlan.goals.length > 0 || !globalPlan.possible)
   );
-  const schedule = upcomingSchedule(goal);
+  const now = new Date();
+  const schedule = upcomingSchedule(goal, now);
+  // L'échéance du jour reste en tête tant qu'elle n'est pas notée : elle n'est
+  // alors plus « prochaine », c'est la ligne suivante qui l'est.
+  const nextRow = schedule.find((row) => row.date > now);
   const toggleMidCycleNudge = async (enabled: boolean) => {
     const currentGoal = useStore.getState().goals.find((candidate) => candidate.id === goal.id);
     if (!currentGoal) return;
@@ -679,7 +683,9 @@ export default function GoalScreen() {
                     <View key={row.date.toISOString()} style={styles.previewRow}>
                       <View>
                         <Text style={styles.previewDate}>{formatDate(row.date)}</Text>
-                        <Text style={styles.previewMeta}>{index === 0 ? 'Prochaine' : 'Puis'}</Text>
+                        <Text style={styles.previewMeta}>
+                          {row.date <= now ? 'En cours' : index === 0 ? 'Prochaine' : 'Puis'}
+                        </Text>
                       </View>
                       <Text style={styles.previewAmount}>
                         {freeMode ? 'Montant libre' : glance(row.amount)}
@@ -721,7 +727,11 @@ export default function GoalScreen() {
               <View key={row.date.toISOString()} style={styles.scheduleRow}>
                 <View>
                   <Text style={styles.scheduleDate}>{formatDate(row.date)}</Text>
-                  {index === 0 ? <Text style={styles.scheduleNext}>Prochain rappel</Text> : null}
+                  {row.date <= now ? (
+                    <Text style={styles.scheduleNext}>Rappel en cours</Text>
+                  ) : row === nextRow ? (
+                    <Text style={styles.scheduleNext}>Prochain rappel</Text>
+                  ) : null}
                 </View>
                 <Text style={styles.scheduleAmount}>
                   {freeMode ? 'Montant libre' : glance(row.amount)}

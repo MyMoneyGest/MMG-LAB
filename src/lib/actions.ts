@@ -15,7 +15,6 @@ import {
   normalizedReminderCycles,
   remainingAmount,
   settleReminderCycle,
-  suggestedAmount,
 } from './plan';
 import type { ContributionIntent, ContributionPlan } from './plan';
 import type { GlobalRebalanceProposal } from './plan';
@@ -65,7 +64,7 @@ export async function changeLocale(
     state.setLocale({ country, currencyCode });
   }
   for (const goal of useStore.getState().goals) {
-    const scheduled = await scheduleGoalReminders(goal, suggestedAmount(goal));
+    const scheduled = await scheduleGoalReminders(goal);
     useStore.getState().updateGoal(goal.id, scheduled);
   }
   await scheduleNudges();
@@ -106,7 +105,7 @@ export async function createGoal(input: NewGoalInput): Promise<Goal> {
   const notifPermission = await notificationPermissionState();
 
   state.addGoal(goal);
-  const scheduled = await scheduleGoalReminders(goal, suggestedAmount(goal, now));
+  const scheduled = await scheduleGoalReminders(goal);
   state.updateGoal(goal.id, scheduled);
   await scheduleNudges();
 
@@ -129,7 +128,7 @@ export async function createGoal(input: NewGoalInput): Promise<Goal> {
 async function reschedule(goalId: string): Promise<void> {
   const goal = useStore.getState().goals.find((g) => g.id === goalId);
   if (!goal) return;
-  const scheduled = await scheduleGoalReminders(goal, suggestedAmount(goal));
+  const scheduled = await scheduleGoalReminders(goal);
   useStore.getState().updateGoal(goalId, scheduled);
 }
 

@@ -173,7 +173,7 @@ export default function AdjustGoalScreen() {
       if (reminderDay !== goal.reminderDay) {
         await changeReminderDay(updated, reminderDay);
       } else {
-        const scheduled = await scheduleGoalReminders(updated, suggestedAmount(updated));
+        const scheduled = await scheduleGoalReminders(updated);
         updateGoal(goal.id, scheduled);
       }
       // UNE seule fois pour le geste, même si l'enregistrement a enchaîné deux

@@ -28,6 +28,10 @@ const {
   peakScheduledAmount,
   rebalanceReviewDue,
   savedTotal,
+  settleReminderCycle,
+  cyclesAfterPostpone,
+  normalizedReminderCycles,
+  suggestedAmount,
   upcomingSchedule,
 } = loaded.exports;
 
@@ -260,5 +264,72 @@ assert.equal(
   at(2027, 12, 28),
   'un plan classique garde sa date cible',
 );
+
+// --- Le montant ne bouge pas à l'heure du rappel (25/12/2026) ---------------
+// La notification annonçait 90 €, l'app ouverte juste après demandait 101,25 € :
+// l'échéance due sortait du compte à 9 h pile, alors qu'elle restait à noter.
+const billets = {
+  ...makeGoal('billets', 390, 1200),
+  targetDate: at(2027, 8, 28),
+  nextReminderAt: at(2026, 12, 28),
+};
+const quand = (mois, jour, heure, minute = 0, annee = 2026) =>
+  new Date(annee, mois - 1, jour, heure, minute);
+for (const [nom, goal, attendu] of [
+  ['classique', billets, 90],
+  ['progressif', { ...billets, rhythm: 'progressive' }, 63],
+  ['montant fixé', { ...billets, plannedMonthly: 100 }, 100],
+  ['épargne libre', { ...billets, savingsMode: 'free' }, 0],
+]) {
+  for (const moment of [quand(12, 28, 0, 1), quand(12, 28, 8, 59), quand(12, 28, 9), quand(12, 28, 9, 1), quand(1, 27, 23, 59, 2027)]) {
+    assert.equal(suggestedAmount(goal, moment), attendu, `${nom}, ${moment.toLocaleString('fr-FR')}`);
+  }
+}
+// La ligne due reste en tête, et l'arrivée d'un plan à montant fixé ne recule pas à 9 h.
+assert.equal(upcomingSchedule(billets, quand(12, 28, 9, 1))[0].date.toISOString(), at(2026, 12, 28));
+assert.equal(
+  projectedEndDate({ ...billets, plannedMonthly: 90 }, quand(12, 28, 9, 1)).toISOString(),
+  at(2027, 8, 28),
+);
+
+// Une fois notée, elle sort du compte : 50 € au lieu de 90, il reste 760 € sur 8 mois.
+const billetsNotes = {
+  ...billets,
+  contributions: [{ id: 'dec', type: 'deposit', amount: 50, date: quand(12, 28, 9, 5).toISOString() }],
+  reminderCycles: settleReminderCycle(
+    normalizedReminderCycles(billets, quand(12, 28, 9, 5)),
+    'cycle-2026-12-28',
+    'dec',
+    quand(12, 28, 9, 5),
+  ),
+};
+assert.equal(suggestedAmount(billetsNotes, quand(12, 28, 9, 6)), 95);
+assert.equal(
+  upcomingSchedule(billetsNotes, quand(12, 28, 9, 6))[0].date.toISOString(),
+  at(2027, 1, 28),
+);
+
+// Reportée, elle compte toujours : à sa nouvelle date, puis après celle-ci.
+const billetsReportes = {
+  ...billets,
+  reminderCycles: cyclesAfterPostpone(billets, quand(1, 5, 9, 0, 2027), quand(12, 28, 9, 5)),
+};
+for (const moment of [quand(12, 28, 9, 6), quand(1, 5, 8, 59, 2027), quand(1, 5, 9, 1, 2027)]) {
+  assert.equal(suggestedAmount(billetsReportes, moment), 90);
+  assert.equal(
+    upcomingSchedule(billetsReportes, moment)[0].date.toISOString(),
+    at(2027, 1, 5),
+  );
+}
+
+// Un mois sauté se répartit sur les suivants, dès le matin du rappel suivant et
+// sans saut à 9 h : 810 € sur 8 échéances, puis sur 7.
+for (const [mois, attendu] of [[1, 101.25], [2, 115.72]]) {
+  assert.equal(suggestedAmount(billets, quand(mois, 28, 8, 59, 2027)), attendu);
+  assert.equal(suggestedAmount(billets, quand(mois, 28, 9, 1, 2027)), attendu);
+}
+// Même app fermée des mois : aucune échéance passée ne reste, sauf la plus récente.
+const enAout = upcomingSchedule(billets, quand(8, 28, 10, 0, 2027));
+assert.deepEqual(enAout.map((row) => [row.date.toISOString(), row.amount]), [[at(2027, 8, 28), 810]]);
 
 console.log('Tests solde : réconciliation, trimestre, capacité globale, relance douce et montant fixé validés.');

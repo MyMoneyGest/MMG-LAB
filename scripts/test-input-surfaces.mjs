@@ -162,7 +162,7 @@ assert.match(adjustGoal, /minDate=\{minTargetDate\}/);
 assert.match(adjustGoal, /label="Jour de rappel \(1 à 28\)"/);
 assert.match(adjustGoal, /savedTotal\(goal\)/);
 assert.match(adjustGoal, /parsedTarget < saved/);
-assert.match(adjustGoal, /scheduleGoalReminders\(updated, suggestedAmount\(updated\)\)/);
+assert.match(adjustGoal, /scheduleGoalReminders\(updated\)/);
 assert.match(goalScreen, /recentDeposits\(currentGoal\)/);
 assert.doesNotMatch(goalScreen, /Ignorer ce rappel/);
 assert.match(goalScreen, /contributionPlan\(currentGoal\)/);

@@ -14,7 +14,7 @@ import {
   scheduleGoalReminders,
   scheduleNudges,
 } from './notifications';
-import { remainingAmount, suggestedAmount } from './plan';
+import { remainingAmount } from './plan';
 import { useStore } from './store';
 
 export type ExportResult = { ok: true } | { ok: false; reason: string };
@@ -116,7 +116,7 @@ export async function restoreBackup(backup: BackupFile): Promise<RestoredReminde
     useStore.getState().setNotifPermissionAsked();
   }
   for (const goal of useStore.getState().goals) {
-    const scheduled = await scheduleGoalReminders(goal, suggestedAmount(goal));
+    const scheduled = await scheduleGoalReminders(goal);
     useStore.getState().updateGoal(goal.id, scheduled);
   }
   await scheduleNudges();
