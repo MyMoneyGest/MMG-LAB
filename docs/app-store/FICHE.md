@@ -109,13 +109,12 @@ Les mots du nom et du sous-titre n'y sont pas répétés, comme le conseille App
 | Confidentialité (obligatoire) | `https://mymoneygest.com/confidentialite` | En ligne, mais parle encore de « bêta » |
 | Marketing (facultatif) | `https://mymoneygest.com/` | En ligne |
 
-**À changer sur le site avant l'envoi** (par Codex, qui publie le site) :
-- Confidentialité : « Pendant la bêta », « Mesure de la bêta », « pendant le test », « événements de la bêta ».
-- CGU : « l'application en phase de test », « Installer une version de test », « La bêta peut évoluer ».
-- Mentions légales : « découvrir la version de test ».
-- Les liens « Accéder à la bêta » en bas de ces pages.
-- Confidentialité, à ajouter : dans l'app, la mesure se coupe avec l'interrupteur « Autoriser la mesure
-  d'usage », dans « Confidentialité · CGU ». L'e-mail reste utile pour effacer ce qui est déjà envoyé.
+**À changer sur le site avant l'envoi** (Codex publie le site, sur ChatGPT Sites) :
+- **Les trois pages légales sont prêtes** depuis le 25 décembre : plus de « bêta », l'interrupteur de
+  mesure expliqué, l'engagement de Supabase ajouté (Apple le demande, règle 5.1.1(i)). Dossier :
+  `~/Documents/MMG-LAB/mmg-app/outputs/MMG-Site-Pages-Legales-Claude-Code-25dec-V01/`. Pas en ligne.
+- **La page d'accueil** dit encore « Sur iPhone, l'accès se fait via TestFlight » et « Bêta via TestFlight ».
+  C'est vrai aujourd'hui. À rendre neutre juste avant l'envoi, puis à remplacer par le lien App Store.
 
 L'examinateur ouvrira ces pages : une app présentée comme une bêta est refusée (règle 2.2).
 

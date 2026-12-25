@@ -24,5 +24,5 @@ encore sur un vrai iPhone), défauts trouvés corrigés, fiche et captures prêt
 
 ## Dans l'ordre, le jour où tu dis oui
 
-1. Codex met le site à jour. 2. Je lance le build. 3. Tu l'essaies sur ton iPhone, sauvegarde,
+1. Codex met en ligne les pages légales déjà prêtes. 2. Je lance le build. 3. Tu l'essaies sur ton iPhone, sauvegarde,
 restauration et interrupteur compris. 4. On remplit la fiche. 5. Tu cliques sur « Envoyer ».
