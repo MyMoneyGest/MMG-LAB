@@ -1,6 +1,6 @@
 import { useGlobalSearchParams, usePathname, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Linking, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { colors, fonts, radius } from '@/constants/theme';
@@ -13,7 +13,7 @@ import {
   restoreBackup,
   type RestoredReminders,
 } from '@/lib/backup-io';
-import { progressPct, remainingAmount } from '@/lib/plan';
+import { progressText, remainingAmount } from '@/lib/plan';
 import { useRestoreReport } from '@/lib/restore-report';
 import { useStore } from '@/lib/store';
 import { TEST_TOOLS_ENABLED } from '@/lib/test-tools';
@@ -36,6 +36,9 @@ import { Button } from './ui';
 // il cache tout ce qu'il contient. Le fond et la feuille ne servent qu'à fermer
 // au toucher : ils portent donc `accessible={false}`, ici comme dans toutes les
 // fenêtres bâties ainsi. Sans ça, VoiceOver ne lisait aucune entrée du menu.
+
+/** La section « MMG en vidéo » du site, et non son accueil : on arrive sur les vidéos. */
+const GUIDES_URL = 'https://mymoneygest.com/#guides';
 
 const RESTORED_REMINDERS_COPY: Record<RestoredReminders, string> = {
   scheduled: 'Tes rappels ont été reprogrammés sur ce téléphone.',
@@ -130,6 +133,16 @@ export function MenuModal({
     }
   };
 
+  // Le navigateur du téléphone, comme pour la politique de confidentialité. Rien
+  // n'est ajouté à l'adresse : le site ne sait ni qui l'ouvre, ni pour quel projet.
+  const openGuides = async () => {
+    try {
+      await Linking.openURL(GUIDES_URL);
+    } catch {
+      setBackupError("Impossible d'ouvrir le navigateur. Les vidéos sont sur mymoneygest.com.");
+    }
+  };
+
   const confirmRestore = async () => {
     const backup = pendingRestore;
     if (!backup) return;
@@ -160,14 +173,17 @@ export function MenuModal({
     label: string,
     targetKey: string | null,
     onPress: () => void,
-    value?: string
+    value?: string,
+    /** L'entrée fait quitter l'app : on l'annonce au lieu de surprendre. */
+    external = false
   ) => {
     const current = targetKey !== null && targetKey === currentKey;
     return (
       <Pressable
-        accessibilityRole="button"
+        accessibilityRole={external ? 'link' : 'button'}
         accessibilityState={{ selected: current }}
         accessibilityLabel={value ? `${label} : ${value}. Modifier` : label}
+        accessibilityHint={external ? 'Ouvre le site dans ton navigateur' : undefined}
         onPress={() => (current ? onClose() : go(onPress))}
         style={({ pressed }) => [styles.actionItem, pressed && styles.actionItemPressed]}>
         <Text
@@ -185,7 +201,7 @@ export function MenuModal({
         {current ? (
           <Text style={styles.currentBadge}>Ici</Text>
         ) : (
-          <Text style={styles.actionChevron}>›</Text>
+          <Text style={styles.actionChevron}>{external ? '↗' : '›'}</Text>
         )}
       </Pressable>
     );
@@ -231,7 +247,7 @@ export function MenuModal({
                     style={{ flex: 1 }}>
                     <Text style={styles.goalName}>{g.name}</Text>
                     <Text style={styles.goalMeta}>
-                      {progressPct(g)} % atteint · {glance(remainingAmount(g))} restants
+                      {progressText(g)} % atteint · {glance(remainingAmount(g))} restants
                     </Text>
                   </Pressable>
                   <View style={styles.goalActions}>
@@ -280,6 +296,7 @@ export function MenuModal({
                   })
                 )}
                 {action('Voir un exemple', '/example', () => router.push('/example'))}
+                {action('Vidéos et guides', null, () => void openGuides(), undefined, true)}
                 {action(
                   'Mon prénom',
                   null,

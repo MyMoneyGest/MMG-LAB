@@ -21,11 +21,11 @@ import {
   savedTotal,
   suggestedAmount,
 } from '@/lib/plan';
-import { scheduleGoalReminders } from '@/lib/notifications';
+import { scheduleGoalReminders, scheduleNudges } from '@/lib/notifications';
 import { useStore } from '@/lib/store';
 import { useGoalDeletion } from '@/lib/use-goal-deletion';
 import { waitForMinimumLoading } from '@/lib/timing';
-import type { Goal, SavingsRhythm } from '@/lib/types';
+import { MAX_GOAL_NAME_LENGTH, type Goal, type SavingsRhythm } from '@/lib/types';
 import { useMoney } from '@/lib/use-money';
 
 const RHYTHMS: { key: SavingsRhythm; label: string }[] = [
@@ -42,6 +42,7 @@ export default function AdjustGoalScreen() {
   const goal = goals.find((candidate) => candidate.id === id);
   const updateGoal = useStore((state) => state.updateGoal);
 
+  const [name, setName] = useState(goal?.name ?? '');
   const [target, setTarget] = useState(goal ? amountInput(String(goal.targetAmount)) : '');
   const [targetDate, setTargetDate] = useState<Date | null>(
     goal ? new Date(goal.targetDate) : null
@@ -103,12 +104,17 @@ export default function AdjustGoalScreen() {
   const currentPeak = peakScheduledAmount(goal, now);
   const nextSuggested = previewGoal ? suggestedAmount(previewGoal, now) : null;
   const nextPeak = previewGoal ? peakScheduledAmount(previewGoal, now) : null;
-  const hasChanges =
-    target.trim() !== String(goal.targetAmount) ||
+  const nameChanged = name.trim() !== goal.name;
+  const planChanged =
+    parsedTarget !== goal.targetAmount ||
     (parsedDate ? parsedDate.toISOString() !== goal.targetDate : true) ||
     reminderDayText !== String(goal.reminderDay) ||
     (!freeMode && rhythm !== (goal.rhythm ?? 'stable'));
+  const hasChanges = nameChanged || planChanged;
   const comparisons = [
+    ...(nameChanged
+      ? [{ label: 'Nom du projet', before: goal.name, after: name.trim() || 'À compléter' }]
+      : []),
     {
       label: 'Montant cible',
       before: money(goal.targetAmount),
@@ -141,6 +147,7 @@ export default function AdjustGoalScreen() {
   ];
 
   const validate = (): string | null => {
+    if (!name.trim()) return 'Donne un nom à ton projet.';
     if (parsedTarget === null || parsedTarget <= 0) return 'Indique un montant cible valide.';
     if (parsedTarget < saved) {
       return `La cible ne peut pas être inférieure aux ${money(saved)} déjà mis de côté.`;
@@ -164,6 +171,7 @@ export default function AdjustGoalScreen() {
     setSaving(true);
     try {
       updateGoal(goal.id, {
+        name: name.trim(),
         targetAmount: parsedTarget!,
         targetDate: parsedDate!.toISOString(),
         rhythm,
@@ -175,6 +183,10 @@ export default function AdjustGoalScreen() {
       } else {
         const scheduled = await scheduleGoalReminders(updated);
         updateGoal(goal.id, scheduled);
+        // Le nom est écrit DANS les notifications déjà posées. Les rappels
+        // viennent d'être refaits ; sans cette ligne, les petits points
+        // continueraient d'appeler le projet par son ancien nom.
+        if (nameChanged) await scheduleNudges();
       }
       // UNE seule fois pour le geste, même si l'enregistrement a enchaîné deux
       // actions instrumentées en interne (changement de jour de rappel compris).
@@ -182,7 +194,13 @@ export default function AdjustGoalScreen() {
       await waitForMinimumLoading(loadingStartedAt);
       router.dismissTo({
         pathname: '/goal/[id]',
-        params: { id: goal.id, feedback: 'adjusted', feedbackId: String(Date.now()) },
+        params: {
+          id: goal.id,
+          // « Les montants ont été recalculés » serait faux après un simple
+          // changement de nom.
+          feedback: planChanged ? 'adjusted' : 'renamed',
+          feedbackId: String(Date.now()),
+        },
       });
     } finally {
       await waitForMinimumLoading(loadingStartedAt);
@@ -203,14 +221,25 @@ export default function AdjustGoalScreen() {
         <Text style={styles.title}>Les paramètres utiles, en un seul écran</Text>
         <Text style={styles.body}>
           {freeMode
-            ? "Le nom et le type de projet restent inchangés. Tu ajustes l'objectif et son rappel."
-            : "Le nom et le type de projet restent inchangés. Tu ajustes seulement l'objectif et son échéancier."}
+            ? "Change le nom, l'objectif ou le rappel. Ce que tu as déjà mis de côté ne bouge pas."
+            : "Change le nom, l'objectif ou l'échéancier. Ce que tu as déjà mis de côté ne bouge pas."}
         </Text>
         <View style={styles.savedRow}>
           <Text style={styles.savedLabel}>Déjà mis de côté</Text>
           <Text style={styles.savedValue}>{money(saved)}</Text>
         </View>
 
+        <Field
+          label="Nom du projet"
+          value={name}
+          onChangeText={(value) => {
+            setName(value);
+            setError(null);
+          }}
+          placeholder="Choisis un nom pour ton projet"
+          maxLength={MAX_GOAL_NAME_LENGTH}
+          error={error?.startsWith('Donne un nom') ? error : null}
+        />
         <Field
           label="Nouveau montant cible"
           value={target}
@@ -290,6 +319,13 @@ export default function AdjustGoalScreen() {
         ))}
       </Card>
 
+      {/* Le champ fautif peut être loin au-dessus du bouton : sans cette ligne,
+          appuyer sur « Enregistrer » semblait ne rien faire. */}
+      {error ? (
+        <Text accessibilityRole="alert" style={styles.saveError}>
+          {error}
+        </Text>
+      ) : null}
       <Button
         label="Enregistrer les ajustements"
         onPress={() => void save()}
@@ -403,6 +439,7 @@ const styles = StyleSheet.create({
   beforeValue: { flex: 1, fontSize: 14, fontWeight: '700', color: colors.textSecondary },
   arrow: { fontSize: 15, fontWeight: '800', color: colors.accent },
   afterValue: { flex: 1, fontSize: 14, fontWeight: '800', color: colors.text, textAlign: 'right' },
+  saveError: { fontSize: 14, fontWeight: '700', color: colors.accent, marginBottom: 8 },
   saveButton: { marginBottom: 8 },
   dangerCard: { borderWidth: 1, borderColor: colors.border },
   dangerTitle: { fontSize: 15, fontWeight: '800', color: colors.text, marginBottom: 4 },

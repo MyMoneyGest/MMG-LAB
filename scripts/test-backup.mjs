@@ -189,4 +189,21 @@ const troisProjets = buildBackup(
 assert.match(describeBackup(troisProjets), /3 projets, 3 versements/);
 assert.match(describeBackup(buildBackup({ currencyCode: 'EUR', goals: [], balanceSnapshots: [] }, { exportedAt })), /aucun projet, aucun versement/);
 
+// Rythme des petits points : il suit la personne d'un téléphone à l'autre…
+for (const nudgeRhythm of ['weekly', 'three_days', 'monthly_only']) {
+  const relu = parseBackup(JSON.stringify(buildBackup({ ...data, nudgeRhythm }, { exportedAt })));
+  assert.equal(relu.backup.data.nudgeRhythm, nudgeRhythm);
+}
+// … mais une sauvegarde plus ancienne, ou une valeur inconnue, ne décide de rien : la
+// restauration garde le réglage du téléphone au lieu de rallumer des messages coupés.
+for (const douteux of [undefined, null, 'daily', 3]) {
+  const ancien = buildBackup(data, { exportedAt });
+  if (douteux !== undefined) ancien.data.nudgeRhythm = douteux;
+  assert.equal(parseBackup(JSON.stringify(ancien)).backup.data.nudgeRhythm, undefined);
+}
+assert.match(
+  fs.readFileSync(path.join(process.cwd(), 'src/lib/store.ts'), 'utf8'),
+  /\.\.\.\(data\.nudgeRhythm \? \{ nudgeRhythm: data\.nudgeRhythm \} : null\)/,
+);
+
 console.log('Tests sauvegarde : format, aller-retour, nommage, refus et résumé validés.');

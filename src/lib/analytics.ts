@@ -18,7 +18,7 @@ export type EventType =
   | 'rebalance_decided'
   | 'reminder_opened'
   | 'reminder_postponed'
-  // Coup de pouce affiché (déclencheur A/B en metadata). JAMAIS un signal de
+  // Petit point affiché (déclencheur en metadata). JAMAIS un signal de
   // rétention/engagement : à exclure des mesures d'activité (cf. retention-queries.sql).
   | 'nudge_shown'
   // Étape du parcours de création atteinte. Même statut que `nudge_shown` : c'est

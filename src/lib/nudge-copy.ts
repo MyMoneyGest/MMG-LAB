@@ -1,85 +1,108 @@
-// Coups de pouce à mi-parcours : une batterie de messages qui tournent, pour que
-// la notification ait un vrai impact (reconnexion au « pourquoi » du projet, et
-// micro-valorisation de l'épargne) plutôt que de dire seulement « coucou ».
+// Textes des petits points. Chaque message part d'un moment que la personne
+// reconnaît, et propose UNE petite chose à faire dans l'app, en une minute.
 //
-// Garde-fous de contenu (non négociables) : aucun verbe d'action (« verse »,
-// « ajoute »…), aucun montant, aucun pointage du restant. Registre chaleureux,
-// jamais culpabilisant. Le nom du projet est toujours injecté (levier émotionnel).
+// Garde-fous de contenu (non négociables) :
+//   - jamais un montant, ni ce qu'il reste à mettre ;
+//   - jamais d'ordre de verser : on demande, on propose, on ne réclame pas ;
+//   - aucun reproche d'être absent, aucune promesse de résultat ;
+//   - ni ville ni pays, et rien qui gêne un petit budget ;
+//   - le nom du projet toujours présent.
 //
-// Module VOLONTAIREMENT autonome (aucun import) : testable en isolation, et prêt
-// à être un jour complété par une source distante sans réécriture (cf. spec §7).
+// Avant le 25/12/2026, ces messages disaient « Rien à faire ». C'était cohérent
+// avec un message par quinzaine ; ça ne donnait aucune raison de revenir.
+//
+// Module VOLONTAIREMENT autonome (types seulement) : testable en isolation, et
+// prêt à être un jour complété par une source distante sans réécriture.
+
+import type { NudgeStep } from './types';
 
 const NAME_TOKEN = '{name}';
 
-// Ton familier, parlé, concret (pas « coach »/développement personnel) : le public
-// inclut des gens qui commencent tout juste à épargner (Afrique francophone, Gabon…).
-// Le nom du projet est précédé de « ton projet » là où un nom court le rendrait
-// bancal ; là où la phrase commence par « {name} », elle a été pensée pour tenir.
-// Version « assez bonne » — affinée ensuite avec les premiers testeurs sur place.
+const POOLS: Record<Exclude<NudgeStep, 'progress'>, string[]> = {
+  first_amount: [
+    'Tu as mis quelque chose de côté pour « {name} » ? Même une pièce, ça se note en un geste.',
+    "Pas besoin d'attendre la fin du mois : une petite somme compte déjà pour « {name} ».",
+    'La monnaie au fond de ta poche, ça peut être le début de « {name} ».',
+  ],
+  small_amount: [
+    'Tu as évité une dépense ces jours-ci ? Elle peut faire avancer « {name} ».',
+    'Une petite somme est restée de côté ? Elle a sa place dans « {name} ».',
+    'Quelques pièces de plus pour « {name} » ? Ça se note en un geste.',
+  ],
+  where: [
+    "Dans trois mois, tu sauras encore où est l'argent de « {name} » ? Note l'endroit.",
+    "Compte, mobile money, espèces… Note où tu gardes l'argent de « {name} ».",
+    "L'argent de « {name} », tu le gardes où ? Note-le, tu n'auras plus à y penser.",
+  ],
+  budget: [
+    '« {name} » tient-il dans ton mois ? Deux minutes sur ton budget, et tu y vois plus clair.',
+    'Loyer, courses, transport… Regarde ce que tu peux garder pour « {name} » sans te serrer.',
+    'Deux minutes sur ton budget, et tu sais si le rythme de « {name} » te va.',
+  ],
+  // Les grandes dates. Le vœu est dans le titre ; ici, l'idée de Patrick : continuer,
+  // et voir venir l'année d'après. « Fêtes » et pas « Noël » : tout le monde ne le fête
+  // pas. La rentrée parle aussi à qui n'a pas d'enfant : c'est le moment où on reprend.
+  holidays: [
+    "Les cadeaux, ça se prépare toute l'année, petit à petit. Comme « {name} ».",
+    'Et si les prochaines fêtes se préparaient dès janvier, un peu chaque mois ? Comme « {name} ».',
+    "Profite bien des tiens. « {name} » t'attend tranquillement.",
+  ],
+  new_year: [
+    'Pas besoin de grande résolution : « {name} » est déjà lancé.',
+    "« {name} » commence l'année avec toi. Un petit pas après l'autre.",
+    'Nouvelle année, même cap : « {name} ». À ton rythme, comme toujours.',
+  ],
+  back_to_school: [
+    'Tout se remet en route. Viens voir où en est « {name} ».',
+    'On reprend ses marques, et « {name} » aussi. Un petit pas à la fois.',
+    'La prochaine rentrée peut se préparer tout doucement, un peu chaque mois. Comme « {name} ».',
+  ],
+};
 
-/** Pool principal : projet avec au moins un cycle complet derrière lui. */
-const PRINCIPAL: string[] = [
-  "Ton projet « {name} » suit son cours, tranquille. Rien à faire, on voulait juste te le dire.",
-  "Petit à petit, « {name} » se remplit. Et c'est toi qui fais ça.",
-  "Un mois de plus, un pas de plus vers « {name} ». Ça continue d'avancer.",
-  "Tu as lancé ton projet « {name} » — beaucoup y pensent, peu se lancent. Toi, tu l'as fait.",
-  "Mois après mois, « {name} » prend forme. C'est comme ça qu'on y arrive.",
-  "« {name} », tu ne fais pas qu'y penser : tu le construis pour de vrai.",
-  "Vite ou doucement, peu importe : tant que « {name} » avance, tu es sur la bonne voie.",
-  "Un projet qu'on suit finit par arriver. Et ton projet « {name} », tu le suis bien.",
-  "Mettre de côté un peu, souvent — c'est déjà une belle habitude pour « {name} ».",
-  "Ton projet « {name} » est toujours là, et toi aussi. C'est tout ce qu'il faut.",
+/** « Voilà où tu en es » : seulement quand il y a quelque chose à montrer. */
+const PROGRESS: string[] = [
+  "« {name} », tu en es où ? Un coup d'œil, et tu sais.",
+  'Petit à petit, « {name} » se remplit. Viens voir ce que tu as déjà fait.',
+  'Vite ou doucement, peu importe. Regarde le chemin déjà fait pour « {name} ».',
+  'Beaucoup y pensent, peu se lancent. Toi, tu as lancé « {name} ». Viens voir où tu en es.',
+  "Le temps d'un café, regarde où en est « {name} ».",
 ];
 
-/** Sous-ensemble « démarrage » : les messages « sur ta lancée » sonnent faux au tout début. */
-const DEMARRAGE: string[] = [
-  "Ton projet « {name} » démarre. Le plus dur — s'y mettre — c'est déjà fait.",
-  "Première pierre posée pour « {name} ». Le reste suit, à ton rythme.",
-  "« {name} » ne fait que commencer. Pas de course, juste un cap.",
-];
-
-/** Sous-ensemble « épargne libre » : on écarte toute cible/échéance, on parle habitude. */
-const LIBRE: string[] = [
-  PRINCIPAL[0], // suit son cours
-  PRINCIPAL[1], // se remplit, c'est toi qui fais ça
-  PRINCIPAL[3], // tu as lancé
-  PRINCIPAL[5], // tu le construis pour de vrai
-  PRINCIPAL[8], // belle habitude
-  PRINCIPAL[9], // toujours là
-  "Mettre de côté pour « {name} », mois après mois — voilà la vraie régularité.",
-  "« {name} » avance à ton tempo, sans date limite. Comme tu veux.",
-  "Pas d'objectif chiffré sur « {name} », juste une bonne habitude qui s'installe.",
+/** Rien de noté encore : parler de chemin parcouru sonnerait faux. */
+const PROGRESS_START: string[] = [
+  "« {name} » est lancé. Le plus dur, s'y mettre, c'est déjà fait. Viens voir la suite.",
+  "« {name} » t'attend, sans pression. Un coup d'œil, et tu sais quoi faire ensuite.",
+  '« {name} » ne fait que commencer. Pas de course, juste un cap : viens le revoir.',
 ];
 
 /** Titres variés, tirés indépendamment du corps. (Volontairement PAS de « Coucou ».) */
 const NUDGE_TITLES: string[] = [
   'MMG — un petit point',
-  'MMG — sur ta lancée',
+  'MMG — une petite chose',
   'MMG — juste un mot',
 ];
 
+const SEASON_TITLES: Partial<Record<NudgeStep, string>> = {
+  holidays: 'MMG — joyeuses fêtes',
+  new_year: 'MMG — bonne année',
+  back_to_school: "MMG — c'est la rentrée",
+};
+
 export interface NudgeContext {
   goalName: string;
-  /** Projet de moins d'un cycle complet (0 ou 1 versement). */
-  isStarting: boolean;
-  /** Mode épargne libre (pas de cible ni d'échéance). */
-  isFree: boolean;
+  step: NudgeStep;
+  /** Quelque chose est déjà noté sur ce projet. */
+  hasSaved: boolean;
 }
 
-function fill(template: string, goalName: string): string {
-  return template.split(NAME_TOKEN).join(goalName);
-}
-
-/** Sélection du pool applicable : démarrage > libre > principal (le plus spécifique gagne). */
-function poolFor(context: NudgeContext): string[] {
-  if (context.isStarting) return DEMARRAGE;
-  if (context.isFree) return LIBRE;
-  return PRINCIPAL;
+function poolFor({ step, hasSaved }: NudgeContext): string[] {
+  if (step === 'progress') return hasSaved ? PROGRESS : PROGRESS_START;
+  return POOLS[step];
 }
 
 /**
  * Hash déterministe d'une graine (djb2). Sert à choisir un message/titre stable
- * par utilisateur et par cycle, mais qui varie de l'un à l'autre — sans rien
+ * par utilisateur et par date, mais qui varie de l'un à l'autre — sans rien
  * persister. Toujours positif.
  */
 export function hashSeed(input: string): number {
@@ -90,15 +113,17 @@ export function hashSeed(input: string): number {
   return Math.abs(hash);
 }
 
-/** Corps du coup de pouce : pool applicable + rotation déterministe par index. */
-export function nudgeMessage(context: NudgeContext, index: number): string {
-  const pool = poolFor(context);
+function pick(pool: string[], index: number): string {
   const safe = Number.isFinite(index) ? Math.abs(Math.trunc(index)) : 0;
-  return fill(pool[safe % pool.length], context.goalName);
+  return pool[safe % pool.length];
 }
 
-/** Titre du coup de pouce, choisi indépendamment du corps. */
-export function nudgeTitle(index: number): string {
-  const safe = Number.isFinite(index) ? Math.abs(Math.trunc(index)) : 0;
-  return NUDGE_TITLES[safe % NUDGE_TITLES.length];
+/** Corps du message : textes de l'étape + rotation déterministe par index. */
+export function nudgeMessage(context: NudgeContext, index: number): string {
+  return pick(poolFor(context), index).split(NAME_TOKEN).join(context.goalName);
+}
+
+/** Titre du message : le vœu aux grandes dates, sinon tiré indépendamment du corps. */
+export function nudgeTitle(index: number, step?: NudgeStep): string {
+  return (step && SEASON_TITLES[step]) ?? pick(NUDGE_TITLES, index);
 }

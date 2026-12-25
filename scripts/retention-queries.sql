@@ -10,11 +10,11 @@
 --    app_open, goal_created, contribution_logged, reminder_opened,
 --    reminder_postponed, balance_confirmed, rebalance_decided, goal_deleted,
 --    nudge_shown, onboarding_step.
---  ⚠️ nudge_shown = affichage d'un coup de pouce (relance douce). Ce N'EST PAS un
+--  ⚠️ nudge_shown = affichage d'un petit point (relance douce). Ce N'EST PAS un
 --     signal d'activité/rétention : ne JAMAIS le compter comme un retour. Les
 --     requêtes de rétention ci-dessous s'appuient sur contribution_logged (dépôt),
---     donc l'excluent déjà ; il sert seulement à analyser l'effet des coups de pouce
---     (par déclencheur A/B), pas à mesurer l'implication.
+--     donc l'excluent déjà ; il sert seulement à analyser l'effet des petits points
+--     (par déclencheur), pas à mesurer l'implication.
 --  ⚠️ onboarding_step = une étape du parcours de création a été ATTEINTE. Même
 --     statut que nudge_shown, et le même piège : ouvrir un écran n'est pas revenir
 --     dans l'app. Ne JAMAIS le compter comme un retour — il ne sert qu'à lire
@@ -30,7 +30,8 @@
 --       (AUCUN montant transmis, même en tranche : seul le fait qu'un versement a
 --        eu lieu est enregistré. La mesure de rétention n'a besoin que de ça.)
 --    rebalance_decided    → choice ('applied'/'kept'/'deferred')
---    nudge_shown          → trigger ('mid_cycle'/'inactivity')
+--    nudge_shown          → trigger ('mid_cycle'/'inactivity' jusqu'à la 2.3.0, puis
+--                           'first_weeks'/'weekly'/'three_days'/'season')
 --    onboarding_step      → step ('country'/'goal_form'/'budget'/'goal_plan')
 --    reminder_opened      → source ('notification'/'in_app'), à partir de la 2.3.0
 --    app_open, goal_created → notifPermission ('granted'/'denied'/'blocked'/

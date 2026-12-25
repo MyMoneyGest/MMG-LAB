@@ -40,7 +40,7 @@ for (const file of surfaces) {
     if (sheet) sheets += 1;
   }
 }
-assert.equal(sheets, 12, 'toutes les fenêtres à feuille doivent être contrôlées');
+assert.equal(sheets, 13, 'toutes les fenêtres à feuille doivent être contrôlées');
 assert.match(ui, /export function Button\([\s\S]*?<Pressable\s+accessibilityRole="button"/);
 
 assert.match(ui, /<KeyboardAvoidingView/);

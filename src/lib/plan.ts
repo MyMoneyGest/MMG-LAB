@@ -121,7 +121,8 @@ export function savedTotal(goal: Goal): number {
 }
 
 /**
- * Le coup de pouce est-il actif sur ce projet ?
+ * Les petits points entre deux rappels sont-ils actifs sur ce projet ?
+ * (Leur fréquence, elle, se règle pour toute l'app : `nudgeRhythm` du store.)
  *
  * **Actif par défaut depuis la 2.3.0**, décision de Patrick du 19/12. Le relevé
  * du jour a montré pourquoi : le coup de pouce d'inactivité est le seul levier
@@ -146,10 +147,33 @@ export function remainingAmount(goal: Goal): number {
   return Math.max(0, Math.round((goal.targetAmount - savedTotal(goal)) * 100) / 100);
 }
 
-/** Pourcentage atteint, entier 0..100. */
+/**
+ * Pourcentage atteint, entier 0..100.
+ *
+ * 100 % veut dire « plus rien à mettre de côté », et rien d'autre : la réponse
+ * vient de `remainingAmount`, la même que celle d'« Objectif atteint ». Sinon un
+ * projet payé en entier restait à 99 %, parce que des versements au centime
+ * s'additionnent à 499,99999 € et que l'arrondi va vers le bas.
+ *
+ * Le calcul se fait en centimes entiers et multiplie AVANT de diviser :
+ * 0,29 × 100 vaut 28,999… en virgule flottante, donc 290 € sur 1 000 €
+ * s'affichaient à 28 %.
+ */
 export function progressPct(goal: Goal): number {
-  if (goal.targetAmount <= 0) return 100;
-  return Math.min(100, Math.floor((savedTotal(goal) / goal.targetAmount) * 100));
+  if (goal.targetAmount <= 0 || remainingAmount(goal) <= 0) return 100;
+  const savedCents = Math.round(savedTotal(goal) * 100);
+  const targetCents = Math.round(goal.targetAmount * 100);
+  return Math.min(99, Math.floor((savedCents * 100) / targetCents));
+}
+
+/**
+ * Le pourcentage tel qu'on l'écrit. « 0 » veut dire « rien de noté », et rien
+ * d'autre : après une première petite somme, un 0 effacerait le geste qui vient
+ * d'être fait. On ne l'arrondit pas à 1 pour autant, ce serait annoncer trop.
+ */
+export function progressText(goal: Goal): string {
+  const pct = progressPct(goal);
+  return pct === 0 && savedTotal(goal) > 0 ? '< 1' : String(pct);
 }
 
 /** Nombre de mois calendaires restants jusqu'à la date cible (minimum 1). */
@@ -300,28 +324,6 @@ function previousAnchorOnOrBefore(
 /** Date réellement présentée pour un cycle : report ponctuel ou ancre. */
 export function reminderAtForCycle(cycle: ReminderCycle): Date {
   return new Date(cycle.postponedTo ?? cycle.anchorAt);
-}
-
-/**
- * Milieu calendaire entre l'ancre précédente et celle du cycle, à 9 h.
- * Le calcul reste attaché aux ancres mensuelles : un report ponctuel ne le décale jamais.
- */
-export function midCycleNudgeAt(cycle: ReminderCycle, hour: number = REMINDER_HOUR): Date {
-  const anchor = new Date(cycle.anchorAt);
-  const previousAnchor = new Date(
-    anchor.getFullYear(),
-    anchor.getMonth() - 1,
-    anchor.getDate(),
-    hour,
-    0,
-    0,
-    0
-  );
-  const cycleDays = calendarDayNumber(anchor) - calendarDayNumber(previousAnchor);
-  const midpoint = new Date(previousAnchor);
-  midpoint.setDate(previousAnchor.getDate() + Math.round(cycleDays / 2));
-  midpoint.setHours(hour, 0, 0, 0);
-  return midpoint;
 }
 
 /**

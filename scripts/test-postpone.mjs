@@ -18,7 +18,6 @@ const {
   cyclesAfterReminderDayChange,
   daysBeforeRegularReminder,
   goalReminderHour,
-  midCycleNudgeAt,
   nextRegularReminderAfterCurrent,
   nextReminderFromCycles,
   normalizedReminderCycles,
@@ -47,18 +46,6 @@ const baseGoal = {
   createdAt: at(2026, 1, 1).toISOString(),
   contributions: [],
 };
-
-// Le coup de pouce reste au milieu des ancres, indépendamment d'un éventuel report.
-const augustCycle = { id: 'cycle-2026-08-28', anchorAt: at(2026, 8, 28).toISOString() };
-assert.deepEqual(midCycleNudgeAt(augustCycle), at(2026, 8, 13));
-assert.deepEqual(
-  midCycleNudgeAt({ ...augustCycle, postponedTo: at(2026, 9, 5).toISOString() }),
-  at(2026, 8, 13),
-);
-assert.deepEqual(
-  midCycleNudgeAt({ id: 'cycle-2026-03-28', anchorAt: at(2026, 3, 28).toISOString() }),
-  at(2026, 3, 14),
-);
 
 // Avant l'ancre, on peut DÉJÀ la dépasser. Règle changée le 11/11 : l'app
 // n'impose plus de garder une échéance jusqu'au jour J — quelqu'un qui sait le
@@ -273,10 +260,6 @@ assert.ok(
   recule.filter((c) => new Date(c.anchorAt) > le28a14h).every((c) => new Date(c.anchorAt) > le28a14h),
   'aucune ancre reconstruite ne tombe dans le passé',
 );
-
-// Le coup de pouce de mi-parcours suit l'heure du projet, lui aussi.
-assert.deepEqual(midCycleNudgeAt(augustCycle, 20), at(2026, 8, 13, 20));
-assert.deepEqual(midCycleNudgeAt(augustCycle), at(2026, 8, 13, 9));
 
 // Un report se pose à l'heure du projet, pas à 9 h en dur.
 const projet20h = { ...avecHistorique, reminderHour: 20 };

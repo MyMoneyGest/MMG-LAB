@@ -323,12 +323,15 @@ export function DatePickerField({
  */
 export function ProgressRing({
   pct,
+  pctText,
   amount,
   amountLabel = 'mis de côté',
   size = 180,
   strokeWidth = 14,
 }: {
   pct: number;
+  /** Ce qui s'écrit au centre, quand il diffère du nombre (« < 1 »). */
+  pctText?: string;
   amount: string;
   amountLabel?: string;
   size?: number;
@@ -401,7 +404,7 @@ export function ProgressRing({
         </Text>
         <Text style={styles.ringAmountLabel}>{amountLabel}</Text>
         <Text style={[styles.ringPercentage, { color: ringColor }]}>
-          {Math.round(target)}%
+          {pctText ?? Math.round(target)}%
         </Text>
         <Text style={styles.ringAttain}>ATTEINT</Text>
       </View>

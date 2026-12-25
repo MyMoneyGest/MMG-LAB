@@ -1,4 +1,4 @@
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -40,12 +40,23 @@ import {
   CATEGORY_DESCRIPTIONS,
   CATEGORY_LABELS,
   GoalCategory,
+  MAX_GOAL_NAME_LENGTH,
   SavingsMode,
   SavingsRhythm,
 } from '@/lib/types';
 import { useMoney } from '@/lib/use-money';
 
-const CATEGORIES: GoalCategory[] = ['emergency', 'car', 'moving', 'travel', 'housing', 'other'];
+const CATEGORIES: GoalCategory[] = [
+  'emergency',
+  'car',
+  'moving',
+  'travel',
+  'housing',
+  'wedding',
+  'birthday',
+  'school',
+  'other',
+];
 type StartMode = 'now' | 'later';
 /**
  * Sens du calcul. `date` : la personne pose une échéance, l'app en déduit la
@@ -69,13 +80,6 @@ function addMonths(date: Date, months: number): Date {
   return result;
 }
 const DAYS = Array.from({ length: 28 }, (_, i) => i + 1);
-/**
- * Longueur maximale du nom d'un projet. L'en-tête de la fiche projet réduit
- * déjà la police pour faire tenir les longs noms (`fitFontSize`), mais sans
- * borne il finit par devenir illisible. Les autres saisies de l'app étaient
- * déjà bornées — ce champ était le seul à ne pas l'être.
- */
-const MAX_GOAL_NAME_LENGTH = 32;
 const RHYTHMS: {
   key: SavingsRhythm;
   title: string;
@@ -86,9 +90,29 @@ const RHYTHMS: {
   { key: 'regressive', title: 'Régressif', description: 'Tu commences plus fort, puis tu allèges l’effort.' },
 ];
 
+/**
+ * Idées venues d'un mot de saison (cf. nudge-card.tsx) : le type, le nom et une date
+ * déjà posés. Quelques jours avant l'événement, sinon l'argent arriverait trop tard.
+ */
+const IDEAS: Record<string, { category: GoalCategory; name: string; month: number; day: number }> = {
+  holidays: { category: 'other', name: "Cadeaux de fin d'année", month: 11, day: 15 },
+  back_to_school: { category: 'school', name: CATEGORY_LABELS.school, month: 7, day: 20 },
+};
+
+/** Prochaine fois que ce jour revient, jamais à moins de six mois. */
+function nextOccurrence(month: number, day: number): Date {
+  const now = new Date();
+  const soonest = new Date(now.getFullYear(), now.getMonth() + 6, now.getDate());
+  const date = new Date(now.getFullYear(), month, day);
+  while (date < soonest) date.setFullYear(date.getFullYear() + 1);
+  return date;
+}
+
 export default function NewGoalScreen() {
   const { currency, currencyCode, money, amountInput } = useMoney();
   const router = useRouter();
+  const { idea: ideaKey } = useLocalSearchParams<{ idea?: string }>();
+  const [idea] = useState(() => (ideaKey ? IDEAS[ideaKey] : undefined));
   const budget = useStore((s) => s.budget);
   const goals = useStore((s) => s.goals);
   // Signal transitoire (cf. pending-feedback.ts) : ce champ est le point
@@ -99,14 +123,19 @@ export default function NewGoalScreen() {
 
   const insets = useSafeAreaInsets();
   const [savingsMode, setSavingsMode] = useState<SavingsMode>('guided');
-  const [category, setCategory] = useState<GoalCategory>('emergency');
+  // « Autre projet » tant que la personne n'a rien choisi. Le défaut était « Fonds
+  // d'urgence » : un nom tapé à la main sans ouvrir la liste donnait une bouée et
+  // une phrase sur la « réserve de sécurité » à n'importe quel projet.
+  const [category, setCategory] = useState<GoalCategory>(idea?.category ?? 'other');
   const [categoryPickerOpen, setCategoryPickerOpen] = useState(false);
-  const [name, setName] = useState('');
-  const [nameIsSuggested, setNameIsSuggested] = useState(false);
+  const [name, setName] = useState(idea?.name ?? '');
+  const [nameIsSuggested, setNameIsSuggested] = useState(Boolean(idea));
   const [target, setTarget] = useState('');
   const [available, setAvailable] = useState('');
-  const [durationKey, setDurationKey] = useState<DurationKey>('6m');
-  const [customDate, setCustomDate] = useState<Date | null>(null);
+  const [durationKey, setDurationKey] = useState<DurationKey>(idea ? 'custom' : '6m');
+  const [customDate, setCustomDate] = useState<Date | null>(() =>
+    idea ? nextOccurrence(idea.month, idea.day) : null
+  );
   const [calendar, setCalendar] = useState<'target' | 'start' | null>(null);
   const [startMode, setStartMode] = useState<StartMode>('now');
   const [planMode, setPlanMode] = useState<PlanMode>('date');
@@ -415,7 +444,8 @@ export default function NewGoalScreen() {
               setError(null);
             }}
             keyboardType="decimal-pad"
-            placeholder="3 500"
+            // Pour des cadeaux ou une rentrée, « 3 500 » découragerait un petit budget.
+            placeholder={idea ? amountInput(String(currency.smallAmounts[2] * 15)) : '3 500'}
             suffix={currency.symbol}
           />
           <Field
@@ -918,7 +948,11 @@ export default function NewGoalScreen() {
             onPress={() => {}}>
             <View style={styles.pickerGrabber} />
             <Text style={styles.pickerTitle}>Type de projet</Text>
-            <View style={styles.pickerList}>
+            {/* Neuf types : la liste défile quand l'écran est petit ou le texte agrandi. */}
+            <ScrollView
+              style={styles.pickerList}
+              showsVerticalScrollIndicator={false}
+              bounces={false}>
               {CATEGORIES.map((c) => {
                 const selected = c === category;
                 return (
@@ -943,7 +977,7 @@ export default function NewGoalScreen() {
                   </Pressable>
                 );
               })}
-            </View>
+            </ScrollView>
           </Pressable>
         </Pressable>
       </Modal>
@@ -1062,6 +1096,7 @@ const styles = StyleSheet.create({
     borderTopRightRadius: radius.card,
     paddingHorizontal: 16,
     paddingTop: 8,
+    maxHeight: '88%',
   },
   pickerGrabber: {
     width: 42,
@@ -1078,6 +1113,8 @@ const styles = StyleSheet.create({
     borderRadius: radius.field,
     overflow: 'hidden',
     marginBottom: 8,
+    // Se limite à la hauteur de ses lignes, et se laisse réduire par la feuille.
+    flexGrow: 0,
   },
   pickerRow: {
     minHeight: 52,

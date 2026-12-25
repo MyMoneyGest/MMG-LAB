@@ -14,6 +14,8 @@ import {
   ContributionType,
   Goal,
   RebalanceReview,
+  NudgeRhythm,
+  OpenNudge,
   ScheduledNudge,
 } from './types';
 
@@ -37,12 +39,16 @@ interface MMGState {
   notifPermissionAsked: boolean;
   /** Prénom facultatif, saisi à la création d'un projet, pour personnaliser les salutations. */
   userName?: string;
-  /** Dernière ouverture de l'app (ISO) : base du déclencheur d'inactivité. */
+  /** Dernière ouverture de l'app (ISO) : point de départ des petits points. */
   lastAppOpenAt?: string;
-  /** Instant (ISO) du dernier coup de pouce dont l'heure est passée : plafond glissant. */
-  lastNudgeAt?: string;
-  /** Coups de pouce actuellement programmés (annulation + plafond + tracing). */
+  /** Fréquence des petits points entre deux rappels du mois, pour tous les projets. */
+  nudgeRhythm: NudgeRhythm;
+  /** Petits points actuellement programmés (annulation + tracing). */
   nudgePlan?: ScheduledNudge[];
+  /** Dernier mot de saison arrivé (« holidays-2026 ») : jamais deux fois le même. */
+  lastSeason?: string;
+  /** Dernier petit point arrivé, tant que sa carte est à montrer sur le projet. */
+  openNudge?: OpenNudge;
   /**
    * Mesure d'usage autorisée sur ce téléphone. Vrai par défaut (intérêt légitime),
    * coupé depuis l'écran Confidentialité : l'opposition doit être aussi simple
@@ -90,11 +96,16 @@ interface MMGState {
     allocation?: ContributionAllocation,
     cycleId?: string
   ) => Contribution;
+  /** Efface un geste qui vient d'être noté par erreur. */
+  removeContribution: (goalId: string, contributionId: string) => void;
   setLastViewed: (goalId: string) => void;
   setNotifPermissionAsked: () => void;
   setUserName: (userName?: string) => void;
   recordAppOpen: () => void;
-  setNudgePlan: (plan: ScheduledNudge[], lastNudgeAt?: string) => void;
+  setNudgeRhythm: (rhythm: NudgeRhythm) => void;
+  setNudgePlan: (plan: ScheduledNudge[]) => void;
+  setOpenNudge: (nudge?: OpenNudge) => void;
+  setLastSeason: (lastSeason: string) => void;
   /**
    * Remplace les données utilisateur par celles d'une sauvegarde.
    *
@@ -124,6 +135,7 @@ export const useStore = create<MMGState>()(
       goals: [],
       balanceSnapshots: [],
       notifPermissionAsked: false,
+      nudgeRhythm: 'weekly',
       measureUsage: true,
       pendingEvents: [],
       // Masqué à la première ouverture, et seulement à la première : le choix
@@ -198,6 +210,15 @@ export const useStore = create<MMGState>()(
         return contribution;
       },
 
+      removeContribution: (goalId, contributionId) =>
+        set((s) => ({
+          goals: s.goals.map((g) =>
+            g.id === goalId
+              ? { ...g, contributions: g.contributions.filter((c) => c.id !== contributionId) }
+              : g
+          ),
+        })),
+
       setLastViewed: (goalId) => {
         if (get().lastViewedGoalId !== goalId) set({ lastViewedGoalId: goalId });
       },
@@ -208,11 +229,13 @@ export const useStore = create<MMGState>()(
 
       recordAppOpen: () => set({ lastAppOpenAt: new Date().toISOString() }),
 
-      setNudgePlan: (nudgePlan, lastNudgeAt) =>
-        set((state) => ({
-          nudgePlan,
-          lastNudgeAt: lastNudgeAt ?? state.lastNudgeAt,
-        })),
+      setNudgeRhythm: (nudgeRhythm) => set({ nudgeRhythm }),
+
+      setNudgePlan: (nudgePlan) => set({ nudgePlan }),
+
+      setOpenNudge: (openNudge) => set({ openNudge }),
+
+      setLastSeason: (lastSeason) => set({ lastSeason }),
 
       restoreUserData: (data) =>
         set({
@@ -225,9 +248,13 @@ export const useStore = create<MMGState>()(
           rebalanceReview: data.rebalanceReview,
           lastViewedGoalId: data.lastViewedGoalId,
           hideAmounts: data.hideAmounts ?? true,
-          // Le plan de coups de pouce référence des notifications de l'ancien
+          // Une sauvegarde d'avant ce réglage n'en dit rien : on garde celui de ce
+          // téléphone, pour ne jamais rallumer des messages que la personne a coupés.
+          ...(data.nudgeRhythm ? { nudgeRhythm: data.nudgeRhythm } : null),
+          // Le plan des petits points référence des notifications de l'ancien
           // appareil : on repart de zéro, la reprogrammation le reconstruira.
           nudgePlan: undefined,
+          openNudge: undefined,
         }),
 
       // Mesure coupée pendant un envoi : l'échec arrive après, on ne le garde pas.

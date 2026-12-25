@@ -51,6 +51,7 @@ export async function exportBackup(): Promise<ExportResult> {
         rebalanceReview: state.rebalanceReview,
         lastViewedGoalId: state.lastViewedGoalId,
         hideAmounts: state.hideAmounts,
+        nudgeRhythm: state.nudgeRhythm,
       },
       { exportedAt, appVersion: Constants.expoConfig?.version ?? null }
     );

@@ -90,8 +90,8 @@ export default function RootLayout() {
     else return useStore.persist.onFinishHydration(() => void send());
   }, [country, currencyCode]);
 
-  // Réarme le déclencheur d'inactivité et reprogramme tous les coups de pouce
-  // (plafond partagé) à chaque passage au premier plan. Trace aussi, une fois,
+  // Repart de cette ouverture et reprogramme tous les petits points à chaque
+  // passage au premier plan : on n'écrit pas à quelqu'un qui vient de venir. Trace aussi, une fois,
   // ceux dont l'heure est passée depuis la dernière fois.
   useEffect(() => {
     const refresh = async () => {

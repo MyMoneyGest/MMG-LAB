@@ -2,7 +2,7 @@
 // JAMAIS présents en distribution :
 //   - le rappel de test (appui long sur le M), dont les actions Fait/Modifier/
 //     Reporter modifieraient le vrai plan de l'utilisateur ;
-//   - l'aperçu du coup de pouce à mi-parcours (« Voir un aperçu »).
+//   - l'aperçu d'un petit point (« Voir un aperçu »).
 //
 // Activé par `__DEV__` (dev local) ou par la variable d'environnement
 // EXPO_PUBLIC_MMG_TEST_TOOLS=1, positionnée uniquement par le profil de build

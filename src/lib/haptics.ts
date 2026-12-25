@@ -10,7 +10,7 @@ import * as Haptics from 'expo-haptics';
 //      toute la navigation, l'ouverture d'une modale, le défilement, et toute
 //      sélection intermédiaire qu'on peut encore changer d'avis.
 //   2. S'annule-t-il d'un geste ? Oui → silence. Cela écarte les interrupteurs
-//      (coup de pouce, masquage des montants) : on les rebascule aussitôt, et
+//      (petits points, masquage des montants) : on les rebascule aussitôt, et
 //      une vibration par bascule serait du bruit.
 //   3. Sinon, vibrer — à l'intensité du moment, parmi les quatre ci-dessous.
 //

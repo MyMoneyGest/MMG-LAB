@@ -1,4 +1,21 @@
-export type GoalCategory = 'emergency' | 'car' | 'moving' | 'travel' | 'housing' | 'other';
+export type GoalCategory =
+  | 'emergency'
+  | 'car'
+  | 'moving'
+  | 'travel'
+  | 'housing'
+  | 'wedding'
+  | 'birthday'
+  | 'school'
+  | 'other';
+
+/**
+ * Longueur maximale du nom d'un projet. L'en-tête de la fiche projet réduit
+ * déjà la police pour faire tenir les longs noms (`fitFontSize`), mais sans
+ * borne il finit par devenir illisible. La création et « Ajuster » partagent
+ * cette limite : un nom accepté d'un côté doit l'être de l'autre.
+ */
+export const MAX_GOAL_NAME_LENGTH = 32;
 
 export type SavingsRhythm = 'stable' | 'progressive' | 'regressive';
 
@@ -103,9 +120,10 @@ export interface Goal {
    */
   savingsLocation?: string;
   /**
-   * Coup de pouce non-punitif entre deux rappels. **Actif par défaut depuis la
-   * 2.3.0** : ne jamais lire ce champ directement, passer par `nudgeEnabled()`,
-   * qui seul connaît le sens de son absence.
+   * Petits points entre deux rappels, pour CE projet. **Actifs par défaut depuis
+   * la 2.3.0** ; leur rythme se choisit pour toute l'app (`nudgeRhythm`). Ne jamais
+   * lire ce champ directement, passer par `nudgeEnabled()`, qui seul connaît le
+   * sens de son absence.
    *
    * Trois états, et c'est voulu : `true` = allumé à la main, `false` = ÉTEINT à
    * la main, `undefined` = jamais touché, donc allumé. Un refus explicite se
@@ -134,16 +152,44 @@ export interface Budget {
   variableExpenses: number;
 }
 
+/** À quelle fréquence la personne veut un petit point entre deux rappels du mois. */
+export type NudgeRhythm = 'weekly' | 'three_days' | 'monthly_only';
+
+/** La petite chose proposée par un message, et par la carte qui l'attend dans l'app. */
+export type NudgeStep =
+  | 'first_amount'
+  | 'small_amount'
+  | 'where'
+  | 'budget'
+  | 'progress'
+  | SeasonStep;
+
+/** Un mot aux grandes dates, connues d'avance : le téléphone le programme seul. */
+export type SeasonStep = 'holidays' | 'new_year' | 'back_to_school';
+
+export type NudgeTrigger = 'first_weeks' | 'three_days' | 'weekly' | 'season';
+
+/** Dernier message arrivé : la fiche du projet propose la même chose en haut. */
+export interface OpenNudge {
+  goalId: string;
+  step: NudgeStep;
+  /** ISO datetime à laquelle l'app l'a relevé : la carte ne reste qu'un jour. */
+  at: string;
+}
+
 /**
- * Un coup de pouce programmé (planificateur global). Persisté pour pouvoir
- * l'annuler à la prochaine reprogrammation, alimenter le plafond glissant et
- * tracer (une seule fois) les coups de pouce dont l'heure est passée.
+ * Un message programmé (planificateur global). Persisté pour pouvoir l'annuler
+ * à la prochaine reprogrammation et tracer (une seule fois) ceux dont l'heure
+ * est passée.
  */
 export interface ScheduledNudge {
   id: string;
   /** ISO datetime de déclenchement. */
   at: string;
-  trigger: 'mid_cycle' | 'inactivity';
+  /** Les deux derniers ne viennent plus que d'un plan posé par une version ≤ 2.3.0. */
+  trigger: NudgeTrigger | 'mid_cycle' | 'inactivity';
+  /** Absente sur un plan posé par une version ≤ 2.3.0. */
+  step?: NudgeStep;
   goalId: string;
 }
 
@@ -153,6 +199,9 @@ export const CATEGORY_LABELS: Record<GoalCategory, string> = {
   moving: 'Déménagement',
   travel: 'Vacances',
   housing: 'Immobilier',
+  wedding: 'Mariage',
+  birthday: 'Anniversaire',
+  school: 'Rentrée des enfants',
   other: 'Autre projet',
 };
 
@@ -163,6 +212,9 @@ export const CATEGORY_EMOJI: Record<GoalCategory, string> = {
   moving: '🏠',
   travel: '✈️',
   housing: '🏡',
+  wedding: '💍',
+  birthday: '🎂',
+  school: '🎒',
   other: '🎯',
 };
 
@@ -172,5 +224,8 @@ export const CATEGORY_DESCRIPTIONS: Record<GoalCategory, string> = {
   moving: 'Préparer le déménagement sereinement.',
   travel: 'Préparer le départ sans toucher au reste.',
   housing: 'Avancer vers ton projet immobilier, à ton rythme.',
+  wedding: "Préparer le grand jour, un mois après l'autre.",
+  birthday: 'Préparer la fête sans tout payer le même mois.',
+  school: 'Répartir les achats de la rentrée sur plusieurs mois.',
   other: 'Avancer vers ton objectif, à ton rythme.',
 };

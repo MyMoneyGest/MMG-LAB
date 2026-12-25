@@ -62,6 +62,9 @@ export const colors = {
     moving: '#C08A2D',
     travel: '#8A3A62',
     housing: '#4F8B5B',
+    wedding: '#C2607A',
+    birthday: '#7657A8',
+    school: '#9A5B34',
     other: '#6E675C',
   },
 } as const;

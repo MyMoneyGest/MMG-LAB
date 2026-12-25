@@ -96,6 +96,17 @@ assert.equal(maxAmountFor('JPY'), 10_000_000);
 assert.ok(2_000_000 < maxAmountFor('XAF')); // 2 M FCFA, l'exemple de l'app
 assert.ok(3_500 < maxAmountFor('EUR'));
 
+// Petites sommes en un geste : trois par devise, croissantes, et assez basses pour
+// ne gêner personne (environ dix euros au plus, 2 000 FCFA valant trois euros).
+for (const [code, def] of Object.entries(CURRENCIES)) {
+  assert.equal(def.smallAmounts.length, 3, code);
+  assert.deepEqual([...def.smallAmounts].sort((a, b) => a - b), def.smallAmounts, code);
+  assert.ok(def.smallAmounts.every((amount) => normalizeMoney(amount, code) === amount && amount > 0));
+}
+assert.deepEqual(CURRENCIES.EUR.smallAmounts, [2, 5, 10]);
+assert.deepEqual(CURRENCIES.XAF.smallAmounts, CURRENCIES.XOF.smallAmounts);
+assert.ok(Math.max(...CURRENCIES.XAF.smallAmounts) <= 2000);
+
 // Masquage : la devise reste, les chiffres partent.
 assert.equal(maskMoney('EUR'), `${MASKED_DIGITS} €`);
 assert.equal(maskMoney('XAF'), `${MASKED_DIGITS} FCFA`);

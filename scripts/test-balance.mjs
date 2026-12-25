@@ -26,7 +26,10 @@ const {
   goalStartsInFuture,
   nextRebalanceReviewAt,
   peakScheduledAmount,
+  progressPct,
+  progressText,
   rebalanceReviewDue,
+  remainingAmount,
   savedTotal,
   settleReminderCycle,
   cyclesAfterPostpone,
@@ -331,5 +334,37 @@ for (const [mois, attendu] of [[1, 101.25], [2, 115.72]]) {
 // Même app fermée des mois : aucune échéance passée ne reste, sauf la plus récente.
 const enAout = upcomingSchedule(billets, quand(8, 28, 10, 0, 2027));
 assert.deepEqual(enAout.map((row) => [row.date.toISOString(), row.amount]), [[at(2027, 8, 28), 810]]);
+
+// Pourcentage : exact au point près, et 100 % si et seulement si rien ne reste.
+const verse = (target, amounts) => ({
+  ...makeGoal('pct', 0, target),
+  contributions: amounts.map((amount, i) => ({
+    id: `c${i}`, type: 'deposit', amount, date: at(2026, 1 + i, 2),
+  })),
+});
+for (const [saved, target, attendu] of [
+  [290, 1000, 29], [570, 1000, 57], [580, 1000, 58],
+  [0, 1000, 0], [999.99, 1000, 99], [1000, 1000, 100], [1500, 1000, 100],
+]) {
+  assert.equal(progressPct(makeGoal('pct', saved, target)), attendu, `${saved} sur ${target}`);
+}
+// 500 € en six mois : 83,34 € puis 83,33 €, dont la somme flottante passe sous 500.
+const payeEnEntier = verse(500, [83.34, 83.34, 83.33, 83.33, 83.33, 83.33]);
+assert.equal(remainingAmount(payeEnEntier), 0);
+assert.equal(progressPct(payeEnEntier), 100);
+// « 0 » n'est écrit que si rien n'est noté : 5 € sur 600 € se lit « < 1 ».
+assert.equal(progressText(makeGoal('vide', 0, 600)), '0');
+assert.equal(progressText(makeGoal('geste', 5, 600)), '< 1');
+assert.equal(progressText(makeGoal('geste', 6, 600)), '1');
+assert.equal(progressText(payeEnEntier), '100');
+for (let target = 100; target <= 3000; target += 50) {
+  for (let months = 2; months <= 24; months += 1) {
+    const cents = Array.from({ length: months }, (_, i) =>
+      Math.floor((target * 100) / months) + (i < (target * 100) % months ? 1 : 0));
+    const complet = verse(target, cents.map((c) => c / 100));
+    assert.equal(progressPct(complet), 100, `${target} € en ${months} mois`);
+    assert.ok(progressPct({ ...complet, contributions: complet.contributions.slice(1) }) < 100);
+  }
+}
 
 console.log('Tests solde : réconciliation, trimestre, capacité globale, relance douce et montant fixé validés.');

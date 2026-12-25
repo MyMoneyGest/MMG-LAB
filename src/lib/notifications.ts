@@ -7,13 +7,13 @@ import {
   goalActivationDate,
   goalSavingsMode,
   goalReminderHour,
-  midCycleNudgeAt,
   nextReminderFromCycles,
   normalizedReminderCycles,
   nudgeEnabled,
   oldestUnsettledDebt,
   remainingAmount,
   reminderAtForCycle,
+  savedTotal,
   suggestedAmount,
   surplusForCycle,
 } from './plan';
@@ -24,7 +24,7 @@ import {
   reminderActionFromIdentifier,
 } from './notification-model';
 import { hashSeed, nudgeMessage, nudgeTitle } from './nudge-copy';
-import { planNudges } from './nudge-planner';
+import { nudgeSteps, planNudges, seasonId } from './nudge-planner';
 import { track } from './analytics';
 import type {
   PendingReminder,
@@ -32,7 +32,7 @@ import type {
   ReminderNotificationAction,
 } from './notification-model';
 import { useStore } from './store';
-import { Goal, ReminderCycle, ScheduledNudge } from './types';
+import { Goal, NudgeStep, OpenNudge, ReminderCycle, ScheduledNudge } from './types';
 
 // Des rappels datés par cycle, programmés à 9h : un éventuel report ponctuel
 // et plusieurs ancres mensuelles indépendantes. Le tap ouvre l'app en deep link
@@ -70,9 +70,10 @@ function getNotifications(): NotificationsModule | null {
 
 const CHANNEL_ID = 'reminders';
 const TEST_CHANNEL_ID = 'reminder_tests_v2';
-// Canal distinct, importance basse : le coup de pouce est un message sobre
-// « rien à faire ». Il arrive sans son ni bannière intrusive, et l'utilisateur
-// peut le couper sans toucher au canal des vrais rappels mensuels.
+// Canal distinct, importance basse : un petit point arrive sans son ni bannière
+// intrusive, et l'utilisateur peut le couper sans toucher au canal des vrais
+// rappels mensuels. L'identifiant date de l'ancien message de mi-parcours : le
+// garder évite de rallumer les messages de quelqu'un qui a coupé ce canal.
 const NUDGE_CHANNEL_ID = 'mid_cycle_nudges';
 const ACTION_CATEGORY_ID = 'mmg_reminder_actions';
 
@@ -133,7 +134,7 @@ async function ensureAndroidTestChannel(N: NotificationsModule): Promise<void> {
 async function ensureAndroidNudgeChannel(N: NotificationsModule): Promise<void> {
   if (Platform.OS !== 'android') return;
   await N.setNotificationChannelAsync(NUDGE_CHANNEL_ID, {
-    name: 'Coups de pouce (facultatifs)',
+    name: 'Petits points (facultatifs)',
     importance: N.AndroidImportance.LOW,
   });
 }
@@ -302,8 +303,8 @@ export async function scheduleGoalReminders(goal: Goal): Promise<ScheduledGoalRe
           // Un cycle qui échoue ne doit pas empêcher les autres échéances d'être programmées.
         }
       }
-      // Les coups de pouce sont désormais programmés globalement (plafond partagé
-      // entre projets) par scheduleNudges(), pas cycle par cycle.
+      // Les petits points sont programmés globalement (espacement partagé entre
+      // projets) par scheduleNudges(), pas cycle par cycle.
       return scheduledCycle;
     };
     const reminderCycles = await Promise.all(cleanCycles.map(scheduleCycle));
@@ -370,8 +371,18 @@ export async function scheduleTestReminder(
   }
 }
 
+/** Petites choses que ce projet peut proposer aujourd'hui, dans l'ordre. */
+function stepsForGoal(goal: Goal): NudgeStep[] {
+  return nudgeSteps({
+    hasSaved: savedTotal(goal) > 0,
+    hasLocation: Boolean(goal.savingsLocation),
+    hasBudget: Boolean(useStore.getState().budget),
+    isFree: goalSavingsMode(goal) === 'free',
+  });
+}
+
 /**
- * Programme un coup de pouce de test quelques secondes après le geste. Il est
+ * Programme un petit point de test quelques secondes après le geste. Il est
  * volontairement IDENTIQUE au vrai (canal dédié à importance basse + niveau iOS
  * passif, aucune action native, `reminderKind: 'mid_cycle_nudge'`) : le but est
  * justement de laisser vérifier son caractère discret en quelques secondes.
@@ -388,16 +399,13 @@ export async function scheduleTestNudge(goal: Goal): Promise<TestReminderResult>
     if (lastTestNotificationId) {
       await N.cancelScheduledNotificationAsync(lastTestNotificationId).catch(() => {});
     }
-    // Aperçu : index aléatoire pour montrer la variété du pool à chaque essai.
+    // Aperçu : index aléatoire pour montrer la variété des textes à chaque essai.
     const previewSeed = Math.floor(Math.random() * 100000);
-    const deposits = goal.contributions.filter((c) => c.type === 'deposit').length;
-    const ageDays =
-      (Date.now() - new Date(goal.startDate ?? goal.createdAt).getTime()) /
-      (24 * 60 * 60 * 1000);
+    const steps = stepsForGoal(goal);
     const nudgeContext = {
       goalName: goal.name,
-      isStarting: deposits <= 1 && ageDays < 35,
-      isFree: goalSavingsMode(goal) === 'free',
+      step: steps[previewSeed % steps.length],
+      hasSaved: savedTotal(goal) > 0,
     };
     lastTestNotificationId = await N.scheduleNotificationAsync({
       content: {
@@ -423,101 +431,129 @@ export async function scheduleTestNudge(goal: Goal): Promise<TestReminderResult>
   }
 }
 
-const NUDGE_DAY_MS = 24 * 60 * 60 * 1000;
-
 /**
- * Reprogramme TOUS les coups de pouce d'un coup — le plafond « un par quinzaine »
- * étant partagé entre projets, aucun projet ne peut le décider seul. Annule les
- * précédents, trace (une seule fois) ceux dont l'heure est passée, puis programme
- * la liste décidée par le planificateur pur `planNudges`. À appeler après toute
- * mutation de projet et à chaque ouverture de l'app (réarme l'inactivité).
+ * Reprogramme TOUS les petits points d'un coup — l'espacement étant partagé entre
+ * projets, aucun projet ne peut le décider seul. Annule les précédents, trace
+ * (une seule fois) ceux dont l'heure est passée, puis programme la liste décidée
+ * par le planificateur pur `planNudges`. À appeler après toute mutation de projet
+ * et à chaque ouverture de l'app : c'est ce qui garantit qu'on n'écrit jamais à
+ * quelqu'un qui vient de venir.
  */
-export async function scheduleNudges(): Promise<void> {
+export function scheduleNudges(): Promise<void> {
+  // L'un après l'autre : au lancement, l'ouverture de l'app et la création d'un
+  // projet peuvent se croiser, et deux programmations simultanées poseraient des
+  // messages en double que plus personne ne saurait annuler.
+  nudgeQueue = nudgeQueue.then(rescheduleNudges, rescheduleNudges);
+  return nudgeQueue;
+}
+
+let nudgeQueue: Promise<void> = Promise.resolve();
+
+const SEASON_CARD_MS = 4 * 24 * 60 * 60 * 1000;
+
+async function rescheduleNudges(): Promise<void> {
   const N = getNotifications();
   const store = useStore.getState();
   const now = Date.now();
   const previous = store.nudgePlan ?? [];
 
-  // 1. Tracer une seule fois les coups de pouce dont l'heure est passée (approx.
-  //    d'un « affiché »). Jamais compté comme rétention (event dédié nudge_shown).
-  let lastNudgeAt = store.lastNudgeAt ? new Date(store.lastNudgeAt).getTime() : 0;
-  for (const scheduled of previous) {
-    const at = new Date(scheduled.at).getTime();
-    if (at <= now) {
-      track('nudge_shown', { goalId: scheduled.goalId, metadata: { trigger: scheduled.trigger } });
-      if (at > lastNudgeAt) lastNudgeAt = at;
-    }
+  // 1. Tracer une seule fois les messages dont l'heure est passée (approx. d'un
+  //    « affiché »). Jamais compté comme rétention (event dédié nudge_shown).
+  const fired = previous.filter((scheduled) => new Date(scheduled.at).getTime() <= now);
+  for (const scheduled of fired) {
+    track('nudge_shown', { goalId: scheduled.goalId, metadata: { trigger: scheduled.trigger } });
   }
-  const lastNudgeIso = lastNudgeAt ? new Date(lastNudgeAt).toISOString() : undefined;
+  // Le dernier message arrivé attend sur la fiche du projet, que la personne
+  // soit venue en le touchant ou en ouvrant l'app elle-même. « Regarde où tu en
+  // es » n'a pas besoin de carte : la fiche le montre déjà.
+  const byDate = [...fired].sort((a, b) => (a.at < b.at ? 1 : -1));
+  const latest = byDate[0];
+  if (latest) {
+    // « Joyeuses fêtes » lu trois semaines plus tard tomberait à plat.
+    const stale =
+      latest.trigger === 'season' && now - new Date(latest.at).getTime() > SEASON_CARD_MS;
+    const openNudge: OpenNudge | undefined =
+      latest.step && latest.step !== 'progress' && !stale
+        ? { goalId: latest.goalId, step: latest.step, at: new Date(now).toISOString() }
+        : undefined;
+    store.setOpenNudge(openNudge);
+  }
+  const season = byDate.find((scheduled) => scheduled.trigger === 'season');
+  if (season?.step) store.setLastSeason(seasonId(season.step, new Date(season.at).getTime()));
 
   if (!N) {
-    // Web / Expo Go Android : pas de notifs, mais on garde la mémoire du plafond.
-    store.setNudgePlan([], lastNudgeIso);
+    // Web / Expo Go Android : pas de notifications.
+    store.setNudgePlan([]);
     return;
   }
 
+  const scheduled: ScheduledNudge[] = [];
   try {
-    // 2. Annuler les coups de pouce précédemment programmés (dont ceux déjà passés).
+    // 2. Annuler les messages précédemment programmés. On demande la liste au
+    //    téléphone plutôt qu'au store : un message posé juste avant une fermeture
+    //    brutale n'y serait pas, et partirait quand même.
+    const pending = await N.getAllScheduledNotificationsAsync().catch(() => []);
+    const stale = new Set([
+      ...previous.map((nudge) => nudge.id),
+      ...pending
+        .filter(
+          ({ content }) =>
+            content.data?.reminderKind === 'mid_cycle_nudge' && content.data?.isTest !== true
+        )
+        .map(({ identifier }) => identifier),
+    ]);
     await Promise.all(
-      previous.map((scheduled) => N.cancelScheduledNotificationAsync(scheduled.id).catch(() => {}))
+      [...stale].map((id) => N.cancelScheduledNotificationAsync(id).catch(() => {}))
     );
 
-    const goals = store.goals;
-    const anyEligible = goals.some((g) => nudgeEnabled(g) && remainingAmount(g) > 0);
-    if (!anyEligible) {
-      store.setNudgePlan([], lastNudgeIso);
-      return;
-    }
-    await ensureAndroidNudgeChannel(N);
-
     // 3. Construire l'entrée du planificateur depuis l'état courant.
-    const planInput = goals.map((goal) => {
-      const cycles = normalizedReminderCycles(goal, new Date(now));
-      const midCycleNudges = cycles.map((cycle) => ({
-        at: midCycleNudgeAt(cycle, goalReminderHour(goal)).getTime(),
-        reminderAt: reminderAtForCycle(cycle).getTime(),
-        settled: Boolean(cycle.settledAt),
-      }));
-      const deposits = goal.contributions.filter((c) => c.type === 'deposit');
-      const lastTouchedAt = deposits.length
-        ? Math.max(...deposits.map((c) => new Date(c.date).getTime()))
-        : new Date(goal.createdAt).getTime();
-      return {
-        goalId: goal.id,
-        nudgeEnabled: nudgeEnabled(goal),
-        reached: remainingAmount(goal) <= 0,
-        activationAt: goalActivationDate(goal).getTime(),
-        lastTouchedAt,
-        midCycleNudges,
-      };
-    });
+    const goals = store.goals;
+    const planned = planNudges(
+      goals.map((goal) => {
+        const deposits = goal.contributions.filter((c) => c.type === 'deposit');
+        return {
+          goalId: goal.id,
+          nudgeEnabled: nudgeEnabled(goal),
+          reached: remainingAmount(goal) <= 0,
+          activationAt: goalActivationDate(goal).getTime(),
+          lastTouchedAt: deposits.length
+            ? Math.max(...deposits.map((c) => new Date(c.date).getTime()))
+            : new Date(goal.createdAt).getTime(),
+          hour: goalReminderHour(goal),
+          reminderAts: normalizedReminderCycles(goal, new Date(now))
+            .filter((cycle) => !cycle.settledAt)
+            .map((cycle) => reminderAtForCycle(cycle).getTime())
+            .filter((at) => at > now),
+          steps: stepsForGoal(goal),
+        };
+      }),
+      {
+        now,
+        lastAppOpenAt: store.lastAppOpenAt ? new Date(store.lastAppOpenAt).getTime() : now,
+        rhythm: store.nudgeRhythm,
+        // Relu dans le store : il vient peut-être d'être écrit juste au-dessus.
+        lastSeason: useStore.getState().lastSeason,
+      }
+    );
 
-    const planned = planNudges(planInput, {
-      now,
-      lastAppOpenAt: store.lastAppOpenAt ? new Date(store.lastAppOpenAt).getTime() : now,
-      lastNudgeAt,
-    });
-
-    // 4. Programmer chaque coup de pouce retenu (contenu tiré du pool qui tourne).
+    // 4. Programmer chaque message retenu.
+    if (planned.length) await ensureAndroidNudgeChannel(N);
     const installId = store.installId ?? '';
-    const scheduled: ScheduledNudge[] = [];
     for (const nudge of planned) {
       const goal = goals.find((g) => g.id === nudge.goalId);
       if (!goal) continue;
-      const fireDate = new Date(Math.max(nudge.at, now + 5000));
-      const deposits = goal.contributions.filter((c) => c.type === 'deposit').length;
-      const ageDays =
-        (nudge.at - new Date(goal.startDate ?? goal.createdAt).getTime()) / NUDGE_DAY_MS;
       const context = {
         goalName: goal.name,
-        isStarting: deposits <= 1 && ageDays < 35,
-        isFree: goalSavingsMode(goal) === 'free',
+        step: nudge.step,
+        hasSaved: savedTotal(goal) > 0,
       };
-      const seed = hashSeed(`${installId}:${goal.id}:${nudge.at}`);
+      // Le texte avance d'un cran à chaque retour de la même étape : tiré au sort,
+      // il se répétait. Le point de départ varie d'une personne à l'autre.
+      const seed = hashSeed(`${installId}:${goal.id}:${nudge.step}`) + nudge.round;
       try {
         const id = await N.scheduleNotificationAsync({
           content: {
-            title: nudgeTitle(seed + 1),
+            title: nudgeTitle(hashSeed(`${installId}:${nudge.at}`), nudge.step),
             body: nudgeMessage(context, seed),
             interruptionLevel: 'passive',
             data: {
@@ -529,19 +565,25 @@ export async function scheduleNudges(): Promise<void> {
           },
           trigger: {
             type: N.SchedulableTriggerInputTypes.DATE,
-            date: fireDate,
+            date: new Date(nudge.at),
             channelId: NUDGE_CHANNEL_ID,
           },
         });
-        scheduled.push({ id, at: fireDate.toISOString(), trigger: nudge.trigger, goalId: goal.id });
+        scheduled.push({
+          id,
+          at: new Date(nudge.at).toISOString(),
+          trigger: nudge.trigger,
+          step: nudge.step,
+          goalId: goal.id,
+        });
       } catch {
-        // Un coup de pouce qui échoue n'empêche pas les autres.
+        // Un message qui échoue n'empêche pas les autres.
       }
     }
-    store.setNudgePlan(scheduled, lastNudgeIso);
-  } catch {
-    // On garde au moins la mémoire du plafond en cas d'échec.
-    store.setNudgePlan(useStore.getState().nudgePlan ?? [], lastNudgeIso);
+  } finally {
+    // Ce qui a été posé, et rien d'autre : garder l'ancien plan en cas d'échec
+    // ferait tracer une seconde fois des messages déjà passés.
+    store.setNudgePlan(scheduled);
   }
 }
 
@@ -657,7 +699,7 @@ export function addReminderOpenListener(
   return () => subscription.remove();
 }
 
-/** Une ouverture déclenchée par le coup de pouce ne doit pas alimenter la rétention. */
+/** Une ouverture déclenchée par un petit point ne doit pas alimenter la rétention. */
 export async function openedByMidCycleNudge(): Promise<boolean> {
   const N = getNotifications();
   if (!N) return false;

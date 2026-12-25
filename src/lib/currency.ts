@@ -29,6 +29,11 @@ export interface CurrencyDef {
    * de plus.
    */
   maxAmount: number;
+  /**
+   * Petites sommes proposées en un geste. Volontairement basses : elles doivent
+   * parler à quelqu'un qui n'a presque rien à mettre de côté ce jour-là.
+   */
+  smallAmounts: number[];
 }
 
 export const CURRENCIES: Record<CurrencyCode, CurrencyDef> = {
@@ -39,6 +44,7 @@ export const CURRENCIES: Record<CurrencyCode, CurrencyDef> = {
     decimals: 2,
     hideZeroDecimals: true,
     maxAmount: 10_000_000,
+    smallAmounts: [2, 5, 10],
     name: 'Euro',
   },
   // FCFA Afrique centrale (Gabon, Cameroun, Congo…). Pas de centimes en usage.
@@ -49,6 +55,7 @@ export const CURRENCIES: Record<CurrencyCode, CurrencyDef> = {
     decimals: 0,
     hideZeroDecimals: true,
     maxAmount: 5_000_000_000,
+    smallAmounts: [500, 1000, 2000],
     name: 'Franc CFA (Afrique centrale)',
   },
   // FCFA Afrique de l'Ouest (Sénégal, Côte d'Ivoire…). Même parité fixe à l'euro.
@@ -59,6 +66,7 @@ export const CURRENCIES: Record<CurrencyCode, CurrencyDef> = {
     decimals: 0,
     hideZeroDecimals: true,
     maxAmount: 5_000_000_000,
+    smallAmounts: [500, 1000, 2000],
     name: "Franc CFA (Afrique de l'Ouest)",
   },
   // Dollar : réglages provisoires (devise « plus tard » selon la roadmap).
@@ -69,6 +77,7 @@ export const CURRENCIES: Record<CurrencyCode, CurrencyDef> = {
     decimals: 2,
     hideZeroDecimals: false,
     maxAmount: 10_000_000,
+    smallAmounts: [2, 5, 10],
     name: 'Dollar US',
   },
 };

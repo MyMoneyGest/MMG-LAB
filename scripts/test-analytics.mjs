@@ -155,7 +155,7 @@ assert.match(legal, /le pays et la devise\s+sélectionnés dans MMG/);
 assert.match(legal, /le mode guidé ou libre choisis/);
 assert.match(legal, /nombre de jours avant le démarrage/);
 assert.match(legal, /jamais sa date exacte/);
-assert.match(legal, /coup de pouce affiché/);
+assert.match(legal, /petit point affiché/);
 // L'écran légal part tel quel à l'examen d'Apple : ni mention de version d'essai
 // (règle 2.2), ni nom d'une autre plateforme ou d'un autre magasin (règle 2.3.10).
 assert.doesNotMatch(
@@ -174,11 +174,18 @@ assert.match(
   /if \(reminderKind === 'mid_cycle_nudge'\)[\s\S]*?from: 'mid-cycle-nudge'[\s\S]*?return;/,
 );
 const nudgeAction = actions.match(
-  /export async function changeMidCycleNudge[\s\S]*?\n}\n\nexport async function removeGoal/,
+  /export async function changeNudgeRhythm[\s\S]*?\n}\n\nexport async function removeGoal/,
 )?.[0];
-assert.ok(nudgeAction, 'l’action du coup de pouce doit exister');
+assert.ok(nudgeAction, 'le choix du rythme des petits points doit exister');
 assert.doesNotMatch(nudgeAction, /track\(/);
-// notifications.ts ne trace QUE l'affichage d'un coup de pouce, et jamais un signal
+// Une petite somme est un versement comme un autre pour la mesure, sans son montant.
+const smallAmount = actions.match(/export async function logSmallAmount[\s\S]*?\n}/)?.[0];
+assert.ok(smallAmount);
+assert.match(smallAmount, /metadata: \{ type: 'deposit', goalId: goal\.id, source: 'small_amount' \}/);
+// Toujours un surplus : deux euros ne doivent jamais solder un mois en attente.
+assert.match(smallAmount, /'surplus'\s*\)/);
+assert.doesNotMatch(smallAmount, /settleReminderCycle|contributionPlan|cycleId/);
+// notifications.ts ne trace QUE l'affichage d'un petit point, et jamais un signal
 // de rétention (app_open / reminder_opened restent dans _layout).
 assert.match(notifications, /track\('nudge_shown'/);
 assert.doesNotMatch(notifications, /track\('reminder_opened'|track\('app_open'/);

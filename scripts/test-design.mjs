@@ -183,6 +183,11 @@ assert.match(country, /fetchSuggestedExchangeRate\(currentCurrency, selectedCoun
 assert.match(country, /Aucun montant personnel n'est envoyé/);
 assert.match(country, /await changeLocale\(selectedCountry\.code, selectedCountry\.currency, conversionRate\)/);
 assert.match(menu, /Pays et devise/);
+// Les vidéos du site : la section des guides, sans rien ajouter à l'adresse, et
+// annoncées comme un lien qui fait sortir de l'app.
+assert.match(menu, /const GUIDES_URL = 'https:\/\/mymoneygest\.com\/#guides';/);
+assert.match(menu, /action\('Vidéos et guides', null, \(\) => void openGuides\(\), undefined, true\)/);
+assert.match(menu, /accessibilityRole=\{external \? 'link' : 'button'\}/);
 // Sauvegarde et restauration : sans elles, désinstaller l'app efface
 // définitivement l'historique. La restauration écrase tout, donc elle passe
 // obligatoirement par une confirmation — jamais en un seul geste.
@@ -410,7 +415,25 @@ assert.match(newGoal, /\{fullMonthlyCount\} versement/);
 assert.match(newGoal, /puis \$\{money\(lastMonthlyPart\)\}/);
 assert.match(newGoal, /\['Projet', 'Rappel'\]\s*:\s*\['Projet', 'Rythme'\]/);
 assert.doesNotMatch(newGoal, /sur 3/);
-assert.match(newGoal, /\['emergency', 'car', 'moving', 'travel', 'housing', 'other'\]/);
+// Neuf types, et « Autre projet » par défaut : un nom tapé à la main ne doit pas
+// recevoir la bouée et la phrase du fonds d'urgence. Chaque type a son nom, son
+// emoji, sa phrase et sa couleur.
+const categoryKeys = [
+  ...newGoal.match(/const CATEGORIES: GoalCategory\[\] = \[([^\]]+)\]/)[1].matchAll(/'(\w+)'/g),
+].map((found) => found[1]);
+assert.deepEqual(categoryKeys, [
+  'emergency', 'car', 'moving', 'travel', 'housing', 'wedding', 'birthday', 'school', 'other',
+]);
+for (const key of categoryKeys) {
+  assert.equal(
+    goalTypes.match(new RegExp(`^  ${key}: `, 'gm'))?.length,
+    3,
+    `le type ${key} doit avoir un nom, un emoji et une phrase`
+  );
+  assert.match(theme, new RegExp(`^    ${key}: '#[0-9A-F]{6}'`, 'm'));
+}
+assert.match(newGoal, /useState<GoalCategory>\(idea\?\.category \?\? 'other'\)/);
+assert.match(newGoal, /<ScrollView\s+style=\{styles\.pickerList\}/);
 assert.match(newGoal, /CATEGORY_LABELS\[c\]/);
 assert.match(newGoal, /category === 'other' \? 'Choisis un nom pour ton projet'/);
 assert.doesNotMatch(newGoal, /editId|Ajuster le plan/);
@@ -496,7 +519,20 @@ assert.match(budget, /standalone === '1'/);
 assert.doesNotMatch(budget, /goalSavingsMode/);
 
 assert.match(adjustGoal, /Les paramètres utiles, en un seul écran/);
-assert.match(adjustGoal, /Le nom et le type de projet restent inchangés/);
+// Le nom se modifie ici, avec la même limite qu'à la création. Il est écrit dans
+// les notifications déjà posées : rappels ET coups de pouce sont à refaire.
+assert.match(adjustGoal, /label="Nom du projet"/);
+assert.match(adjustGoal, /maxLength=\{MAX_GOAL_NAME_LENGTH\}/);
+assert.match(goalTypes, /export const MAX_GOAL_NAME_LENGTH = 32;/);
+assert.doesNotMatch(newGoal, /const MAX_GOAL_NAME_LENGTH/);
+assert.match(adjustGoal, /if \(!name\.trim\(\)\) return 'Donne un nom à ton projet\.';/);
+assert.match(adjustGoal, /name: name\.trim\(\),/);
+assert.match(adjustGoal, /if \(nameChanged\) await scheduleNudges\(\);/);
+assert.doesNotMatch(adjustGoal, /restent inchangés/);
+// Une erreur se lit aussi à côté du bouton, pas seulement sous un champ hors de vue.
+assert.match(adjustGoal, /accessibilityRole="alert" style=\{styles\.saveError\}/);
+// Renommer n'annonce pas un recalcul qui n'a pas eu lieu.
+assert.match(adjustGoal, /feedback: planChanged \? 'adjusted' : 'renamed'/);
 assert.match(adjustGoal, /label="Nouveau montant cible"/);
 assert.match(adjustGoal, /label="Nouvelle date cible"/);
 assert.match(adjustGoal, /label="Jour de rappel \(1 à 28\)"/);
@@ -508,7 +544,6 @@ assert.match(adjustGoal, /targetAmount: parsedTarget!/);
 assert.match(adjustGoal, /changeReminderDay\(updated, reminderDay\)/);
 assert.match(adjustGoal, /loadingLabel="Mise à jour…"/);
 assert.match(adjustGoal, /<ActionLoadingOverlay/);
-assert.match(adjustGoal, /feedback: 'adjusted'/);
 assert.match(adjustGoal, /waitForMinimumLoading\(loadingStartedAt\)/);
 assert.doesNotMatch(adjustGoal, /<StepIndicator|Quel projet veux-tu préparer/);
 
@@ -532,7 +567,7 @@ assert.match(goal, />Objectif</);
 assert.match(goal, />Restant</);
 assert.match(goal, />Échéance</);
 assert.match(goal, /Objectif mensuel/);
-assert.match(goal, /CATEGORY_EMOJI\[goal\.category\]/);
+assert.match(goal, /CATEGORY_EMOJI\[goal\.category\] \?\? CATEGORY_EMOJI\.other/);
 assert.match(goalTypes, /export const CATEGORY_EMOJI/);
 assert.match(goal, /\+ Ajouter un montant libre/);
 assert.match(goal, /Aucun montant imposé/);
@@ -568,7 +603,7 @@ assert.match(read('src/components/tab-icons.tsx'), /export function HomeIcon/);
 // Masquage des montants (chantier liv-solde-masque). `glance` masque, `money`
 // ne masque pas : la distinction est le cœur de la fonctionnalité, et les trois
 // montants lisibles sans rien toucher doivent passer par `glance`.
-assert.match(goal, /<ProgressRing pct=\{pct\} amount=\{glance\(saved\)\}/);
+assert.match(goal, /<ProgressRing pct=\{pct\} pctText=\{progressText\(goal\)\} amount=\{glance\(saved\)\}/);
 assert.match(goal, /\{glance\(goal\.targetAmount\)\}/);
 assert.match(goal, /\{glance\(remaining\)\}/);
 assert.match(menu, /\{glance\(remainingAmount\(g\)\)\} restants/);
@@ -597,17 +632,36 @@ assert.match(savingsLocationModal, /Compte ou support/);
 assert.match(savingsLocationModal, /uniquement\s+sur ton téléphone/);
 assert.doesNotMatch(newGoal, /SavingsLocationModal|savingsLocation/);
 assert.doesNotMatch(actions, /savingsLocation/);
-assert.match(goal, /<Switch/);
-assert.match(goal, /Coup de pouce à mi-parcours/);
-assert.match(goal, /Un message entre deux rappels, sans action demandée/);
-// Actif par défaut depuis la 2.3.0 : l'interrupteur et TOUTE lecture passent par
+// Petits points : la fiche dit le rythme réellement appliqué, et le choix a trois
+// réponses, dont « rien entre deux rappels ».
+assert.match(goal, /Petits points entre deux rappels/);
+assert.match(goal, /effectiveRhythm: NudgeRhythm = nudgeEnabled\(goal\) \? nudgeRhythm : 'monthly_only'/);
+const rhythmModal = read('src/components/nudge-rhythm-modal.tsx');
+assert.match(rhythmModal, /weekly: 'Chaque semaine'/);
+assert.match(rhythmModal, /three_days: 'Tous les trois jours'/);
+assert.match(rhythmModal, /monthly_only: 'Rappel du mois seulement'/);
+// Valider sans rien changer ne doit rien appliquer (couperait les autres projets).
+assert.match(rhythmModal, /if \(value === current\) \{\s*onClose\(\);\s*return;/);
+// Une chose faite n'est jamais redemandée par un message déjà posé.
+assert.match(goal, /savingsLocation: location \}\);[\s\S]{0,200}void scheduleNudges\(\)/);
+assert.match(read('src/app/onboarding/budget.tsx'), /setBudget\(draft\);[\s\S]{0,140}void scheduleNudges\(\)/);
+// Un mot de saison mène à un projet déjà amorcé, et la carte s'efface en y allant.
+assert.match(goal, /setOpenNudge\(undefined\);\s*router\.push\(\{ pathname: '\/onboarding\/new-goal', params: \{ idea: nudgeStep \} \}\)/);
+assert.match(newGoal, /holidays: \{ category: 'other', name: "Cadeaux de fin d'année"/);
+assert.match(newGoal, /back_to_school: \{ category: 'school'/);
+// Une petite somme se note sans question, et s'annule tout de suite après.
+const smallAmounts = read('src/components/small-amounts.tsx');
+assert.match(smallAmounts, /logSmallAmount\(current, amount\)/);
+assert.match(smallAmounts, /undoSmallAmount\(current, last\.id\)/);
+assert.match(smallAmounts, /amount < remainingAmount\(goal\)/);
+assert.doesNotMatch(smallAmounts, /haptic/i, "ce geste s'annule : il ne vibre pas (cf. haptics.ts)");
+// Actif par défaut depuis la 2.3.0 : la fiche et TOUTE lecture passent par
 // nudgeEnabled(), seul endroit qui sache que `undefined` vaut OUI. Lire le champ
 // directement retomberait en silence sur l'ancien défaut, puisque `undefined` est
 // faux en JavaScript — c'est la régression que ces deux lignes empêchent.
-assert.match(goal, /value=\{nudgeEnabled\(goal\)\}/);
 assert.doesNotMatch(goal, /Boolean\(goal\.midCycleNudgeEnabled\)|goal\.midCycleNudgeEnabled \?/);
-assert.match(goal, /changeMidCycleNudge\(currentGoal, enabled\)/);
-// Outils de test (M + aperçu du coup de pouce) gardés par le même drapeau, absents en distribution.
+assert.match(goal, /changeNudgeRhythm\(currentGoal, rhythm\)/);
+// Outils de test (M + aperçu d'un petit point) gardés par le même drapeau, absents en distribution.
 assert.match(header, /TEST_TOOLS_ENABLED \?/);
 assert.doesNotMatch(header, /__DEV__/);
 assert.match(goal, /TEST_TOOLS_ENABLED && nudgeEnabled\(goal\) && notificationsSupported/);
@@ -618,10 +672,10 @@ assert.match(
 assert.match(goalTypes, /midCycleNudgeEnabled\?: boolean/);
 // Le sens de l'absence est documenté là où le champ est déclaré : c'est la seule
 // façon qu'un lecteur du type ne le prenne pas pour un booléen ordinaire.
-assert.match(goalTypes, /Actif par défaut depuis la\s+\* 2\.3\.0/);
+assert.match(goalTypes, /Actifs par défaut depuis\s+\* la 2\.3\.0/);
 // `false` reste `false` : basculer un défaut n'autorise pas à écraser un refus.
 assert.match(read('src/lib/plan.ts'), /return goal\.midCycleNudgeEnabled !== false;/);
-assert.doesNotMatch(newGoal, /midCycleNudgeEnabled|Coup de pouce à mi-parcours/);
+assert.doesNotMatch(newGoal, /midCycleNudgeEnabled|nudgeRhythm|Petits points/);
 assert.doesNotMatch(goal, /Solde global (?:pas encore )?confirmé/);
 assert.match(goal, /Jour de rappel : le \{formatReminderDay\(goal\.reminderDay\)\} à\{' '\}/);
 assert.match(planSummary, /Le \$\{formatReminderDay\(reminderDay\)\} du mois, à \$\{REMINDER_TIME_LABEL\}/);
@@ -657,7 +711,7 @@ assert.match(newGoal, /pas tout ton argent/);
 // d'en semer partout — un écran couvert de « i » dit que rien n'est clair.
 const helpDotCount = (src) => (src.match(/<HelpDot/g) ?? []).length;
 assert.equal(helpDotCount(newGoal) + helpDotCount(goal), 2, 'deux bulles, pas plus');
-assert.match(goal, /feedback\?: 'created' \| 'adjusted' \| 'deleted'/);
+assert.match(goal, /feedback\?: 'created' \| 'adjusted' \| 'renamed' \| 'deleted'/);
 assert.doesNotMatch(goal, /Alert\.alert|\bAlert\b/);
 
 assert.match(menu, /justifyContent: 'flex-end'/);
@@ -675,7 +729,7 @@ assert.match(menu, /params: \{ id: currentGoalId \}/);
 assert.match(menu, /contentInsetAdjustmentBehavior="automatic"/);
 assert.match(menu, /styles\.actionList/);
 assert.match(menu, /minimumFontScale=\{0\.85\}/);
-assert.match(menu, /style=\{styles\.actionChevron\}>›/);
+assert.match(menu, /style=\{styles\.actionChevron\}>\{external \? '↗' : '›'\}/);
 assert.doesNotMatch(menu, /styles\.actionRow/);
 assert.doesNotMatch(menu, /Alert\.alert|\bAlert\b/);
 
@@ -746,7 +800,7 @@ assert.equal((adjustGoal.match(/haptic\w+\(\)/g) ?? []).length, 1);
 // ⚠️ Ce qui s'annule d'un geste ne vibre PAS. Les deux interrupteurs de l'app
 // sont le test de la règle : on les rebascule aussitôt, et une vibration par
 // bascule serait exactement le bruit qu'on fuit.
-assert.doesNotMatch(goal, /toggleMidCycleNudge[\s\S]{0,400}haptic/);
+assert.doesNotMatch(goal, /applyNudgeRhythm = async[\s\S]{0,900}haptic/);
 assert.doesNotMatch(goal, /setHideAmounts\(!hideAmounts\)[\s\S]{0,120}haptic/);
 // Un RETRAIT ne vibre pas : un succès y serait déplacé, un avertissement serait
 // un reproche — et MMG promet « même moins que prévu, c'est déjà bien ».

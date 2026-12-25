@@ -81,7 +81,7 @@ export default function LegalScreen() {
           Pour vérifier la fiabilité du rituel et améliorer l'app, MMG transmet à Supabase des
           événements techniques pseudonymisés, avec leur date et leur heure : ouverture de
           l'app, étape atteinte dans le parcours de création, création ou suppression d'un
-          projet, versement confirmé, rappel ouvert ou reporté, coup de pouce affiché,
+          projet, versement confirmé, rappel ouvert ou reporté, petit point affiché,
           confirmation périodique du solde et choix face à une proposition de réajustement.
           Le solde réel n'est jamais transmis. Ces événements sont reliés à un identifiant
           d'installation aléatoire, pas à un nom, une adresse e-mail ou un compte.
@@ -126,10 +126,13 @@ export default function LegalScreen() {
         <Text style={styles.paragraph}>
           La permission de notification est demandée lors de la création du premier projet.
           Les rappels sont programmés localement sur le téléphone et servent uniquement au
-          rituel choisi. Chaque projet reçoit aussi un message facultatif et sans action
-          demandée entre deux rappels, ou après une longue absence ; il est actif par défaut, se
-          désactive projet par projet, et son ouverture n'est pas comptée dans la mesure de
-          rétention. Tu peux désactiver les notifications dans les réglages de ton téléphone ;
+          rituel choisi. Entre deux rappels du mois, l'app envoie aussi de petits points
+          facultatifs : tous les trois jours pendant les deux premières semaines d'un projet,
+          puis une fois par semaine, avec un mot aux fêtes, au Nouvel An et à la rentrée. Ils sont
+          actifs par défaut. Sur la fiche d'un projet, tu
+          peux en choisir la fréquence ou ne garder que le rappel du mois. Ils sont eux aussi
+          programmés sur le téléphone, et une ouverture venue de là n'est pas comptée dans la
+          mesure de rétention. Tu peux désactiver les notifications dans les réglages de ton téléphone ;
           cela n'efface pas tes projets, mais empêche les rappels et leur report.
         </Text>
 

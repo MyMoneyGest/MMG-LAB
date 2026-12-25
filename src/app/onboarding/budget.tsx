@@ -21,6 +21,7 @@ import {
   SAFETY_MARGIN,
 } from '@/lib/plan';
 import type { GlobalRebalanceProposal } from '@/lib/plan';
+import { scheduleNudges } from '@/lib/notifications';
 import { useStore } from '@/lib/store';
 import { MIN_INLINE_LOADING_MS, waitForMinimumLoading } from '@/lib/timing';
 import { useMoney } from '@/lib/use-money';
@@ -79,6 +80,8 @@ export default function BudgetScreen() {
       return;
     }
     setBudget(draft);
+    // Un petit point déjà posé ne doit pas redemander un budget qui vient d'être fait.
+    void scheduleNudges();
     if (goals.length === 0) {
       clearGlobalRebalanceReview();
       if (returnToGoal === '1' || standalone === '1') router.back();

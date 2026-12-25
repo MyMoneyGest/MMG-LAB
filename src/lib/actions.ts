@@ -13,6 +13,7 @@ import {
   nextRebalanceReviewAt,
   nextReminderFromCycles,
   normalizedReminderCycles,
+  nudgeEnabled,
   remainingAmount,
   settleReminderCycle,
 } from './plan';
@@ -28,7 +29,7 @@ import {
   scheduleNudges,
 } from './notifications';
 import { newGoalId, useStore } from './store';
-import { Goal, GoalCategory, SavingsMode, SavingsRhythm } from './types';
+import { Contribution, Goal, GoalCategory, NudgeRhythm, SavingsMode, SavingsRhythm } from './types';
 import type { RebalanceReason } from './types';
 import { normalizeMoney } from './currency';
 import type { CurrencyCode } from './currency';
@@ -49,7 +50,11 @@ export interface NewGoalInput {
   plannedMonthly?: number;
 }
 
-export type ContributionSource = 'one_tap' | 'custom_amount' | 'test_notification';
+export type ContributionSource =
+  | 'one_tap'
+  | 'custom_amount'
+  | 'small_amount'
+  | 'test_notification';
 
 /** Change le pays/la devise, avec conversion explicite optionnelle des données locales. */
 export async function changeLocale(
@@ -176,6 +181,37 @@ export async function confirmContribution(
     });
   }
   return plan;
+}
+
+/**
+ * Note une petite somme en un geste, sans aucune question.
+ *
+ * Toujours un surplus, même si un rappel passé n'est pas encore noté : par
+ * `confirmContribution`, deux euros solderaient tout le mois en attente. Ici le
+ * rappel du mois reste dû, et le plan compte simplement un peu plus d'argent.
+ */
+export async function logSmallAmount(goal: Goal, amount: number): Promise<Contribution> {
+  const state = useStore.getState();
+  const contribution = state.logContribution(
+    goal.id,
+    'deposit',
+    normalizeMoney(amount, state.currencyCode),
+    'surplus'
+  );
+  await reschedule(goal.id);
+  await scheduleNudges();
+  track('contribution_logged', {
+    goalId: goal.id,
+    metadata: { type: 'deposit', goalId: goal.id, source: 'small_amount' },
+  });
+  return contribution;
+}
+
+/** Annule une petite somme touchée par erreur : l'historique n'en garde rien. */
+export async function undoSmallAmount(goal: Goal, contributionId: string): Promise<void> {
+  useStore.getState().removeContribution(goal.id, contributionId);
+  await reschedule(goal.id);
+  await scheduleNudges();
 }
 
 export async function withdraw(goal: Goal, amount: number): Promise<void> {
@@ -316,17 +352,25 @@ export async function changeReminderDay(
   await scheduleNudges();
 }
 
-/** Active ou coupe le coup de pouce du projet, sans produire d'événement analytics. */
-export async function changeMidCycleNudge(
+/**
+ * Choisit la fréquence des petits points, pour tous les projets, sans produire
+ * d'événement analytics. Demander des messages depuis un projet où ils avaient
+ * été éteints les y rallume : c'est la même personne, sur ce même projet. Les
+ * autres projets éteints le restent.
+ */
+export async function changeNudgeRhythm(
   goal: Goal,
-  enabled: boolean
+  rhythm: NudgeRhythm
 ): Promise<{ ok: true } | { ok: false; reason: 'permission' }> {
-  if (enabled && !(await hasNotificationPermission())) {
-    const granted = await requestNotificationPermission();
-    if (!granted) return { ok: false, reason: 'permission' };
+  if (rhythm !== 'monthly_only') {
+    if (!(await hasNotificationPermission()) && !(await requestNotificationPermission())) {
+      return { ok: false, reason: 'permission' };
+    }
+    if (!nudgeEnabled(goal)) {
+      useStore.getState().updateGoal(goal.id, { midCycleNudgeEnabled: true });
+    }
   }
-  useStore.getState().updateGoal(goal.id, { midCycleNudgeEnabled: enabled });
-  await reschedule(goal.id);
+  useStore.getState().setNudgeRhythm(rhythm);
   await scheduleNudges();
   return { ok: true };
 }

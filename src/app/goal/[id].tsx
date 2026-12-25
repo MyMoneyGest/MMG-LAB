@@ -1,6 +1,6 @@
-import { Redirect, useLocalSearchParams } from 'expo-router';
+import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import { ReactElement, useCallback, useEffect, useState } from 'react';
-import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { ActionLoadingOverlay } from '@/components/action-loading-overlay';
 import { AppDialog } from '@/components/app-dialog';
@@ -11,18 +11,21 @@ import { ConfirmationOverlay } from '@/components/confirmation-overlay';
 import { ContributionChoiceModal } from '@/components/contribution-choice-modal';
 import { FeedbackBanner } from '@/components/feedback-banner';
 import type { FeedbackMessage } from '@/components/feedback-banner';
+import { NudgeCard } from '@/components/nudge-card';
+import { NUDGE_RHYTHM_LABELS, NudgeRhythmModal } from '@/components/nudge-rhythm-modal';
 import { ReportModal } from '@/components/report-modal';
 import { RecentContributionModal } from '@/components/recent-contribution-modal';
 import { RebalanceModal } from '@/components/rebalance-modal';
 import { HelpDot } from '@/components/help-dot';
 import { ReminderDayModal } from '@/components/reminder-day-modal';
 import { SavingsLocationModal } from '@/components/savings-location-modal';
+import { SmallAmounts } from '@/components/small-amounts';
 import { CalendarIcon, ClockIcon, HomeIcon } from '@/components/tab-icons';
 import { Button, Card, Eyebrow, ProgressRing, Screen } from '@/components/ui';
 import { colors, radius, type } from '@/constants/theme';
 import {
   applyGlobalRebalance,
-  changeMidCycleNudge,
+  changeNudgeRhythm,
   changeReminderDay,
   clearGlobalRebalanceReview,
   confirmContribution,
@@ -36,6 +39,7 @@ import { TEST_TOOLS_ENABLED } from '@/lib/test-tools';
 import {
   hasNotificationPermission,
   notificationsSupported,
+  scheduleNudges,
   scheduleTestNudge,
 } from '@/lib/notifications';
 import {
@@ -49,6 +53,7 @@ import {
   goalStartsInFuture,
   latestBalanceSnapshot,
   progressPct,
+  progressText,
   rebalanceReviewDue,
   nudgeEnabled,
   recentDeposits,
@@ -68,7 +73,7 @@ import {
   waitForMinimumLoading,
 } from '@/lib/timing';
 import { CATEGORY_EMOJI } from '@/lib/types';
-import type { Contribution } from '@/lib/types';
+import type { Contribution, NudgeRhythm } from '@/lib/types';
 import type { RebalanceReason } from '@/lib/types';
 import { useMoney } from '@/lib/use-money';
 
@@ -84,10 +89,11 @@ const handledNotificationActions = new Set<string>();
 const handledFeedbackMessages = new Set<string>();
 
 export default function GoalScreen() {
+  const router = useRouter();
   // Pas de `money` ici : sur cet écran, TOUT montant s'affiche sans qu'on ait
   // rien touché, donc tout passe par `glance`. Masquer l'anneau en laissant
   // « Objectif mensuel 583,34 € » en gros juste dessous ne protégerait de rien.
-  const { glance, hideAmounts } = useMoney();
+  const { currency, glance, hideAmounts } = useMoney();
   const setHideAmounts = useStore((s) => s.setHideAmounts);
   const {
     id,
@@ -102,7 +108,7 @@ export default function GoalScreen() {
     notificationAction?: 'done' | 'edit' | 'postpone';
     notificationIsTest?: string;
     responseKey?: string;
-    feedback?: 'created' | 'adjusted' | 'deleted';
+    feedback?: 'created' | 'adjusted' | 'renamed' | 'deleted';
     feedbackId?: string;
     feedbackName?: string;
   }>();
@@ -111,6 +117,9 @@ export default function GoalScreen() {
   const budget = useStore((s) => s.budget);
   const balanceSnapshots = useStore((s) => s.balanceSnapshots ?? []);
   const rebalanceReview = useStore((s) => s.rebalanceReview);
+  const nudgeRhythm = useStore((s) => s.nudgeRhythm);
+  const openNudge = useStore((s) => s.openNudge);
+  const setOpenNudge = useStore((s) => s.setOpenNudge);
   const setLastViewed = useStore((s) => s.setLastViewed);
   const [hydrated, setHydrated] = useState(useStore.persist.hasHydrated());
 
@@ -127,7 +136,7 @@ export default function GoalScreen() {
   const [modalFromTest, setModalFromTest] = useState(false);
   const [notifBlocked, setNotifBlocked] = useState(false);
   const [actionLoading, setActionLoading] = useState(false);
-  const [nudgeSaving, setNudgeSaving] = useState(false);
+  const [nudgeRhythmOpen, setNudgeRhythmOpen] = useState(false);
   const [nudgeTestPending, setNudgeTestPending] = useState(false);
   const [feedbackMessage, setFeedbackMessage] = useState<FeedbackMessage | null>(null);
   const [confirmation, setConfirmation] = useState<{
@@ -182,11 +191,17 @@ export default function GoalScreen() {
             title: 'Plan mis à jour',
             detail: 'Les montants et les prochains rappels ont été recalculés.',
           }
-          : {
-              key: feedbackId,
-              title: 'Projet supprimé',
-              detail: `« ${feedbackName ?? 'Le projet'} » et son historique ont été supprimés.`,
-            }
+          : routeFeedback === 'renamed'
+            ? {
+                key: feedbackId,
+                title: 'Nom modifié',
+                detail: 'Tes prochains rappels porteront ce nom.',
+              }
+            : {
+                key: feedbackId,
+                title: 'Projet supprimé',
+                detail: `« ${feedbackName ?? 'Le projet'} » et son historique ont été supprimés.`,
+              }
     );
   }, [feedbackId, feedbackName, goal?.startDate, routeFeedback]);
 
@@ -310,32 +325,47 @@ export default function GoalScreen() {
   // L'échéance du jour reste en tête tant qu'elle n'est pas notée : elle n'est
   // alors plus « prochaine », c'est la ligne suivante qui l'est.
   const nextRow = schedule.find((row) => row.date > now);
-  const toggleMidCycleNudge = async (enabled: boolean) => {
+  // Un projet dont les messages ont été éteints à la main n'en reçoit aucun, quel
+  // que soit le rythme choisi ailleurs : l'écran doit dire ce qui arrive vraiment.
+  const effectiveRhythm: NudgeRhythm = nudgeEnabled(goal) ? nudgeRhythm : 'monthly_only';
+  const applyNudgeRhythm = async (rhythm: NudgeRhythm) => {
     const currentGoal = useStore.getState().goals.find((candidate) => candidate.id === goal.id);
     if (!currentGoal) return;
-    setNudgeSaving(true);
-    try {
-      const result = await changeMidCycleNudge(currentGoal, enabled);
-      if (!result.ok) {
-        setNotifBlocked(true);
-        showFeedback(
-          'Notifications désactivées',
-          'Autorise les notifications pour MMG avant d’activer ce coup de pouce.'
-        );
-        return;
-      }
-      setNotifBlocked(false);
+    const result = await changeNudgeRhythm(currentGoal, rhythm);
+    setNudgeRhythmOpen(false);
+    if (!result.ok) {
+      setNotifBlocked(true);
       showFeedback(
-        enabled ? 'Coup de pouce activé' : 'Coup de pouce désactivé',
-        enabled
-          ? 'Un message sobre sera envoyé à mi-chemin entre deux rappels.'
-          : 'Seul le rappel mensuel de ce projet reste actif.'
+        'Notifications désactivées',
+        'Autorise les notifications pour MMG avant de choisir un rendez-vous.'
       );
-    } finally {
-      setNudgeSaving(false);
+      return;
     }
+    if (rhythm !== 'monthly_only') setNotifBlocked(false);
+    showFeedback(
+      'Petits points réglés',
+      rhythm === 'monthly_only'
+        ? 'Seuls les rappels du mois restent actifs, pour tous tes projets.'
+        : 'Le prochain message se compte à partir de ta dernière visite.'
+    );
   };
-  // Aperçu du coup de pouce : sans effet (notification passive, aucune action, jamais
+  // La carte ne reste qu'un jour, et jamais pour une chose déjà faite.
+  const nudgeStep =
+    openNudge &&
+    openNudge.goalId === goal.id &&
+    openNudge.step !== 'progress' &&
+    now.getTime() - new Date(openNudge.at).getTime() < 24 * 60 * 60 * 1000 &&
+    !reached &&
+    !waitingToStart &&
+    !(openNudge.step === 'where' && goal.savingsLocation) &&
+    !(openNudge.step === 'budget' && budget)
+      ? openNudge.step
+      : null;
+  const smallAmountCard =
+    nudgeStep === 'first_amount' || nudgeStep === 'small_amount' || nudgeStep === 'new_year';
+  // Tout près du but, plus aucune pastille ne convient : la carte n'aurait rien à toucher.
+  const emptyCard = smallAmountCard && remaining <= currency.smallAmounts[0];
+  // Aperçu d'un petit point : sans effet (notification passive, aucune action, jamais
   // dans la mesure), pour vérifier son caractère discret en quelques secondes.
   const previewMidCycleNudge = async () => {
     if (nudgeTestPending) return;
@@ -345,7 +375,7 @@ export default function GoalScreen() {
       if (result.ok) {
         showFeedback(
           'Aperçu envoyé',
-          'Le coup de pouce arrivera dans 5 secondes, tel qu’il apparaîtra vraiment.'
+          'Le petit point arrivera dans 5 secondes, tel qu’il apparaîtra vraiment.'
         );
       } else if (result.reason === 'unsupported') {
         showFeedback(
@@ -355,7 +385,7 @@ export default function GoalScreen() {
       } else if (result.reason === 'permission') {
         showFeedback(
           'Notifications désactivées',
-          'Autorise les notifications pour MMG avant de tester le coup de pouce.'
+          'Autorise les notifications pour MMG avant de tester un petit point.'
         );
       } else {
         showFeedback('Aperçu non envoyé', 'Une erreur est survenue. Réessaie dans un instant.');
@@ -364,28 +394,23 @@ export default function GoalScreen() {
       setNudgeTestPending(false);
     }
   };
-  const midCycleNudgeSetting = !reached ? (
+  const nudgeSetting = !reached ? (
     <View style={styles.nudgeSetting}>
-      <View style={styles.nudgeRow}>
-        <View style={styles.nudgeCopy}>
-          <Text style={styles.nudgeTitle}>Coup de pouce à mi-parcours</Text>
-          <Text style={styles.nudgeText}>Un message entre deux rappels, sans action demandée.</Text>
-        </View>
-        <Switch
-          accessibilityLabel="Activer le coup de pouce à mi-parcours"
-          accessibilityState={{ checked: nudgeEnabled(goal), disabled: nudgeSaving }}
-          value={nudgeEnabled(goal)}
-          disabled={nudgeSaving}
-          onValueChange={(enabled) => void toggleMidCycleNudge(enabled)}
-          trackColor={{ false: colors.border, true: colors.cardSoftBorder }}
-          thumbColor={nudgeEnabled(goal) ? colors.accent : colors.card}
-          ios_backgroundColor={colors.border}
-        />
-      </View>
+      <Text style={styles.nudgeTitle}>Petits points entre deux rappels</Text>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`Petits points : ${NUDGE_RHYTHM_LABELS[effectiveRhythm]}. Modifier`}
+        hitSlop={8}
+        onPress={() => setNudgeRhythmOpen(true)}
+        style={styles.nudgeLink}>
+        <Text style={styles.reminderDayLinkText}>
+          {NUDGE_RHYTHM_LABELS[effectiveRhythm]} · Modifier
+        </Text>
+      </Pressable>
       {TEST_TOOLS_ENABLED && nudgeEnabled(goal) && notificationsSupported ? (
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Voir un aperçu du coup de pouce"
+          accessibilityLabel="Voir un aperçu d’un petit point"
           disabled={nudgeTestPending}
           hitSlop={8}
           onPress={() => void previewMidCycleNudge()}
@@ -470,6 +495,24 @@ export default function GoalScreen() {
         </View>
       ) : null}
 
+      {nudgeStep && !emptyCard ? (
+        <NudgeCard
+          goal={goal}
+          step={nudgeStep}
+          onAction={() => {
+            if (nudgeStep === 'where') setSavingsLocationOpen(true);
+            else if (nudgeStep === 'budget') {
+              router.push({ pathname: '/onboarding/budget', params: { standalone: '1' } });
+            } else {
+              // Rien ne dira que c'est « fait » : la carte s'efface dès qu'on y va.
+              setOpenNudge(undefined);
+              router.push({ pathname: '/onboarding/new-goal', params: { idea: nudgeStep } });
+            }
+          }}
+          onDismiss={() => setOpenNudge(undefined)}
+        />
+      ) : null}
+
       <Card>
         <View style={styles.projectHead}>
           <Text style={styles.projectEyebrow}>Projet actif</Text>
@@ -484,7 +527,7 @@ export default function GoalScreen() {
         {/* L'anneau affiche le montant mis de côté et le pourcentage en son centre
             (fitFontSize interne gère les gros montants FCFA sans déborder). Les
             trois repères chiffrés sont regroupés en dessous. */}
-        <ProgressRing pct={pct} amount={glance(saved)} />
+        <ProgressRing pct={pct} pctText={progressText(goal)} amount={glance(saved)} />
 
         {/* L'œil est le seul endroit d'où l'on commande le masquage. Il est posé
             sous l'anneau, contre les chiffres qu'il protège, plutôt qu'enfoui
@@ -577,7 +620,7 @@ export default function GoalScreen() {
                 reste prévu le {formatDate(goal.nextReminderAt)}.
               </Text>
               <Text style={styles.plannedNote}>Aucune action n’est attendue avant le démarrage.</Text>
-              {midCycleNudgeSetting}
+              {nudgeSetting}
             </View>
           ) : (
             <>
@@ -599,7 +642,11 @@ export default function GoalScreen() {
                       </Text>
                     )}
                   </View>
-                  <Text style={styles.categoryTile}>{CATEGORY_EMOJI[goal.category]}</Text>
+                  {/* Repli : une sauvegarde venue d'une version plus récente peut
+                      porter un type que celle-ci ne connaît pas encore. */}
+                  <Text style={styles.categoryTile}>
+                    {CATEGORY_EMOJI[goal.category] ?? CATEGORY_EMOJI.other}
+                  </Text>
                 </View>
                 <Text style={styles.adviceReminder}>
                   {pending ? 'Rappel en cours : ' : 'Rappel prévu : '}
@@ -614,7 +661,7 @@ export default function GoalScreen() {
                     {reminderTimeLabel(goalReminderHour(goal))} · Modifier
                   </Text>
                 </Pressable>
-                {midCycleNudgeSetting}
+                {nudgeSetting}
               </View>
               {freeMode ? (
                 <View style={{ gap: 12 }}>
@@ -662,6 +709,10 @@ export default function GoalScreen() {
                     }}
                   />
                 </View>
+              )}
+              {/* Déjà proposé tout en haut quand un petit point vient de le demander. */}
+              {smallAmountCard ? null : (
+                <SmallAmounts goal={goal} title="Une petite somme de côté ?" />
               )}
               {checkBalance ? (
                 <View style={styles.balanceCheckCard}>
@@ -860,12 +911,21 @@ export default function GoalScreen() {
           );
         }}
       />
+      <NudgeRhythmModal
+        visible={nudgeRhythmOpen}
+        current={effectiveRhythm}
+        onClose={() => setNudgeRhythmOpen(false)}
+        onConfirm={applyNudgeRhythm}
+      />
       <SavingsLocationModal
         visible={savingsLocationOpen}
         currentLocation={goal.savingsLocation}
         onClose={() => setSavingsLocationOpen(false)}
         onConfirm={(location) => {
           useStore.getState().updateGoal(goal.id, { savingsLocation: location });
+          // Sans quoi un message déjà posé redemanderait l'endroit à quelqu'un qui
+          // vient de l'indiquer et ne rouvre pas l'app d'ici là.
+          void scheduleNudges();
           setSavingsLocationOpen(false);
           showFeedback(
             location ? 'Repère enregistré' : 'Repère retiré',
@@ -1128,10 +1188,8 @@ const styles = StyleSheet.create({
     marginTop: 12,
     paddingTop: 12,
   },
-  nudgeRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  nudgeCopy: { flex: 1, minWidth: 0 },
   nudgeTitle: { ...type.bodyStrong, color: colors.text },
-  nudgeText: { ...type.label, color: colors.textSecondary, marginTop: 4 },
+  nudgeLink: { alignSelf: 'flex-start', paddingVertical: 4 },
   nudgePreview: { alignSelf: 'flex-start', marginTop: 12 },
   nudgePreviewPressed: { opacity: 0.6 },
   nudgePreviewLabel: { ...type.labelStrong, color: colors.accent },
