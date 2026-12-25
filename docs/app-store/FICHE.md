@@ -1,0 +1,225 @@
+# Fiche App Store de MMG (français)
+
+Préparée le 25 décembre 2026 pour la version 2.3.x. **Rien n'a été envoyé à Apple.**
+Chaque bloc gris se copie tel quel dans App Store Connect. Les longueurs sont vérifiées par
+`node docs/app-store/verifier-fiche.mjs`. Ce que tu dois trancher est dans [DECISIONS.md](DECISIONS.md).
+
+**La personne visée.** Mélissa, 29 ans. Elle met un peu d'argent de côté pour un billet d'avion.
+En décembre, elle ne peut mettre que 50 € au lieu de 90. D'habitude, c'est là qu'elle abandonne.
+Elle connaît déjà les applis de budget et elle compare. *Personnage inventé. Son découragement
+après un mois creux est supposé : aucun utilisateur ne l'a encore écrit.*
+**La promesse unique** : un mois plus faible ne met pas fin au projet. L'exemple de la description est
+celui des captures, calculé par l'app : 1 200 € visés, 390 € de côté, 9 échéances, donc 90 € par mois.
+Elle note 50 €. Il reste 760 €, sur 8 échéances : 95 €.
+
+---
+
+## 1. Informations sur l'app
+
+**Nom** (30 caractères maximum)
+
+```nom
+MMG – MyMoneyGest
+```
+
+Même nom que sur l'autre magasin, et proche du « MMG » affiché sous l'icône (règle 2.3.8).
+
+**Sous-titre** (30 caractères maximum)
+
+```sous-titre
+Suis ton projet et ton budget
+```
+
+Autres choix : « Un projet, un geste par mois » · « Ton projet, mois après mois ».
+
+**Catégorie principale** : Finance. **Catégorie secondaire** : Productivité.
+Apple range dans Finance les apps de budget et de finances personnelles, et demande la catégorie
+la plus juste (règle 2.3.5). Mettre Productivité en premier pour éviter les questions se verrait.
+
+**Langue principale** : français. **Copyright** :
+
+```copyright
+2026 Patrick NGOUALA
+```
+
+**Contrat de licence** : garder celui d'Apple (choix par défaut).
+
+## 2. Textes de la version
+
+**Texte promotionnel** (170 caractères maximum, modifiable sans nouvel examen)
+
+```promo
+Un mois plus serré ? Note ce que tu as vraiment mis de côté, même si c'est moins que prévu. Le plan se recalcule et ton projet continue.
+```
+
+**Description** (4 000 caractères maximum, texte simple)
+
+```description
+Ce mois-ci, tu as mis 50 € de côté au lieu de 90. D'habitude, c'est là qu'on laisse tomber.
+
+Avec MMG, tu notes 50 €. Ton plan passe à 95 € par mois, et ton projet continue.
+
+MMG (MyMoneyGest) t'aide à suivre un projet qui coûte de l'argent : un voyage, une voiture, un déménagement, la rentrée des enfants. Tu dis combien il te faut et pour quand. MMG te propose un montant par mois. Tu mets la somme de côté toi-même, là où tu veux, puis tu la notes.
+
+UN PROJET, UN GESTE PAR MOIS
+• Tu fixes la date : MMG calcule le montant du mois.
+• Tu fixes le montant : MMG calcule la date d'arrivée.
+• Tes revenus changent d'un mois à l'autre ? Choisis l'épargne libre : un rappel, aucun montant imposé.
+• Tu choisis le jour et l'heure de ton rappel. Pas le bon moment ? Tu le reportes.
+
+TON BUDGET AUSSI
+Indique ce qui rentre, ce qui est fixe et ce qui varie. MMG te dit si l'effort est confortable, juste ou trop serré, en comptant tous tes projets ensemble.
+
+MOINS QUE PRÉVU, ÇA COMPTE
+Note le montant réel. Aucun reproche, aucune pénalité : MMG répartit le reste sur les mois à venir.
+
+RIEN À CONNECTER
+• Pas de compte à créer.
+• Pas de banque à relier.
+• Pas de publicité.
+• Tes projets, tes montants et ton budget restent sur ton téléphone.
+• Les montants sont masqués au départ. Tu les affiches d'un geste.
+• Tu changes de téléphone ? Enregistre un fichier de sauvegarde, puis restaure-le.
+
+CE QUE MMG N'EST PAS
+MMG n'est ni une banque, ni un service de paiement, ni un conseil en placement. L'app ne détient pas ton argent et ne le déplace jamais. Les montants proposés sont des estimations, calculées à partir de ce que tu saisis.
+
+Pour améliorer l'app, MMG transmet des données d'usage reliées à un identifiant d'installation aléatoire. Aucun montant ni nom de projet n'est transmis.
+
+L'app est en français. Les montants s'affichent en euro, en franc CFA ou en dollar.
+
+MyMoneyGest est un projet indépendant. Une question ? Écris à contact@mymoneygest.com
+```
+
+**Mots-clés** (100 octets maximum, une lettre accentuée compte pour deux)
+
+```mots-cles
+épargne,économies,objectif,voyage,voiture,dépenses,mensuel,rappel,calcul,argent,FCFA,plan
+```
+
+Les mots du nom et du sous-titre n'y sont pas répétés, comme le conseille Apple.
+
+**Nouveautés de cette version** : le champ n'existe pas pour une première publication.
+
+## 3. Adresses
+
+| Champ | Adresse | État le 25 décembre |
+|---|---|---|
+| Assistance (obligatoire) | `https://mymoneygest.com/#contact` | En ligne, avec contact@mymoneygest.com |
+| Confidentialité (obligatoire) | `https://mymoneygest.com/confidentialite` | En ligne, mais parle encore de « bêta » |
+| Marketing (facultatif) | `https://mymoneygest.com/` | En ligne |
+
+**À changer sur le site avant l'envoi** (par Codex, qui publie le site) :
+- Confidentialité : « Pendant la bêta », « Mesure de la bêta », « pendant le test », « événements de la bêta ».
+- CGU : « l'application en phase de test », « Installer une version de test », « La bêta peut évoluer ».
+- Mentions légales : « découvrir la version de test ».
+- Les liens « Accéder à la bêta » en bas de ces pages.
+
+L'examinateur ouvrira ces pages : une app présentée comme une bêta est refusée (règle 2.2).
+
+## 4. Classification par âge
+
+Réponse à toutes les questions : **Non** ou **Jamais**. Résultat attendu : **4+**.
+Vérifié dans le code : pas de messagerie, pas de contenu publié par les utilisateurs, pas de
+navigateur, pas de publicité, pas de jeu d'argent, pas de concours, pas de contenu médical, pas de
+partage de position. Pas de contrôle parental ni de vérification d'âge.
+
+## 5. Confidentialité de l'app (« App Privacy »)
+
+Réponses tirées de `src/lib/analytics.ts`, `src/lib/actions.ts`, `src/app/_layout.tsx` et
+`src/lib/notifications.ts`.
+
+**Collectes-tu des données ?** Oui.
+
+| Type de donnée Apple | Ce que MMG envoie | Finalité | Lié à l'utilisateur | Suivi |
+|---|---|---|---|---|
+| Usage Data → **Product Interaction** | Ouverture, étape de création, projet créé ou supprimé, versement noté, rappel ouvert ou reporté, coup de pouce affiché, solde confirmé, choix de réajustement | Analytics | **Oui** | Non |
+| Usage Data → **Other Usage Data** | Pays et devise choisis, catégorie, rythme et mode du projet, délai avant démarrage, notifications autorisées ou non, version, système, canal | Analytics | **Oui** | Non |
+| Identifiers → **Device ID** | Identifiant d'installation aléatoire, créé par MMG, et identifiant technique du projet | Analytics | **Oui** | Non |
+
+**Pourquoi « lié ».** Aucun nom n'est envoyé. Mais le même identifiant relie tous les événements d'un
+téléphone, et Apple considère les données personnelles au sens du RGPD comme liées. Notre propre page
+dit que ces données ne sont pas anonymes. Répondre « non lié » serait risqué.
+
+**Pourquoi « pas de suivi ».** Pas de publicité, pas de revente, pas de croisement avec d'autres
+apps. MMG n'utilise pas l'identifiant publicitaire. Aucune demande d'autorisation de suivi à afficher.
+
+**À ne pas cocher** : nom, e-mail, position, contacts, achats, et **Financial Info**. Budget, montants,
+soldes et noms de projets ne quittent pas le téléphone. Le prénom non plus.
+
+**Point à contrôler** : la durée de conservation des adresses IP dans les journaux de Supabase. Je ne
+l'ai pas vérifiée. Une IP conservée et reliée à un usage doit être déclarée.
+
+## 6. Notes pour l'examinateur
+
+En anglais, car l'équipe d'examen peut ne pas lire le français. 4 000 octets maximum.
+
+```notes
+MMG (MyMoneyGest) is a manual planning tool for a personal project (a trip, a car, a move) and a simple monthly budget. The interface is in French only.
+
+WHAT IT DOES NOT DO
+- It is not a bank, a wallet, a payment, lending, investment or crypto service.
+- It never holds, moves, receives or connects to money. There is no bank linking, no card field and no in-app purchase.
+- Every amount is typed by the user, like in a notebook. In the app, "J'ai mis de côté" ("I set money aside") and "versement" ("deposit") only record a note. No transaction takes place.
+- Suggested monthly amounts are simple arithmetic: remaining amount divided by remaining months. It is not financial advice.
+This is why the app is submitted by an individual developer: it provides no regulated financial service.
+
+HOW TO TEST (no account, no login, no demo data needed)
+1. Pick a country and currency, then tap "Continuer".
+2. Type a project name and a target amount, keep the default options, tap "Continuer vers le rythme".
+3. Tap "Créer le plan". The notification request appears here. It is optional: the app works if you refuse.
+4. Amounts are hidden by default for privacy. Tap "Afficher les montants" to show them.
+5. Tap "J'ai mis de côté" to record this month's amount, or "+ Ajouter un montant libre" to record a different one. The plan is recalculated.
+6. Tap the "M" button (top right) for the menu: projects, "Budget", "Sauvegarder mes données" (exports a JSON file through the share sheet), "Restaurer une sauvegarde", and "Confidentialité · CGU".
+"Voir un exemple" in the same menu shows a read-only sample project.
+
+NOTIFICATIONS
+Local reminders only, on the day and time chosen by the user. No push server, no marketing messages.
+
+DATA
+Projects, amounts, budget and first name stay on the device. The app sends usage events (for example "project created", "deposit recorded") linked to a random installation ID, with no amount, no project name and no advertising ID. There is no tracking and there are no ads. An exchange rate is requested from a public API only when the user changes currency.
+
+MMG is an independent project. Contact: contact@mymoneygest.com
+```
+
+**Connexion requise** : non. **Coordonnées de contact** : nom, téléphone et e-mail à saisir par toi.
+
+## 7. Captures
+
+Faites le 25 décembre 2026 dans le simulateur, avec la version 2.3.0 et les corrections de cette
+branche. Prénom, projets et montants sont inventés. Huit écrans, dans deux tailles acceptées par
+Apple, en PNG sans transparence :
+
+- [captures/iphone-6.9-pouces/](captures/iphone-6.9-pouces/) : 1320 × 2868
+- [captures/iphone-6.3-pouces/](captures/iphone-6.3-pouces/) : 1206 × 2622
+
+Les images sont prêtes à l'envoi telles quelles. Les phrases ci-dessous **ne sont pas** posées dessus :
+ce sont des propositions, si tu veux un titre au-dessus de chaque écran.
+
+| Ordre | Écran | Phrase proposée |
+|---|---|---|
+| 1 | 50 € notés au lieu de 90 | Moins que prévu ? C'est noté, on continue. |
+| 2 | Le projet en cours | Tu vois où en est ton projet. |
+| 3 | Ce mois-ci | Un montant, un jour, un geste par mois. |
+| 4 | Saisie d'un autre montant | Le mois est serré ? Note le vrai montant. |
+| 5 | Échéancier | Le reste se répartit sur les mois à venir. |
+| 6 | Budget | Combien mettre de côté sans te serrer ? |
+| 7 | Plusieurs projets | Tes projets, chacun à son rythme. |
+| 8 | Création | Donne une date, MMG calcule le montant. |
+
+Les captures 1 à 5 racontent la même histoire que la description. Sur la première, l'heure et la
+batterie se lisent mal, car le fond est sombre : c'est l'affichage réel de l'app.
+
+**À refaire** si les textes ou les écrans changent avant l'envoi : une capture doit montrer l'app
+telle qu'elle est livrée (règle 2.3.3).
+
+## 8. Autres réglages au moment de l'envoi
+
+- **Prix** : 0 €. Aucun achat intégré.
+- **iPad** : pas de captures à fournir, l'app est réservée à l'iPhone (`supportsTablet` absent).
+- **Chiffrement** : déjà déclaré dans l'app (`ITSAppUsesNonExemptEncryption: false`).
+- **Droits sur le contenu** : pas de contenu de tiers.
+- **Mise en ligne** : choisir « manuellement », pour garder la main sur la date.
+- **Pays** : à toi de choisir la liste. Les textes ne promettent aucun nombre de pays.
+- **Build** : le build 8 contient encore les textes « phase de test » et les défauts corrigés le
+  25 décembre. Il faut donc un nouveau build.

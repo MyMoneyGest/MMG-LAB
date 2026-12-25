@@ -14,6 +14,38 @@ ce qui vient ensuite.
 
 ---
 
+## 2026-12-25 — Claude Code — Session 67 : dossier App Store prêt, rien d'envoyé à Apple
+
+Branche `claude/app-store-preparation`, partie de `v2`. **Ni poussée, ni fusionnée. Aucun build lancé.**
+
+### Fait
+- `37b66e2` — l'écran Confidentialité et CGU ne parle plus de test ni d'autres plateformes (règles
+  Apple 2.2 et 2.3.10). L'adresse Gmail y est toujours : son remplacement attend Patrick.
+- `623f6a8` — **aller-retour sauvegarde/restauration vérifié dans le simulateur** (app désinstallée,
+  second iPhone neuf, mauvais fichier, annulation, restauration par-dessus un projet absent du
+  fichier) : les données reviennent identiques. Trois défauts trouvés et corrigés : sur un téléphone
+  neuf, la permission des notifications n'était jamais demandée, donc aucun rappel ; on restait sur
+  le formulaire vide ; le message de fin pouvait disparaître avec la fiche. L'app se déclare aussi en
+  français à iOS (la feuille de partage disait « Copy »).
+- `a1bab16` — « Restant » tombait à 4 points après chaque versement sur iPhone. Hors de la demande,
+  donc dans un commit à part.
+- `docs/app-store/` — fiche en français, réponses « App Privacy » tirées du code, notes pour
+  l'examinateur, seize captures en deux tailles, et les décisions de Patrick sur une page.
+
+### En cours
+- `liv-export-import` : vérifié au simulateur, **reste un vrai iPhone**.
+- Sept décisions dans `docs/app-store/DECISIONS.md`.
+
+### Ensuite
+- Un nouveau build est nécessaire : le build 8 porte encore les anciens textes et ces défauts.
+- Le site dit encore « bêta » sur ses pages légales : à changer avant l'envoi (Codex).
+- Constaté, pas corrigé : le jour du rappel, le montant conseillé change après 9 h (90 € à 8 h 59,
+  101,25 € à 9 h 01 sur l'exemple), donc il diffère de celui de la notification. Les entrées du
+  menu sont invisibles pour VoiceOver. Un projet au nom tapé à la main reçoit la bouée et la phrase du
+  fonds d'urgence. L'heure se lit mal sur l'écran sombre « C'est noté ».
+
+---
+
 ## 2026-12-19 — Claude Code — Session 66 : la fuite est avant le premier rappel, et la mesure ne la voyait pas
 
 ### Fait
