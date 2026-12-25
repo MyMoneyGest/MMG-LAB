@@ -7,8 +7,14 @@ import { colors, fonts, radius } from '@/constants/theme';
 import { describeBackup, type BackupFile } from '@/lib/backup';
 import { BUILD_LABEL } from '@/lib/build-info';
 import { hapticDestructive } from '@/lib/haptics';
-import { exportBackup, pickBackup, restoreBackup } from '@/lib/backup-io';
+import {
+  exportBackup,
+  pickBackup,
+  restoreBackup,
+  type RestoredReminders,
+} from '@/lib/backup-io';
 import { progressPct, remainingAmount } from '@/lib/plan';
+import { useRestoreReport } from '@/lib/restore-report';
 import { useStore } from '@/lib/store';
 import { TEST_TOOLS_ENABLED } from '@/lib/test-tools';
 import { useGoalDeletion } from '@/lib/use-goal-deletion';
@@ -25,6 +31,13 @@ import { Button } from './ui';
 // Choisir l'écran où l'on se trouve déjà ferme simplement le menu. Sans ça
 // chaque sélection empilait une copie de l'écran courant, et il fallait ensuite
 // autant de retours qu'on avait tapé pour ressortir.
+
+const RESTORED_REMINDERS_COPY: Record<RestoredReminders, string> = {
+  scheduled: 'Tes rappels ont été reprogrammés sur ce téléphone.',
+  blocked:
+    'Les notifications sont coupées pour MMG : autorise-les dans les réglages du téléphone pour recevoir tes rappels.',
+  none: '',
+};
 
 /**
  * Identifie l'écran affiché, pour reconnaître celui qu'on occupe déjà.
@@ -84,7 +97,6 @@ export function MenuModal({
   // l'historique, et c'est le retour le plus sérieux de la revue du 01/11.
   const [backupBusy, setBackupBusy] = useState<'export' | 'import' | null>(null);
   const [backupError, setBackupError] = useState<string | null>(null);
-  const [backupDone, setBackupDone] = useState<string | null>(null);
   const [pendingRestore, setPendingRestore] = useState<BackupFile | null>(null);
 
   const runExport = async () => {
@@ -118,12 +130,17 @@ export function MenuModal({
     if (!backup) return;
     setBackupBusy('import');
     try {
-      await restoreBackup(backup);
+      const reminders = await restoreBackup(backup);
       // Seuil franchi, au même titre qu'une suppression : tout ce qui était sur
       // ce téléphone vient d'être remplacé.
       hapticDestructive();
       setPendingRestore(null);
-      setBackupDone(describeBackup(backup));
+      useRestoreReport
+        .getState()
+        .show([describeBackup(backup), RESTORED_REMINDERS_COPY[reminders]].filter(Boolean).join(' '));
+      // Restaurer depuis l'écran de création laissait devant un formulaire vide,
+      // comme si rien n'était revenu. L'aiguillage ramène au projet qui attend.
+      router.replace('/');
     } catch (cause) {
       setPendingRestore(null);
       setBackupError(
@@ -312,13 +329,6 @@ export function MenuModal({
         loadingLabel="Restauration…"
         onConfirm={() => void confirmRestore()}
         onClose={() => setPendingRestore(null)}
-      />
-      <AppDialog
-        visible={backupDone !== null}
-        title="Données restaurées"
-        message={`${backupDone ?? ''} Tes rappels ont été reprogrammés sur ce téléphone.`}
-        tone="success"
-        onClose={() => setBackupDone(null)}
       />
       <AppDialog
         visible={backupError !== null}

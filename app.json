@@ -11,7 +11,8 @@
       "bundleIdentifier": "com.mymoneygest.mmglab",
       "icon": "./assets/images/icon.png",
       "infoPlist": {
-        "ITSAppUsesNonExemptEncryption": false
+        "ITSAppUsesNonExemptEncryption": false,
+        "CFBundleDevelopmentRegion": "fr"
       }
     },
     "android": {
@@ -43,7 +44,14 @@
           "color": "#B5432A"
         }
       ],
-      "expo-localization",
+      [
+        "expo-localization",
+        {
+          "supportedLocales": {
+            "ios": ["fr"]
+          }
+        }
+      ],
       "expo-image",
       "expo-status-bar",
       "expo-web-browser",

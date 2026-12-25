@@ -22,6 +22,7 @@ const adjustGoal = read('src/app/adjust-goal.tsx');
 const goal = read('src/app/goal/[id].tsx');
 const menu = read('src/components/menu-modal.tsx');
 const backupIo = read('src/lib/backup-io.ts');
+const rootLayout = read('src/app/_layout.tsx');
 const report = read('src/components/report-modal.tsx');
 const reminderDay = read('src/components/reminder-day-modal.tsx');
 const balance = read('src/components/balance-modal.tsx');
@@ -66,7 +67,11 @@ assert.equal(
 );
 assert.equal(appConfig.expo.android.adaptiveIcon.backgroundColor, '#B5432A');
 assert.equal(appConfig.expo.android.adaptiveIcon.backgroundImage, undefined);
-assert.ok(appConfig.expo.plugins.includes('expo-localization'));
+const localization = appConfig.expo.plugins.find((plugin) => plugin[0] === 'expo-localization');
+// Déclarée en français : sans cela, iOS prend l'app pour une app anglaise, met
+// de l'anglais dans ses feuilles système et l'annonce ainsi sur l'App Store.
+assert.deepEqual(localization?.[1]?.supportedLocales?.ios, ['fr']);
+assert.equal(appConfig.expo.ios.infoPlist.CFBundleDevelopmentRegion, 'fr');
 assert.deepEqual(pngSize('assets/images/icon.png'), [1024, 1024]);
 assert.deepEqual(pngSize('assets/images/android-icon-foreground.png'), [1024, 1024]);
 assert.deepEqual(pngSize('assets/images/android-icon-monochrome.png'), [1024, 1024]);
@@ -190,6 +195,12 @@ assert.match(menu, /tone="danger"/);
 // n'émettrait plus jamais la moindre notification.
 assert.match(backupIo, /scheduleGoalReminders\(goal, suggestedAmount\(goal\)\)/);
 assert.match(backupIo, /await scheduleNudges\(\);/);
+// Sur un téléphone neuf, la permission n'a jamais été demandée : sans cette
+// demande, les rappels « reprogrammés » ne sonnaient pas (iPhone, 25/12/2026).
+assert.match(backupIo, /await requestNotificationPermission\(\);\s*useStore\.getState\(\)\.setNotifPermissionAsked\(\);/);
+// Le compte rendu survit à la disparition de la fiche, et l'app ramène aux projets.
+assert.match(rootLayout, /visible=\{restoreReport !== null\}\s*title="Données restaurées"/);
+assert.match(menu, /useRestoreReport[\s\S]*?\.show\([\s\S]*?router\.replace\('\/'\);/);
 // Rien ne quitte le téléphone sans un geste : pas d'envoi réseau ici.
 assert.doesNotMatch(backupIo, /fetch\(|supabase/);
 assert.match(menu, /pathname: '\/onboarding\/country'/);

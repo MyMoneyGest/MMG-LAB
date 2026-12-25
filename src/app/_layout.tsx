@@ -10,6 +10,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 
+import { AppDialog } from '@/components/app-dialog';
 import { PendingReminderModal } from '@/components/pending-reminder-modal';
 import type { PendingReminderChoice } from '@/components/pending-reminder-modal';
 import { colors } from '@/constants/theme';
@@ -24,6 +25,7 @@ import {
   scheduleNudges,
   takePresentedReminders,
 } from '@/lib/notifications';
+import { useRestoreReport } from '@/lib/restore-report';
 import { useStore } from '@/lib/store';
 
 SplashScreen.preventAutoHideAsync();
@@ -53,6 +55,8 @@ export default function RootLayout() {
   });
   const country = useStore((state) => state.country);
   const currencyCode = useStore((state) => state.currencyCode);
+  const restoreReport = useRestoreReport((state) => state.message);
+  const clearRestoreReport = useRestoreReport((state) => state.clear);
   const appOpenTracked = useRef(false);
   const [pendingReminders, setPendingReminders] = useState<PendingReminder[]>([]);
   const enqueueReminders = useCallback((reminders: PendingReminder[]) => {
@@ -264,6 +268,13 @@ export default function RootLayout() {
       <PendingReminderModal
         reminder={pendingReminders[0] ?? null}
         onChoice={handlePendingChoice}
+      />
+      <AppDialog
+        visible={restoreReport !== null}
+        title="Données restaurées"
+        message={restoreReport ?? ''}
+        tone="success"
+        onClose={clearRestoreReport}
       />
     </>
   );

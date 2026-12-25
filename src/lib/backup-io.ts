@@ -8,11 +8,18 @@ import { File, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
 
 import { backupFileName, buildBackup, parseBackup, type BackupFile } from './backup';
-import { scheduleGoalReminders, scheduleNudges } from './notifications';
-import { suggestedAmount } from './plan';
+import {
+  notificationPermissionState,
+  requestNotificationPermission,
+  scheduleGoalReminders,
+  scheduleNudges,
+} from './notifications';
+import { remainingAmount, suggestedAmount } from './plan';
 import { useStore } from './store';
 
 export type ExportResult = { ok: true } | { ok: false; reason: string };
+/** Ce que valent les rappels après une restauration, pour le dire sans mentir. */
+export type RestoredReminders = 'scheduled' | 'blocked' | 'none';
 export type ReadResult =
   | { ok: true; backup: BackupFile }
   | { ok: false; reason: string }
@@ -95,12 +102,26 @@ export async function pickBackup(): Promise<ReadResult> {
  * rien sur cet appareil. Sans cette reprogrammation, l'écran afficherait un
  * plan restauré dont aucun rappel ne partirait jamais. Même enchaînement que
  * `changeLocale`, pour la même raison.
+ *
+ * La permission se demande ICI aussi. Sur un téléphone neuf, personne ne l'a
+ * encore donnée : elle n'était demandée qu'à la création d'un projet, et qui
+ * restaure n'en crée pas. Les rappels étaient donc programmés, annoncés comme
+ * tels, et aucun ne sonnait. Le retour dit ce qu'il en est vraiment.
  */
-export async function restoreBackup(backup: BackupFile): Promise<void> {
+export async function restoreBackup(backup: BackupFile): Promise<RestoredReminders> {
   useStore.getState().restoreUserData(backup.data);
+  const expectsReminders = useStore.getState().goals.some((goal) => remainingAmount(goal) > 0);
+  if (expectsReminders) {
+    await requestNotificationPermission();
+    useStore.getState().setNotifPermissionAsked();
+  }
   for (const goal of useStore.getState().goals) {
     const scheduled = await scheduleGoalReminders(goal, suggestedAmount(goal));
     useStore.getState().updateGoal(goal.id, scheduled);
   }
   await scheduleNudges();
+  if (!expectsReminders) return 'none';
+  const permission = await notificationPermissionState();
+  if (permission === 'unavailable') return 'none';
+  return permission === 'granted' ? 'scheduled' : 'blocked';
 }
