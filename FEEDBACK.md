@@ -13,6 +13,112 @@ par coup. On les **groupe pour le prochain build obligatoire** (avant l'expirati
 
 ---
 
+## 📌 2026-12-25 — Patrick : pouvoir écrire aux utilisateurs à distance
+
+**Demande** : depuis l'espace administrateur, envoyer des notifications et des messages dans l'app, tout
+de suite ou à une date choisie, **sans refaire de build**, avec ciblage, aperçu, historique et
+confirmation avant diffusion. Son exemple : un petit mot à Noël pour encourager à continuer et à
+prévoir les cadeaux de l'année suivante.
+
+*Étudié* : faisable, mais la version installée aujourd'hui ne peut rien recevoir. Il faut un premier
+build qui installe de quoi recevoir, puis chaque envoi s'en passe. Un message affiché à l'ouverture de
+l'app est simple et ne demande aucune donnée. Une notification push demande des clés chez Google et
+Apple, un identifiant par téléphone, et change ce que l'app promet (« aucun serveur de push »).
+
+*Pour les dates connues d'avance* (Noël, Nouvel An, rentrée), le téléphone peut programmer le message
+lui-même, sans serveur.
+
+*Verdict* : **messages à distance : besoin noté, rien à développer** (consigne de Patrick), détail dans
+`fond-messages-distance`. **Dates connues : validé par Patrick vers 15 h 25**, développé sur
+`claude/prochaine-version`, pas livré ; les neuf textes sont validés aussi (`fond-messages-fetes`).
+
+---
+
+## 📌 2026-12-25 — Patrick : un lien vers les vidéos, et faire revenir les gens dans le mois
+
+**1. Un lien vers le site dans l'app**, pour voir les vidéos. Ajouté sur `claude/prochaine-version` :
+ligne « Vidéos et guides » du menu (chantier `liv-lien-videos`).
+
+**2. Que les gens reviennent « quasiment tous les 2-3 jours »**, y compris les 12 testeurs Android.
+
+*Vérifié* : entre deux rappels mensuels, l'app envoie au plus un message tous les 15 jours, et le
+message d'inactivité part après 10 jours sans ouverture. La page d'aide de Google demande 12 testeurs
+inscrits sans interruption pendant 14 jours. Elle ne donne aucune fréquence d'ouverture, mais un
+engagement jugé insuffisant peut prolonger le test.
+
+*Verdict* : **validé par Patrick vers 14 h 55** (« Oui, développe-les »). Développé sur
+`claude/prochaine-version`, pas livré : un petit point tous les trois jours les deux premières semaines,
+puis chaque semaine, réglable, et une petite somme à noter en un geste. À juger sur un vrai téléphone :
+ces messages arrivent sans son (`onb-premiers-jours`).
+
+---
+
+## 🗂️ 2026-12-25 — Backlog de la prochaine version, consolidé
+
+Patrick a transmis neuf points retrouvés par ChatGPT dans les échanges et audits précédents, en plus
+du nom de projet modifiable (entrée suivante). Chacun a été vérifié dans le code, la documentation
+et le tableau de suivi **avant** d'être ajouté. L'avancement vit dans le tableau « Chantiers MMG »
+(colonne de droite) ; ici, seulement le constat. **Les priorités sont des propositions.**
+
+Deux versions du code comptent : `v2`, d'où sort la 2.3.0, et la branche
+`claude/app-store-preparation`, qui porte des corrections du 25/12 **ni fusionnées, ni livrées**.
+
+| Point | Statut | Origine | Priorité | Chantier |
+|---|---|---|---|---|
+| Sauvegarde et restauration | En cours : existe depuis la 2.2.0, trois défauts corrigés sur la branche, reste l'essai sur vrais téléphones | David, 01/11 (#3) | P0 | `liv-export-import` |
+| Mentions « phase de test » et gratuité | En cours : corrigées sur la branche et sur les pages légales du site, pas dans la 2.3.0 | Audit du site V04, 21/12 (D3) ; dossier App Store, 25/12 | P0 | `build-mentions-test` |
+| Arrondi du pourcentage de progression | **À faire, défaut confirmé** | Contrôle V05f de Codex, 22/12 | P1 | `bug-pourcentage-arrondi` |
+| Recalcul après modification du montant mis de côté | En cours : le recalcul est juste ; un défaut voisin corrigé sur la branche | Contrôle V05f de Codex, 22/12 ; dossier App Store, 25/12 | P1 | `bug-recalcul-montant` |
+| Nom de projet modifiable | À faire | Patrick, 25/12 | P1 | `liv-renommer-projet` |
+| Catégories Mariage, Anniversaire, Rentrée des enfants | À faire | Note pour Codex, 23/12 (écart entre le site et l'app) | P1 | `liv-categories-projet` |
+| Écran d'accueil de l'app | À trancher, **déjà au tableau** | Patrick, 13/08 ; David, 01/11 (#1) | P1 | `onb-accueil-separe` |
+| Indicateurs d'usage | À faire pour la fiabilité de l'envoi ; le reste a été livré dans la 2.3.0 | Audit des indicateurs V01 de Codex | P1 | `dette-file-mesure` |
+| Simulateur du site dans l'app | À étudier | ChatGPT, 25/12 (pas de trace antérieure retrouvée) | P2 | `onb-simulateur-app` |
+| Mois affiché après un report | **Déjà corrigé** le 11/11, présent dans la 2.2.0 et la 2.3.0 | Patrick, démo du 01/11 | — | `bug-report-mois` |
+
+**Ce que la vérification a appris :**
+
+- **Pourcentage** : `progressPct` (`plan.ts`) divise avant de multiplier. Deux effets. En cours de
+  route, 29, 57 et 58 % exacts s'affichent un point trop bas. Et en euros, un projet payé jusqu'au
+  bout peut rester à **99 %**, anneau pas vert, juste au-dessus d'« Objectif atteint » : 24 cas sur 165
+  en versant chaque mois le montant proposé (exemple : 500 € en 6 mois), aucun sur 110 en FCFA.
+- **Recalcul** : rejoué avec un solde réel de 0, 250, 700 et 1 500 € sur un projet de 1 200 €, un
+  montant fixe et deux projets. Le total à verser retombe toujours sur le restant, et les rappels sont
+  reprogrammés. « 78,19 € » et « 71,67 € » après 40 € notés sont justes tous les deux : le premier
+  compte pour le mois, le second est un supplément.
+- **Mois après un report** : le scénario de la démo a été rejoué. Un rappel du 2 décembre ne peut plus
+  revenir en novembre.
+- **Rien n'a été essayé sur un vrai téléphone aujourd'hui** : calculs rejoués et tests automatiques
+  (soldes, reports, sauvegarde, notifications), tous passés sur les deux versions.
+
+⚠️ **Ne pas confondre** le simulateur du site, qui calcule un projet, avec le « simulateur de prêts et
+de placements », écarté le 24/07 (`fond-simulateur-prets`).
+
+---
+
+## 📌 2026-12-25 — Patrick : pouvoir modifier le nom d'un projet
+
+**Demande** : permettre de changer le nom d'un projet déjà créé, dans une prochaine mise à jour.
+
+*Vérifié dans le code* : aujourd'hui ce n'est pas possible. L'écran « Ajuster »
+(`src/app/adjust-goal.tsx`) l'annonce lui-même : « Le nom et le type de projet restent
+inchangés. » La seule issue est de supprimer le projet et de le recréer, donc de perdre son
+historique.
+
+*À prévoir en le faisant* :
+- un champ « Nom du projet » dans « Ajuster », avec la même limite de longueur qu'à la création
+  (`MAX_GOAL_NAME_LENGTH`), et la phrase ci-dessus à réécrire dans ses deux variantes ;
+- **reprogrammer les rappels** : le nom est écrit dans le texte des notifications déjà
+  programmées (`src/lib/notifications.ts`), elles garderaient l'ancien nom sinon ;
+- ne toucher ni aux versements, ni aux dates, ni aux montants ;
+- le retour haptique demandé le 13/09 citait déjà ce geste (voir plus bas).
+
+*Non demandé* : le type (catégorie) du projet. À trancher au moment de le faire.
+
+*Verdict* : **prochaine mise à jour**, version à fixer par Patrick (chantier `liv-renommer-projet`).
+
+---
+
 ## 🤖 2026-12-19 — Le retour le plus important n'a été dit par personne
 
 Aucun testeur n'a écrit. Zéro commentaire TestFlight, zéro avis Play, zéro message. Ce journal
