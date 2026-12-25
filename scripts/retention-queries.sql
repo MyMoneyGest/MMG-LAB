@@ -36,6 +36,11 @@
 --    app_open, goal_created → notifPermission ('granted'/'denied'/'blocked'/
 --                           'unavailable'), à partir de la 2.3.0
 --
+--  ⚠️ Mesure coupée (interrupteur de l'écran Confidentialité, à partir du build qui
+--     suit le 25/12/2026) : l'installation cesse d'émettre, sans événement pour le
+--     dire. Ici, elle ressemble donc à un abandon. Ne pas chercher à la compter :
+--     signaler l'opposition serait encore une mesure.
+--
 --  Principe de mesure (brief §5) : rétention au 3e rappel mensuel.
 --    Dénominateur = personnes ayant créé un projet.
 --    Numérateur   = celles encore actives (elles font le geste) au 3e rappel.

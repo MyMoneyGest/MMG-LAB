@@ -1,12 +1,17 @@
-import { StyleSheet, Text } from 'react-native';
+import { Linking, Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 
 import { AppHeader } from '@/components/app-header';
 import { Card, Eyebrow, Screen } from '@/components/ui';
 import { colors } from '@/constants/theme';
 import { useStore } from '@/lib/store';
 
+const CONTACT_EMAIL = 'contact@mymoneygest.com';
+const PRIVACY_POLICY_URL = 'https://mymoneygest.com/confidentialite';
+
 export default function LegalScreen() {
   const installId = useStore((s) => s.installId);
+  const measureUsage = useStore((s) => s.measureUsage);
+  const setMeasureUsage = useStore((s) => s.setMeasureUsage);
   return (
     <Screen>
       <AppHeader showBack />
@@ -19,7 +24,7 @@ export default function LegalScreen() {
           traitement des données au sens du RGPD. Pour toute question sur l'app, tes données
           ou les présentes conditions, écris à :
         </Text>
-        <Text selectable style={styles.contact}>mymoneygest@gmail.com</Text>
+        <Text selectable style={styles.contact}>{CONTACT_EMAIL}</Text>
       </Card>
 
       <Card>
@@ -44,8 +49,34 @@ export default function LegalScreen() {
           informations financières ne sont pas envoyées à Supabase et MMG ne collecte aucune
           donnée bancaire.
         </Text>
+        <Pressable
+          accessibilityRole="link"
+          hitSlop={8}
+          onPress={() => void Linking.openURL(PRIVACY_POLICY_URL)}
+          style={({ pressed }) => [styles.link, pressed && styles.linkPressed]}>
+          <Text style={styles.linkLabel}>Lire la politique de confidentialité en ligne ›</Text>
+        </Pressable>
 
         <Text style={styles.section}>Mesure d'usage</Text>
+        <View style={styles.measureRow}>
+          <View style={styles.measureCopy}>
+            <Text style={styles.measureTitle}>Autoriser la mesure d'usage</Text>
+            <Text style={styles.measureText}>
+              {measureUsage
+                ? "Activée. Elle aide à améliorer l'app, sans aucun montant ni nom de projet."
+                : "Coupée. Plus aucun événement n'est envoyé depuis ce téléphone."}
+            </Text>
+          </View>
+          <Switch
+            accessibilityLabel="Autoriser la mesure d'usage"
+            accessibilityState={{ checked: measureUsage }}
+            value={measureUsage}
+            onValueChange={setMeasureUsage}
+            trackColor={{ false: colors.border, true: colors.cardSoftBorder }}
+            thumbColor={measureUsage ? colors.accent : colors.card}
+            ios_backgroundColor={colors.border}
+          />
+        </View>
         <Text style={styles.paragraph}>
           Pour vérifier la fiabilité du rituel et améliorer l'app, MMG transmet à Supabase des
           événements techniques pseudonymisés, avec leur date et leur heure : ouverture de
@@ -72,9 +103,12 @@ export default function LegalScreen() {
         <Text style={styles.paragraph}>
           La base légale de cette mesure est l'intérêt légitime de MyMoneyGest à vérifier la
           fiabilité du rituel et à améliorer l'app, sans traiter aucune donnée personnelle
-          identifiante. Tu peux t'opposer à tout moment à cette mesure en écrivant à
-          mymoneygest@gmail.com. Ces événements pseudonymisés sont conservés 12 mois au
-          maximum, puis supprimés.
+          identifiante. Tu peux t'y opposer à tout moment, sans te justifier : coupe
+          l'interrupteur ci-dessus. Plus aucun événement ne part alors de ce téléphone, ceux
+          qui attendaient d'être envoyés sont effacés, et l'app fonctionne comme avant. Ce
+          choix est propre à ce téléphone : il est à refaire si tu en changes ou si tu
+          réinstalles l'app. Ces événements pseudonymisés sont conservés 12 mois au maximum,
+          puis supprimés.
         </Text>
 
         <Text style={styles.section}>Taux de conversion</Text>
@@ -106,13 +140,14 @@ export default function LegalScreen() {
           une sauvegarde système du téléphone peut toutefois en conserver une copie.
         </Text>
         <Text style={styles.paragraph}>
-          Pour toute question ou demande concernant les événements techniques pseudonymisés,
-          contacte mymoneygest@gmail.com. Tu peux également adresser une réclamation à la CNIL.
+          Couper la mesure d'usage n'efface pas les événements déjà envoyés. Pour les faire
+          effacer, ou pour toute question à leur sujet, écris à {CONTACT_EMAIL}. Tu peux
+          également adresser une réclamation à la CNIL.
         </Text>
 
         <Text style={styles.section}>Ton identifiant de suivi</Text>
         <Text style={styles.paragraph}>
-          Pour qu'une demande d'opposition ou d'effacement puisse être rattachée à tes événements,
+          Pour qu'une demande d'accès ou d'effacement puisse être rattachée à tes événements,
           joins cet identifiant à ton message (il ne révèle aucune donnée personnelle) :
         </Text>
         <Text selectable style={styles.trackingId}>{installId}</Text>
@@ -153,6 +188,23 @@ const styles = StyleSheet.create({
   title: { fontSize: 28, fontWeight: '800', color: colors.text, lineHeight: 35, marginBottom: 12 },
   section: { fontSize: 20, fontWeight: '800', color: colors.text, marginTop: 10, marginBottom: 8 },
   paragraph: { fontSize: 16, color: colors.textSecondary, lineHeight: 24, marginBottom: 12 },
+  link: { alignSelf: 'flex-start', marginBottom: 12 },
+  linkPressed: { opacity: 0.6 },
+  linkLabel: { fontSize: 16, fontWeight: '700', color: colors.accent, lineHeight: 24 },
+  measureRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    backgroundColor: colors.cardSoft,
+    borderWidth: 1,
+    borderColor: colors.cardSoftBorder,
+    borderRadius: 15,
+    padding: 14,
+    marginBottom: 14,
+  },
+  measureCopy: { flex: 1, minWidth: 0 },
+  measureTitle: { fontSize: 16, fontWeight: '800', color: colors.text },
+  measureText: { fontSize: 14, color: colors.textSecondary, lineHeight: 20, marginTop: 4 },
   contact: { fontSize: 18, fontWeight: '800', color: colors.accent, marginBottom: 4 },
   trackingId: {
     fontSize: 14,

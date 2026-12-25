@@ -226,6 +226,9 @@ Pour ces deux types : **Collecté = Oui**, **Partagé = Non**, **Traité de faç
 (conservés ≤ 12 mois), **Collecte obligatoire** (pas de bouton d'activation dans l'app ;
 l'opposition se fait par email — base légale : intérêt légitime).
 
+> ⚠️ **À changer dans la Play Console avec la première version qui contient l'interrupteur** (écrit le
+> 25/12/2026) : la mesure se coupe dans l'app, la collecte devient donc **facultative** pour ces deux types.
+
 **Types de données à déclarer NON COLLECTÉS (ne rien cocher) :**
 - **Informations financières** : NON. **Aucune donnée liée à l'argent ne quitte l'appareil** —
   ni les montants (même approximatifs/en tranches), ni le budget, ni le solde, ni les noms de

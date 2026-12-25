@@ -419,15 +419,20 @@ Dernière mise à jour : 2026-08-11 (Claude Code).
 
 - **Quoi** : `/example` = plan statique de démonstration (récap sombre + « ensuite, chaque
   mois » pédagogique). `/legal` = éditeur et contact, positionnement (pas une banque),
-  données locales, tracking pseudonymisé détaillé, notifications, suppression et droits,
-  CGU de phase de test. Contact : `mymoneygest@gmail.com`.
-- **RGPD** : responsable du traitement = **Patrick NGOUALA** (contact `mymoneygest@gmail.com`) ;
+  données locales, tracking pseudonymisé détaillé, interrupteur de la mesure d'usage, lien vers
+  la politique en ligne, notifications, suppression et droits, CGU. Contact :
+  `contact@mymoneygest.com`.
+- **RGPD** : responsable du traitement = **Patrick NGOUALA** (contact `contact@mymoneygest.com`) ;
   base légale de la mesure d'usage = **intérêt légitime** (statistiques anonymes
-  d'amélioration, aucune donnée personnelle identifiante) avec **droit d'opposition** par
-  email ; **conservation des événements : 12 mois** maximum puis suppression. Choix de
+  d'amélioration, aucune donnée personnelle identifiante) avec **droit d'opposition**
+  par l'interrupteur « Autoriser la mesure d'usage » (`measureUsage` dans le store, vrai par
+  défaut, propre au téléphone, jamais touché par une restauration). Coupé, `track` n'envoie rien
+  et ne garde rien, et la file en attente est effacée. L'effacement des événements déjà envoyés
+  se demande par email ; **conservation des événements : 12 mois** maximum puis suppression. Choix de
   l'intérêt légitime plutôt que du consentement pour éviter un écran d'opt-in qui biaiserait
   le test de rétention (cf. décision dans EXCHANGES.md).
-- **Où** : `src/app/example.tsx`, `src/app/legal.tsx`.
+- **Où** : `src/app/example.tsx`, `src/app/legal.tsx`, `src/lib/analytics.ts`. Test :
+  `scripts/test-measure-opt-out.mjs`.
 
 ## 12. Persistance locale
 

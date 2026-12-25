@@ -257,8 +257,8 @@ Tout ce qui suit sous ✅ a été lu dans le code de la branche `v2` au 19 déce
 - Choix des dates au calendrier, affichées en clair.
 - Prénom facultatif, modifiable depuis le menu.
 - Écran **Exemple** : un plan de démonstration consultable sans rien saisir.
-- Écran **Confidentialité · CGU** : éditeur, contact `mymoneygest@gmail.com`, positionnement,
-  détail du tracking, identifiant d'installation affiché et copiable pour exercer ses droits.
+- Écran **Confidentialité · CGU** : éditeur, contact `contact@mymoneygest.com`, positionnement,
+  détail du tracking, interrupteur pour couper la mesure d'usage, identifiant d'installation affiché et copiable pour exercer ses droits.
 - Identification du build, pour savoir de quelle version parle quelqu'un qui signale un problème.
 
 ### 2.2 Parcours utilisateurs ✅

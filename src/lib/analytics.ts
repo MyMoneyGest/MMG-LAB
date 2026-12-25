@@ -92,11 +92,15 @@ async function send(rows: EventRow[]): Promise<string | null> {
  * plusieurs semaines parce que l'échec n'était tracé que sous `__DEV__`, donc
  * jamais en production. Les événements émis pendant ces périodes n'existent
  * nulle part : ils n'étaient ni réessayés, ni conservés.
+ *
+ * Seul point de sortie de la mesure, avec `flushPendingEvents` : c'est donc ici
+ * que l'opposition s'applique. Coupée, rien n'est construit, envoyé ni gardé.
  */
 export function track(
   eventType: EventType,
   params?: { goalId?: string; metadata?: Record<string, unknown> }
 ): void {
+  if (!useStore.getState().measureUsage) return;
   const row = buildRow(eventType, params);
   void send([row]).then((error) => {
     if (!error) return;
@@ -152,8 +156,8 @@ export function trackOnboardingStep(step: OnboardingStep): void {
  * arrivé entre-temps.
  */
 export async function flushPendingEvents(): Promise<void> {
-  const { pendingEvents } = useStore.getState();
-  if (!pendingEvents.length) return;
+  const { measureUsage, pendingEvents } = useStore.getState();
+  if (!measureUsage || !pendingEvents.length) return;
   const batch = pendingEvents;
   const error = await send(batch);
   if (error) {

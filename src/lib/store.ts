@@ -44,6 +44,13 @@ interface MMGState {
   /** Coups de pouce actuellement programmés (annulation + plafond + tracing). */
   nudgePlan?: ScheduledNudge[];
   /**
+   * Mesure d'usage autorisée sur ce téléphone. Vrai par défaut (intérêt légitime),
+   * coupé depuis l'écran Confidentialité : l'opposition doit être aussi simple
+   * que l'usage, pas une demande par e-mail. À faux, `track` n'envoie rien et ne
+   * garde rien.
+   */
+  measureUsage: boolean;
+  /**
    * Événements de mesure dont l'envoi a échoué, rejoués au prochain passage au
    * premier plan. Persistés : une panne de serveur dure parfois des semaines, et
    * sans cette file les événements de cette période n'existent nulle part.
@@ -64,6 +71,7 @@ interface MMGState {
 
   setLocale: (locale: { country?: string; currencyCode: CurrencyCode }) => void;
   setHideAmounts: (hidden: boolean) => void;
+  setMeasureUsage: (enabled: boolean) => void;
   convertLocale: (locale: {
     country?: string;
     currencyCode: CurrencyCode;
@@ -90,8 +98,9 @@ interface MMGState {
   /**
    * Remplace les données utilisateur par celles d'une sauvegarde.
    *
-   * Ne touche PAS à `installId` ni à la file de mesure : ils décrivent cet
-   * appareil-ci, pas l'épargne restaurée. Un `installId` réimporté dédoublerait
+   * Ne touche PAS à `installId`, au réglage de la mesure ni à sa file : ils
+   * décrivent cet appareil-ci, pas l'épargne restaurée. Restaurer ne doit jamais
+   * rallumer une mesure que la personne a coupée. Un `installId` réimporté dédoublerait
    * un même appareil dans les statistiques de rétention.
    */
   restoreUserData: (data: BackupData) => void;
@@ -115,6 +124,7 @@ export const useStore = create<MMGState>()(
       goals: [],
       balanceSnapshots: [],
       notifPermissionAsked: false,
+      measureUsage: true,
       pendingEvents: [],
       // Masqué à la première ouverture, et seulement à la première : le choix
       // se retient. Une protection qu'il faut découvrir dans un réglage ne
@@ -141,6 +151,15 @@ export const useStore = create<MMGState>()(
       setBudget: (budget) => set({ budget }),
 
       setHideAmounts: (hideAmounts) => set({ hideAmounts }),
+
+      // Couper efface aussi la file : un événement en attente ne doit pas partir
+      // après l'opposition, ni ressortir si la mesure est rallumée un jour.
+      setMeasureUsage: (measureUsage) =>
+        set(
+          measureUsage
+            ? { measureUsage }
+            : { measureUsage, pendingEvents: [], lastTrackFailure: undefined }
+        ),
 
       addBalanceSnapshot: (snapshot) =>
         set((state) => ({
@@ -211,11 +230,16 @@ export const useStore = create<MMGState>()(
           nudgePlan: undefined,
         }),
 
+      // Mesure coupée pendant un envoi : l'échec arrive après, on ne le garde pas.
       queueEvents: (rows, failure) =>
-        set((state) => ({
-          pendingEvents: [...state.pendingEvents, ...rows].slice(-MAX_PENDING_EVENTS),
-          lastTrackFailure: { at: new Date().toISOString(), message: failure },
-        })),
+        set((state) =>
+          state.measureUsage
+            ? {
+                pendingEvents: [...state.pendingEvents, ...rows].slice(-MAX_PENDING_EVENTS),
+                lastTrackFailure: { at: new Date().toISOString(), message: failure },
+              }
+            : state
+        ),
 
       // On retire par le DÉBUT et seulement le nombre envoyé : un événement
       // tracé pendant le rejeu doit rester en file, pas disparaître avec le lot.
