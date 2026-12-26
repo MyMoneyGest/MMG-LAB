@@ -26,6 +26,7 @@ const {
   allGestures,
   budgetLine,
   expectedPerMonth,
+  gestureChangesPlan,
   gesturesByMonth,
   gestureTitle,
   gestureUndoable,
@@ -221,6 +222,23 @@ assert.equal(totalWithoutGesture(everyone, 'c-lw'), 480, 'sans l’imprévu de 3
 assert.equal(totalWithoutGesture(everyone, 'inconnu'), 450);
 const videApres = { ...libre, contributions: [withdrawal('c-only', 30, at(2026, 12, 22))] };
 assert.equal(totalWithoutGesture([videApres], 'c-only'), 0, 'un projet ne descend jamais sous zéro');
+// Un imprévu qui a changé un régime : le dialogue d'annulation dit que les rythmes reviennent.
+assert.equal(gestureChangesPlan(everyone, 'split-1'), false, 'aucun geste n’a changé de régime');
+assert.equal(gestureChangesPlan(everyone, 'c-lw'), false);
+const planChange = {
+  before: { targetDate: voiture.targetDate },
+  after: { targetDate: at(2028, 4, 2).toISOString(), plannedMonthly: 139 },
+};
+const regimeChange = {
+  ...voiture,
+  contributions: [
+    ...voiture.contributions,
+    { ...withdrawal('c-regime', 20, at(2026, 12, 23)), splitId: 'event-9', planChange },
+  ],
+};
+assert.equal(gestureChangesPlan([regimeChange, voyage], 'event-9'), true, 'par le splitId du geste');
+assert.equal(gestureChangesPlan([{ ...regimeChange, contributions: [{ ...withdrawal('c-seul', 20, at(2026, 12, 23)), planChange }] }], 'c-seul'), true, 'par l’identifiant d’une ligne seule');
+assert.equal(gestureChangesPlan([regimeChange, voyage], 'split-1'), false, 'les autres gestes ne sont pas touchés');
 
 // --- La ligne budget du bandeau ---------------------------------------------------------
 // Mesurée contre la capacité prudente, celle du diagnostic et de l'écran du budget.
@@ -237,4 +255,4 @@ const pile = { ...voiture, plannedMonthly: prudentCapacity(large) };
 assert.deepEqual(budgetLine([pile], large, now), { kind: 'exact' });
 assert.deepEqual(budgetLine([voiture, aVenir, atteint], large, now), { kind: 'margin', amount: 680 }, 'pas démarré et atteint n’attendent rien');
 
-console.log('Tests écran d’ensemble : mois, total, attendu, mois noté, états, derniers gestes, historique complet et ligne budget validés.');
+console.log('Tests écran d’ensemble : mois, total, attendu, mois noté, états, derniers gestes, historique complet, changement de régime et ligne budget validés.');

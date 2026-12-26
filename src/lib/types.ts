@@ -25,6 +25,15 @@ export type ContributionType = 'deposit' | 'withdrawal';
 
 export type ContributionAllocation = 'cycle' | 'surplus';
 
+/**
+ * Les deux champs qui font le régime d'un plan : la date cible, et le montant
+ * fixé quand c'est lui qui borne (absent = classique, c'est la date qui borne).
+ */
+export interface PlanFields {
+  targetDate: string;
+  plannedMonthly?: number;
+}
+
 export interface ReminderCycle {
   /** Identifiant stable : date d'ancre ISO de création du cycle. */
   id: string;
@@ -61,6 +70,14 @@ export interface Contribution {
    * sauvegarde qui le porte reste lisible par un build qui l'ignore.
    */
   splitId?: string;
+  /**
+   * Posé quand un imprévu a changé le régime du projet (« Garder la date » sur
+   * un montant fixé, « Garder la mensualité » ou un autre montant sur un
+   * classique) : le plan d'avant et le plan posé. L'annulation rend l'avant, à
+   * condition que l'après soit encore le plan du projet : un réglage fait
+   * depuis garde le dernier mot. Facultatif, comme `splitId`.
+   */
+  planChange?: { before: PlanFields; after: PlanFields };
 }
 
 export interface BalanceSnapshot {

@@ -153,6 +153,17 @@ export function gestureTitle(gesture: Gesture): string {
 }
 
 /**
+ * Ce geste a-t-il changé le régime d'un projet (un imprévu avec « Garder la
+ * date », « Garder la mensualité » ou un autre montant) ? Le dialogue
+ * d'annulation le dit alors : les rythmes reviennent aussi.
+ */
+export function gestureChangesPlan(goals: readonly Goal[], key: string): boolean {
+  return goals.some((goal) =>
+    goal.contributions.some((c) => (c.splitId ?? c.id) === key && c.planChange !== undefined)
+  );
+}
+
+/**
  * Tous les gestes, du plus récent au plus ancien ; limités à ceux qui servent
  * un projet quand on en donne un (un geste réparti y figure en entier, avec
  * toutes ses parts : c'est lui qu'on annule, pas une part).

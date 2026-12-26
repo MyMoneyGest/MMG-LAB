@@ -10,6 +10,7 @@ import { undoByKey } from '@/lib/actions';
 import { formatDate, formatMonth } from '@/lib/format';
 import {
   allGestures,
+  gestureChangesPlan,
   gestureTitle,
   gestureUndoable,
   gesturesByMonth,
@@ -174,7 +175,16 @@ export default function HistoryScreen() {
         tone="danger"
         eyebrow="Annuler"
         title="Annuler cette opération ?"
-        message={undoAsk ? undoMessage(undoAsk, totalWithoutGesture(goals, undoAsk.key), glance) : ''}
+        message={
+          undoAsk
+            ? undoMessage(
+                undoAsk,
+                totalWithoutGesture(goals, undoAsk.key),
+                glance,
+                gestureChangesPlan(goals, undoAsk.key)
+              )
+            : ''
+        }
         cancelLabel="Conserver"
         confirmLabel="Annuler la saisie"
         loading={undoing}
@@ -198,7 +208,8 @@ export function monthTitle(date: string): string {
 export function undoMessage(
   gesture: Gesture,
   totalAfter: number,
-  glance: (amount: number) => string
+  glance: (amount: number) => string,
+  planChanged: boolean = false
 ): string {
   const what =
     gesture.kind === 'withdrawal'
@@ -206,7 +217,9 @@ export function undoMessage(
       : gesture.parts.length > 1
         ? 'Ce versement réparti'
         : 'Ce versement';
-  return `${what} sera retiré de l'historique. Les soldes et les rappels retrouveront leur valeur d'avant. Le total reviendra à ${glance(totalAfter)}.`;
+  // Un imprévu qui a changé un régime : le plan d'avant revient avec lui.
+  const back = planChanged ? 'Les soldes, les rythmes et les rappels' : 'Les soldes et les rappels';
+  return `${what} sera retiré de l'historique. ${back} retrouveront leur valeur d'avant. Le total reviendra à ${glance(totalAfter)}.`;
 }
 
 const styles = StyleSheet.create({

@@ -8,18 +8,23 @@ import { Button, Card, Screen } from '@/components/ui';
 import { colors, fonts, radius, type } from '@/constants/theme';
 import { confirmSplitWithdrawal, undoGesture } from '@/lib/actions';
 import { formatDate, formatMonth, parseAmountInput } from '@/lib/format';
-import { savedTotal } from '@/lib/plan';
+import { remainingAmount, savedTotal } from '@/lib/plan';
 import { useStore } from '@/lib/store';
 import type { GoalCategory } from '@/lib/types';
 import { useMoney } from '@/lib/use-money';
 import {
+  afterWithdrawal,
+  choiceOffered,
+  defaultChoice,
+  planChangeFor,
   previewWithdrawal,
   recentBalanceConfirmation,
   withdrawCandidates,
   withdrawExplanation,
   withdrawPresets,
+  withdrawalEffect,
 } from '@/lib/withdraw-goals';
-import type { WithdrawEffect, WithdrawLine } from '@/lib/withdraw-goals';
+import type { WithdrawChoice, WithdrawEffect, WithdrawLine } from '@/lib/withdraw-goals';
 
 // Noter un imprévu (lot F, 26/12/2026) : une dépense déjà faite, prise sur
 // l'argent mis de côté. Même forme que « Répartir un versement » (la V02
@@ -42,6 +47,8 @@ type Done = {
   date: string;
   rows: { goalId: string; name: string; category: GoalCategory; part: number; after: number; effect: WithdrawEffect }[];
   totalAfter: number;
+  /** Un réglage a changé le régime d'un projet : l'annulation le rendra aussi. */
+  planChanged: boolean;
 };
 
 export default function WithdrawScreen() {
@@ -62,6 +69,10 @@ export default function WithdrawScreen() {
   const [done, setDone] = useState<Done | null>(null);
   const [undoAsk, setUndoAsk] = useState(false);
   const [undoing, setUndoing] = useState(false);
+  /** Le réglage des échéances par projet servi (écran d'impact) ; absent = celui du régime. */
+  const [choices, setChoices] = useState<Record<string, WithdrawChoice>>({});
+  /** « Autre montant », tel que tapé, par projet. */
+  const [customText, setCustomText] = useState<Record<string, string>>({});
 
   useEffect(() => useStore.persist.onFinishHydration(() => setHydrated(true)), []);
 
@@ -168,7 +179,7 @@ export default function WithdrawScreen() {
           tone="danger"
           eyebrow="Annuler"
           title="Annuler cette opération ?"
-          message={`Les soldes et les rappels retrouveront leur valeur précédente. Le total reviendra à ${money(done.totalAfter + done.total)}.`}
+          message={`Les soldes${done.planChanged ? ', les rythmes' : ''} et les rappels retrouveront leur valeur précédente. Le total reviendra à ${money(done.totalAfter + done.total)}.`}
           cancelLabel="Conserver"
           confirmLabel="Annuler la saisie"
           loading={undoing}
@@ -211,12 +222,56 @@ export default function WithdrawScreen() {
     }
   })();
 
+  // Chaque projet servi, relu avec son réglage : l'effet qu'il aura, et ce
+  // qu'il écrira dans le projet (null = rien, c'est déjà son régime).
+  const today = new Date();
+  const impactRows = served.map((line) => {
+    const goal = goals.find((g) => g.id === line.goalId)!;
+    const offered = choiceOffered(goal, line.part, today);
+    const fallback: WithdrawChoice = defaultChoice(goal) ?? { mode: 'keep_date' };
+    const chosen: WithdrawChoice = (offered && choices[line.goalId]) || fallback;
+    const customValue =
+      chosen.mode === 'custom' ? parseAmountInput(customText[line.goalId] ?? '', currencyCode) : null;
+    const remainingAfter = remainingAmount(afterWithdrawal(goal, line.part, today));
+    const customProblem =
+      chosen.mode !== 'custom'
+        ? null
+        : customValue === null || customValue <= 0
+          ? 'Indique un montant par mois.'
+          : customValue > remainingAfter
+            ? `Il reste ${money(remainingAfter)} à mettre de côté. Réduis le montant.`
+            : null;
+    const choice: WithdrawChoice =
+      chosen.mode === 'custom' ? { mode: 'custom', monthly: customValue ?? 0 } : chosen;
+    const effect = customProblem
+      ? line.effect
+      : withdrawalEffect(goal, line.part, today, choice, currencyCode);
+    const plan = customProblem ? null : planChangeFor(goal, line.part, choice, today, currencyCode);
+    return { line, offered, chosen, fallback, customProblem, effect, plan };
+  });
+  const choicesValid = impactRows.every((row) => row.customProblem === null);
+
+  const pick = (goalId: string, mode: WithdrawChoice['mode']) =>
+    setChoices((current) => ({
+      ...current,
+      [goalId]:
+        mode === 'custom'
+          ? { mode: 'custom', monthly: 0 }
+          : mode === 'keep_date'
+            ? { mode: 'keep_date' }
+            : { mode: 'keep_monthly' },
+    }));
+
   const confirm = async () => {
-    if (!canContinue) return;
+    if (!canContinue || !choicesValid) return;
     setSaving(true);
     try {
       const splitId = await confirmSplitWithdrawal(
-        served.map((line) => ({ goalId: line.goalId, amount: line.part }))
+        impactRows.map((row) => ({
+          goalId: row.line.goalId,
+          amount: row.line.part,
+          ...(row.plan ? { plan: row.plan } : {}),
+        }))
       );
       const after = useStore.getState().goals;
       const savedAfter = (id: string) => {
@@ -227,15 +282,16 @@ export default function WithdrawScreen() {
         splitId,
         total: preview.total,
         date: new Date().toISOString(),
-        rows: served.map((line) => ({
+        rows: impactRows.map(({ line, effect }) => ({
           goalId: line.goalId,
           name: line.name,
           category: line.category,
           part: line.part,
           after: savedAfter(line.goalId),
-          effect: line.effect,
+          effect,
         })),
         totalAfter: after.reduce((sum, goal) => sum + savedTotal(goal), 0),
+        planChanged: impactRows.some((row) => row.plan !== null),
       });
     } finally {
       setSaving(false);
@@ -250,7 +306,7 @@ export default function WithdrawScreen() {
           <View style={styles.doneFooter}>
             <Button
               label="Confirmer l'imprévu"
-              disabled={!canContinue}
+              disabled={!canContinue || !choicesValid}
               loading={saving}
               loadingLabel="Enregistrement…"
               onPress={() => void confirm()}
@@ -271,32 +327,71 @@ export default function WithdrawScreen() {
           <Text style={styles.doneSub}>sur {money(totalBefore)} de côté</Text>
         </View>
         <Card>
-          {served.map((line, index) => {
-            const text = effectLine(line.effect, money);
+          {impactRows.map(({ line, offered, chosen, fallback, customProblem, effect }, index) => {
+            const text = effectLine(effect, money);
             return (
-              <View
-                key={line.goalId}
-                accessible
-                accessibilityLabel={`${line.name}, de ${money(line.saved)} à ${money(line.after)}, moins ${money(line.part)}. ${text}`}
-                style={[styles.row, index === 0 && styles.rowFirst]}>
-                <View style={[styles.dot, { backgroundColor: tone(line.category) }]} />
-                <View style={styles.rowCopy}>
-                  <Text numberOfLines={1} style={styles.rowName}>
-                    {line.name}
-                  </Text>
-                  <Text style={styles.rowSub}>
-                    {money(line.saved)} → <Text style={styles.rowSubStrong}>{money(line.after)}</Text>
-                  </Text>
-                  <Text style={[styles.rowSub, line.effect.kind === 'past_due' && styles.rowSubWarn]}>{text}</Text>
+              <View key={line.goalId} style={[styles.impactRow, index === 0 && styles.rowFirst]}>
+                <View
+                  accessible
+                  accessibilityLabel={`${line.name}, de ${money(line.saved)} à ${money(line.after)}, moins ${money(line.part)}. ${text}`}
+                  style={styles.impactInner}>
+                  <View style={[styles.dot, { backgroundColor: tone(line.category) }]} />
+                  <View style={styles.rowCopy}>
+                    <Text numberOfLines={1} style={styles.rowName}>
+                      {line.name}
+                    </Text>
+                    <Text style={styles.rowSub}>
+                      {money(line.saved)} → <Text style={styles.rowSubStrong}>{money(line.after)}</Text>
+                    </Text>
+                    <Text style={[styles.rowSub, effect.kind === 'past_due' && styles.rowSubWarn]}>{text}</Text>
+                  </View>
+                  <Text style={styles.donePart}>− {money(line.part)}</Text>
                 </View>
-                <Text style={styles.donePart}>− {money(line.part)}</Text>
+                {offered ? (
+                  /* Le réglage du régime d'abord, l'autre à un toucher, un autre montant en troisième. */
+                  <View style={styles.choices}>
+                    {choiceOptions(fallback).map((option) => {
+                      const on = chosen.mode === option.mode;
+                      return (
+                        <Pressable
+                          key={option.mode}
+                          accessibilityRole="button"
+                          accessibilityState={{ selected: on }}
+                          accessibilityLabel={`${option.label} pour ${line.name}`}
+                          onPress={() => pick(line.goalId, option.mode)}
+                          style={[styles.chip, on && styles.chipOn]}>
+                          <Text style={[styles.chipText, on && styles.chipTextOn]}>{option.label}</Text>
+                        </Pressable>
+                      );
+                    })}
+                  </View>
+                ) : null}
+                {offered && chosen.mode === 'custom' ? (
+                  <View style={styles.customRow}>
+                    <TextInput
+                      accessibilityLabel={`Montant par mois pour ${line.name}`}
+                      keyboardType="decimal-pad"
+                      autoFocus
+                      selectionColor={colors.accent}
+                      value={customText[line.goalId] ?? ''}
+                      onChangeText={(text) =>
+                        setCustomText((current) => ({ ...current, [line.goalId]: amountInput(text) }))
+                      }
+                      placeholder="0"
+                      placeholderTextColor={colors.textSecondary}
+                      style={styles.customInput}
+                    />
+                    <Text style={styles.customSuffix}>{currency.symbol} par mois</Text>
+                  </View>
+                ) : null}
+                {customProblem ? <Text style={styles.customProblem}>{customProblem}</Text> : null}
               </View>
             );
           })}
         </Card>
         <Text style={styles.note}>
           {anyPlanned
-            ? 'ⓘ Les dates et les mensualités suivent le rythme de chaque projet. Pour en changer, passe par « Ajuster » sur sa fiche.'
+            ? "ⓘ Le réglage proposé est celui du rythme de chaque projet. En choisir un autre change le projet avec l'imprévu ; « Annuler cette opération » rendra le plan d'avant."
             : 'ⓘ Tes projets gardent leur fonctionnement, sans mensualité.'}
         </Text>
       </Screen>
@@ -526,6 +621,14 @@ export default function WithdrawScreen() {
   );
 }
 
+/** Les trois réglages, celui du régime du projet en premier. */
+function choiceOptions(fallback: WithdrawChoice): { mode: WithdrawChoice['mode']; label: string }[] {
+  const keepMonthly = { mode: 'keep_monthly' as const, label: 'Garder la mensualité' };
+  const keepDate = { mode: 'keep_date' as const, label: 'Garder la date' };
+  const custom = { mode: 'custom' as const, label: 'Autre montant' };
+  return fallback.mode === 'keep_monthly' ? [keepMonthly, keepDate, custom] : [keepDate, keepMonthly, custom];
+}
+
 /** Ce que la part fait au rythme du projet, en une ligne. */
 export function effectLine(effect: WithdrawEffect, money: (amount: number) => string): string {
   const monthYear = (iso: string) => {
@@ -545,7 +648,11 @@ export function effectLine(effect: WithdrawEffect, money: (amount: number) => st
         effect.reopened || monthYear(effect.endBefore) === monthYear(effect.endAfter)
           ? `fin en ${monthYear(effect.endAfter)}`
           : `fin ${monthYear(effect.endBefore)} → ${monthYear(effect.endAfter)}`;
-      return `${money(effect.monthly)} par mois · ${end}${back(effect.reopened)}`;
+      const monthly =
+        effect.monthlyBefore !== undefined && effect.monthlyBefore !== effect.monthly
+          ? `${money(effect.monthlyBefore)} → ${money(effect.monthly)}`
+          : money(effect.monthly);
+      return `${monthly} par mois · ${end}${back(effect.reopened)}`;
     }
     case 'classic': {
       const monthly =
@@ -625,6 +732,30 @@ const styles = StyleSheet.create({
     borderTopColor: colors.border,
   },
   rowFirst: { borderTopWidth: 0, paddingTop: 0 },
+  // L'écran d'impact : la ligne du projet, puis ses réglages en dessous, hors
+  // de l'élément accessible de la ligne pour que chaque réglage reste un bouton.
+  impactRow: {
+    paddingVertical: 12,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colors.border,
+  },
+  impactInner: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  choices: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 10, paddingLeft: 24 },
+  customRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 8, paddingLeft: 24 },
+  customInput: {
+    minWidth: 120,
+    paddingVertical: 8,
+    paddingHorizontal: 12,
+    borderWidth: 1,
+    borderColor: colors.accent,
+    borderRadius: radius.field,
+    backgroundColor: colors.card,
+    ...type.bodyStrong,
+    color: colors.text,
+    fontVariant: ['tabular-nums'],
+  },
+  customSuffix: { ...type.label, color: colors.textSecondary },
+  customProblem: { ...type.label, color: colors.accent, marginTop: 6, paddingLeft: 24 },
   check: {
     width: 24,
     height: 24,

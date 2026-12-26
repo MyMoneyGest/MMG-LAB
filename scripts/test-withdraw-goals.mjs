@@ -22,6 +22,10 @@ function load(file) {
 }
 
 const {
+  afterWithdrawal,
+  choiceOffered,
+  defaultChoice,
+  planChangeFor,
   previewWithdrawal,
   recentBalanceConfirmation,
   withdrawCandidates,
@@ -31,6 +35,7 @@ const {
   withdrawalEffect,
 } = load('src/lib/withdraw-goals.ts');
 const { projectedEndDate, suggestedAmount } = load('src/lib/plan.ts');
+const { normalizeMoney } = load('src/lib/currency.ts');
 
 const at = (year, month, day, hour = 9) => new Date(year, month - 1, day, hour, 0, 0, 0);
 // Le 2 décembre 2026 à midi ; les rappels tombent le 28.
@@ -184,6 +189,67 @@ assert.equal(withdrawalEffect({ ...voyage, targetDate: at(2026, 12, 1).toISOStri
 // Une part nulle ne fait rien.
 assert.deepEqual(withdrawalEffect(voiture, 0, now), { kind: 'none' });
 
+// --- Changer de régime à un toucher (suite de D3) -------------------------------------------------
+// Le réglage proposé en premier est celui du régime ; libre : rien à régler.
+assert.deepEqual(defaultChoice(voiture), { mode: 'keep_monthly' });
+assert.deepEqual(defaultChoice(voyage), { mode: 'keep_date' });
+assert.equal(defaultChoice(libre), null);
+assert.equal(choiceOffered(voiture, 200, now), true);
+assert.equal(choiceOffered(voyage, 100, now), true);
+assert.equal(choiceOffered(libre, 100, now), false);
+assert.equal(choiceOffered(atteint, 30, now), false, 'toujours atteint : rien à régler');
+assert.equal(choiceOffered(enRetard, 200, now), false, 'date passée : la fiche d’abord');
+// Le réglage du régime ne change rien au projet.
+assert.equal(planChangeFor(voiture, 200, { mode: 'keep_monthly' }, now), null);
+assert.equal(planChangeFor(voyage, 100, { mode: 'keep_date' }, now), null);
+assert.equal(planChangeFor(libre, 100, { mode: 'keep_monthly' }, now), null);
+assert.equal(planChangeFor(atteint, 30, { mode: 'keep_date' }, now), null);
+assert.equal(planChangeFor(voiture, 200, { mode: 'custom', monthly: 200 }, now), null, 'le même montant fixé');
+assert.equal(planChangeFor(voiture, 200, { mode: 'custom', monthly: 0 }, now), null);
+assert.deepEqual(withdrawalEffect(voiture, 200, now, { mode: 'keep_monthly' }), withdrawalEffect(voiture, 200, now));
+// Montant fixé, « Garder la date » : la date promise devient la cible, plus de montant fixé.
+const keepDate = planChangeFor(voiture, 200, { mode: 'keep_date' }, now);
+assert.deepEqual(keepDate, { targetDate: projectedEndDate(voiture, now).toISOString() });
+let eff = withdrawalEffect(voiture, 200, now, { mode: 'keep_date' });
+assert.equal(eff.kind, 'classic');
+assert.equal(eff.monthlyBefore, 200);
+assert.equal(eff.end, keepDate.targetDate);
+assert.ok(eff.monthlyAfter > 200, 'la mensualité monte pour tenir la date');
+const voitureClassique = { ...afterPart(voiture, 200), targetDate: keepDate.targetDate, plannedMonthly: undefined };
+assert.equal(eff.monthlyAfter, suggestedAmount(voitureClassique, now));
+// Classique, « Garder la mensualité » : la mensualité du moment devient le montant fixé, la date recule.
+const keepMonthly = planChangeFor(voyage, 100, { mode: 'keep_monthly' }, now);
+assert.equal(keepMonthly.plannedMonthly, normalizeMoney(suggestedAmount(voyage, now), 'EUR'));
+const voyageFixe = { ...afterPart(voyage, 100), plannedMonthly: keepMonthly.plannedMonthly };
+assert.equal(keepMonthly.targetDate, projectedEndDate(voyageFixe, now).toISOString());
+assert.ok(new Date(keepMonthly.targetDate) > new Date(voyage.targetDate), 'la date recule');
+eff = withdrawalEffect(voyage, 100, now, { mode: 'keep_monthly' });
+assert.equal(eff.kind, 'fixed');
+assert.equal(eff.monthly, keepMonthly.plannedMonthly);
+assert.equal(eff.monthlyBefore, keepMonthly.plannedMonthly, 'le même montant : la ligne ne dira pas de flèche');
+assert.equal(eff.endBefore, voyage.targetDate);
+assert.equal(eff.endAfter, keepMonthly.targetDate);
+// Un autre montant : montant fixé à ce montant, d'où qu'on parte.
+const autre = planChangeFor(voyage, 100, { mode: 'custom', monthly: 300 }, now);
+assert.equal(autre.plannedMonthly, 300);
+eff = withdrawalEffect(voyage, 100, now, { mode: 'custom', monthly: 300 });
+assert.equal(eff.kind, 'fixed');
+assert.equal(eff.monthly, 300);
+assert.equal(eff.monthlyBefore, normalizeMoney(suggestedAmount(voyage, now), 'EUR'));
+// Le montant fixé s'écrit dans la devise : en FCFA, pas de centimes (vu dans le simulateur : 138,64).
+const enFcfa = planChangeFor(voyage, 100, { mode: 'keep_monthly' }, now, 'XOF');
+assert.ok(Number.isInteger(enFcfa.plannedMonthly), 'FCFA : un entier');
+assert.equal(enFcfa.plannedMonthly, normalizeMoney(suggestedAmount(voyage, now), 'XOF'));
+const effFcfa = withdrawalEffect(voyage, 100, now, { mode: 'keep_monthly' }, 'XOF');
+assert.equal(effFcfa.monthlyBefore, effFcfa.monthly, 'arrondi des deux côtés : pas de flèche');
+assert.equal(planChangeFor(voyage, 100, { mode: 'custom', monthly: 0.4 }, now, 'XOF'), null, 'arrondi à zéro : rien');
+const moins = withdrawalEffect(voiture, 200, now, { mode: 'custom', monthly: 100 });
+assert.equal(moins.monthlyBefore, 200);
+assert.equal(moins.monthly, 100);
+assert.ok(new Date(moins.endAfter) > new Date(withdrawalEffect(voiture, 200, now).endAfter), 'à 100 au lieu de 200, la date recule davantage');
+// Le projet simulé après la part sert à tout cela.
+assert.equal(afterWithdrawal(voyage, 100, now).contributions.at(-1).amount, 100);
+
 // --- D4 : un solde réel confirmé il y a peu -------------------------------------------------------
 const confirmee = {
   ...voiture,
@@ -228,4 +294,4 @@ for (let i = 0; i < 300; i += 1) {
   }
 }
 
-console.log('Tests imprévu par projets : candidats, prorata, parts fixées, refus, devises, effets par régime, solde réel et phrases validés.');
+console.log('Tests imprévu par projets : candidats, prorata, parts fixées, refus, devises, effets par régime, changement de régime, solde réel et phrases validés.');

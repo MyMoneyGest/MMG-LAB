@@ -206,9 +206,9 @@ assert.match(withdraw, /'Épargne libre · rien à ajuster'/);
 assert.match(withdraw, /'Objectif toujours atteint'/);
 assert.match(withdraw, /par mois · \$\{end\}\$\{back\(effect\.reopened\)\}/);
 assert.match(withdraw, /Date cible dépassée · /);
-assert.match(withdraw, /passe par « Ajuster » sur sa fiche/);
+assert.match(withdraw, /« Annuler cette opération » rendra le plan d'avant\./);
 // Puis la confirmation, et l'inverse du geste (lot C).
-assert.match(withdraw, /await confirmSplitWithdrawal\(\s*served\.map\(\(line\) => \(\{ goalId: line\.goalId, amount: line\.part \}\)\)\s*\)/);
+assert.match(withdraw, /await confirmSplitWithdrawal\(\s*impactRows\.map\(\(row\) => \(\{\s*goalId: row\.line\.goalId,\s*amount: row\.line\.part,\s*\.\.\.\(row\.plan \? \{ plan: row\.plan \} : \{\}\),\s*\}\)\)\s*\)/);
 assert.match(withdraw, /title="Imprévu enregistré"/);
 assert.match(withdraw, /Solde après cet imprévu · \{money\(row\.after\)\}/);
 assert.match(withdraw, /<Text style=\{styles\.undoLinkText\}>Annuler cette opération<\/Text>/);
@@ -223,13 +223,48 @@ const withdrawAction = actions.match(/export async function confirmSplitWithdraw
 assert.ok(withdrawAction, 'confirmSplitWithdrawal doit exister');
 assert.match(withdrawAction, /const splitId = `event-\$\{Date\.now\(\)\}-/);
 assert.match(withdrawAction, /if \(!\(part\.amount > 0\)\) continue;/);
-assert.match(withdrawAction, /await recordWithdrawal\(goal, part\.amount, splitId\);/);
+assert.match(withdrawAction, /await recordWithdrawal\(goal, part\.amount, splitId, part\.plan\);/);
 assert.equal((withdrawAction.match(/scheduleNudges\(\)/g) ?? []).length, 1);
 assert.match(withdrawAction, /return splitId;/);
 const recordAction = actions.match(/async function recordWithdrawal[\s\S]*?\n}/)?.[0];
 assert.ok(recordAction, 'recordWithdrawal doit exister');
 assert.match(recordAction, /await reschedule\(goal\.id\);/);
 assert.doesNotMatch(recordAction, /scheduleNudges/);
+
+// --- Changer de régime à un toucher après un imprévu (suite de D3) -------------------
+// Le réglage du régime d'abord, l'autre à un toucher, un autre montant en
+// troisième ; le projet change avec l'imprévu, et l'annulation rend le plan d'avant.
+const types = read('src/lib/types.ts');
+assert.match(types, /export interface PlanFields \{\s*targetDate: string;\s*plannedMonthly\?: number;\s*\}/);
+assert.match(types, /planChange\?: \{ before: PlanFields; after: PlanFields \};/);
+assert.match(withdraw, /const offered = choiceOffered\(goal, line\.part, today\);/);
+assert.match(withdraw, /const fallback: WithdrawChoice = defaultChoice\(goal\) \?\? \{ mode: 'keep_date' \};/);
+assert.match(withdraw, /const effect = customProblem\s*\? line\.effect\s*: withdrawalEffect\(goal, line\.part, today, choice, currencyCode\);/);
+assert.match(withdraw, /const plan = customProblem \? null : planChangeFor\(goal, line\.part, choice, today, currencyCode\);/);
+// Le montant tapé se met en forme comme les parts, dans la devise.
+assert.match(withdraw, /setCustomText\(\(current\) => \(\{ \.\.\.current, \[line\.goalId\]: amountInput\(text\) \}\)\)/);
+assert.match(withdraw, /label: 'Garder la mensualité'/);
+assert.match(withdraw, /label: 'Garder la date'/);
+assert.match(withdraw, /label: 'Autre montant'/);
+assert.match(withdraw, /fallback\.mode === 'keep_monthly' \? \[keepMonthly, keepDate, custom\] : \[keepDate, keepMonthly, custom\]/);
+assert.match(withdraw, /accessibilityLabel=\{`Montant par mois pour \$\{line\.name\}`\}/);
+assert.match(withdraw, /'Indique un montant par mois\.'/);
+assert.match(withdraw, /`Il reste \$\{money\(remainingAfter\)\} à mettre de côté\. Réduis le montant\.`/);
+assert.match(withdraw, /disabled=\{!canContinue \|\| !choicesValid\}/);
+assert.match(withdraw, /planChanged: impactRows\.some\(\(row\) => row\.plan !== null\)/);
+assert.match(withdraw, /Les soldes\$\{done\.planChanged \? ', les rythmes' : ''\} et les rappels/);
+// Les réglages vivent hors de l'élément accessible de la ligne : chacun reste un bouton.
+assert.match(withdraw, /<View key=\{line\.goalId\} style=\{\[styles\.impactRow, index === 0 && styles\.rowFirst\]\}>\s*<View\s+accessible/);
+// Dans les actions : le plan d'avant et le plan posé voyagent avec la ligne.
+assert.match(actions, /export interface WithdrawPart \{\s*goalId: string;\s*amount: number;[\s\S]{0,120}plan\?: PlanFields;\s*\}/);
+assert.match(recordAction, /plan\?: PlanFields/);
+assert.match(recordAction, /c\.id === contribution\.id \? \{ \.\.\.c, planChange \} : c/);
+assert.match(recordAction, /targetDate: plan\.targetDate,\s*plannedMonthly: plan\.plannedMonthly,/);
+// L'annulation rend le plan d'avant, seulement si le plan posé est encore celui du projet.
+const honest = actions.match(/async function removeContributionsHonestly[\s\S]*?\n}/)?.[0];
+assert.ok(honest, 'removeContributionsHonestly doit exister');
+assert.match(honest, /goal\.targetDate === change\.after\.targetDate &&\s*goal\.plannedMonthly === change\.after\.plannedMonthly/);
+assert.match(honest, /\{ targetDate: change\.before\.targetDate, plannedMonthly: change\.before\.plannedMonthly \}/);
 
 // --- Lot G : le budget au deuxième projet ------------------------------------------
 // L'écran de création connaissait déjà l'effort des autres projets et le mois
@@ -265,7 +300,9 @@ assert.match(history, /Solde réel confirmé depuis : cette opération ne peut p
 assert.match(history, /await undoByKey\(undoAsk\.key\);/);
 assert.match(history, /totalWithoutGesture\(goals, undoAsk\.key\)/);
 assert.match(history, /cancelLabel="Conserver"\s+confirmLabel="Annuler la saisie"/);
-assert.match(history, /sera retiré de l'historique\. Les soldes et les rappels retrouveront leur valeur d'avant\. Le total reviendra à/);
+assert.match(history, /sera retiré de l'historique\. \$\{back\} retrouveront leur valeur d'avant\. Le total reviendra à/);
+assert.match(history, /planChanged \? 'Les soldes, les rythmes et les rappels' : 'Les soldes et les rappels'/);
+assert.match(history, /gestureChangesPlan\(goals, undoAsk\.key\)/);
 // Écran de lecture : l'œil s'applique, pas de poids ni de serif.
 assert.doesNotMatch(history, /\bmoney\(/);
 assert.doesNotMatch(history, /fontWeight|serif/);

@@ -31,7 +31,7 @@ import {
   scheduleNudges,
 } from './notifications';
 import { newGoalId, useStore } from './store';
-import { Contribution, Goal, GoalCategory, NudgeRhythm, SavingsMode, SavingsRhythm } from './types';
+import { Contribution, Goal, GoalCategory, NudgeRhythm, PlanFields, SavingsMode, SavingsRhythm } from './types';
 import type { RebalanceReason } from './types';
 import { normalizeMoney } from './currency';
 import type { CurrencyCode } from './currency';
@@ -266,12 +266,23 @@ async function removeContributionsHonestly(
   const ids = new Set(contributionIds);
   const contributions = goal.contributions.filter((c) => !ids.has(c.id));
   if (contributions.length === goal.contributions.length) return;
+  // Un imprévu qui avait changé le régime : le plan d'avant revient, si le
+  // plan qu'il avait posé est encore celui du projet. Sinon, un réglage fait
+  // depuis est le dernier mot, et on ne le défait pas.
+  const change = goal.contributions.find((c) => ids.has(c.id) && c.planChange)?.planChange;
+  const planStillHis =
+    change !== undefined &&
+    goal.targetDate === change.after.targetDate &&
+    goal.plannedMonthly === change.after.plannedMonthly;
   useStore.getState().updateGoal(goalId, {
     contributions,
     // Les anciens projets sans cycles n'ont jamais rien soldé par identifiant :
     // on ne leur invente pas une liste vide, la migration paresseuse s'en charge.
     ...(goal.reminderCycles
       ? { reminderCycles: reopenCyclesSettledBy(goal.reminderCycles, contributionIds) }
+      : {}),
+    ...(change && planStillHis
+      ? { targetDate: change.before.targetDate, plannedMonthly: change.before.plannedMonthly }
       : {}),
   });
   await reschedule(goalId);
@@ -329,10 +340,20 @@ export async function undoSmallAmount(goal: Goal, contributionId: string): Promi
  * Écrit un imprévu sur un projet et reprogramme ses rappels : un projet atteint
  * redevient actif dès que le reste à atteindre est positif. Les petits points,
  * communs à toute l'app, sont replanifiés par l'appelant, une fois par geste.
+ *
+ * `plan` : le régime change avec l'imprévu (« Garder la date » sur un montant
+ * fixé, « Garder la mensualité » ou un autre montant sur un classique). Le
+ * plan d'avant et le plan posé voyagent avec la ligne, pour que l'annulation
+ * rende l'ancien : l'instantané vit dans les données, pas dans l'écran.
  */
-async function recordWithdrawal(goal: Goal, amount: number, splitId?: string): Promise<void> {
+async function recordWithdrawal(
+  goal: Goal,
+  amount: number,
+  splitId?: string,
+  plan?: PlanFields
+): Promise<void> {
   const state = useStore.getState();
-  state.logContribution(
+  const contribution = state.logContribution(
     goal.id,
     'withdrawal',
     normalizeMoney(amount, state.currencyCode),
@@ -340,6 +361,23 @@ async function recordWithdrawal(goal: Goal, amount: number, splitId?: string): P
     undefined,
     splitId
   );
+  if (plan) {
+    const planChange = {
+      before: {
+        targetDate: goal.targetDate,
+        ...(goal.plannedMonthly !== undefined ? { plannedMonthly: goal.plannedMonthly } : {}),
+      },
+      after: plan,
+    };
+    const current = useStore.getState().goals.find((g) => g.id === goal.id);
+    state.updateGoal(goal.id, {
+      targetDate: plan.targetDate,
+      plannedMonthly: plan.plannedMonthly,
+      contributions: (current?.contributions ?? []).map((c) =>
+        c.id === contribution.id ? { ...c, planChange } : c
+      ),
+    });
+  }
   await reschedule(goal.id);
   track('contribution_logged', {
     goalId: goal.id,
@@ -364,6 +402,8 @@ export async function withdraw(goal: Goal, amount: number, splitId?: string): Pr
 export interface WithdrawPart {
   goalId: string;
   amount: number;
+  /** Le régime change avec l'imprévu : les champs du plan à poser. Absent = rien. */
+  plan?: PlanFields;
 }
 
 /**
@@ -379,7 +419,7 @@ export async function confirmSplitWithdrawal(parts: readonly WithdrawPart[]): Pr
     if (!(part.amount > 0)) continue;
     const goal = useStore.getState().goals.find((g) => g.id === part.goalId);
     if (!goal) continue;
-    await recordWithdrawal(goal, part.amount, splitId);
+    await recordWithdrawal(goal, part.amount, splitId, part.plan);
   }
   await scheduleNudges();
   return splitId;

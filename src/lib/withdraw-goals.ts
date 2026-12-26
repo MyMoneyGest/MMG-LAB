@@ -10,7 +10,7 @@ import {
   suggestedAmount,
 } from './plan';
 import { fromUnits, splitWithdrawal, toUnits } from './split';
-import type { Goal } from './types';
+import type { Goal, PlanFields } from './types';
 
 // Le pont entre les projets et le moteur pour un IMPRÉVU (lot F, 26/12/2026) :
 // une dépense déjà faite, prise sur l'argent mis de côté. 100 % pur, comme
@@ -23,9 +23,14 @@ import type { Goal } from './types';
 //
 // L'effet sur le rythme suit le RÉGIME du projet (D3, recommandation de la
 // revue) : à montant fixé, le montant tient et la date recule ; classique, la
-// date tient et la mensualité monte ; libre, rien à ajuster. Rien n'est changé
-// dans le projet : ces conséquences sont celles que `plan.ts` tire déjà d'un
-// retrait. Changer de régime reste le geste d'« Ajuster », sur la fiche.
+// date tient et la mensualité monte ; libre, rien à ajuster. Ces conséquences
+// sont celles que `plan.ts` tire déjà d'un retrait.
+//
+// Le réglage du régime est proposé en premier, et l'autre est à un toucher
+// (« Garder la date » sur un montant fixé, « Garder la mensualité » ou un
+// autre montant sur un classique) : le projet change alors de régime avec
+// l'imprévu, et l'annulation du geste rend le plan d'avant (`planChange` sur
+// la contribution, relu par `actions.ts`).
 
 export interface WithdrawLine {
   goalId: string;
@@ -49,8 +54,19 @@ export type WithdrawEffect =
   | { kind: 'free' }
   /** L'objectif reste atteint malgré la part. */
   | { kind: 'reached' }
-  /** Montant fixé : le montant tient, la date d'arrivée recule. */
-  | { kind: 'fixed'; monthly: number; endBefore: string; endAfter: string; reopened: boolean }
+  /**
+   * Montant fixé : le montant tient, la date d'arrivée recule. `monthlyBefore`
+   * n'est là que si le réglage a changé le montant (classique passé en fixé,
+   * ou un autre montant).
+   */
+  | {
+      kind: 'fixed';
+      monthly: number;
+      monthlyBefore?: number;
+      endBefore: string;
+      endAfter: string;
+      reopened: boolean;
+    }
   /** Classique : la date tient, la mensualité monte. */
   | { kind: 'classic'; monthlyBefore: number; monthlyAfter: number; end: string; reopened: boolean }
   /** Classique dont la date cible est passée : plus d'échéancier, à ajuster. */
@@ -84,8 +100,68 @@ export function withdrawPresets(currencyCode: CurrencyCode): number[] {
     : [20, 50, 100, 200];
 }
 
+/** Le réglage des échéances choisi pour un projet servi, sur l'écran d'impact. */
+export type WithdrawChoice =
+  | { mode: 'keep_monthly' }
+  | { mode: 'keep_date' }
+  | { mode: 'custom'; monthly: number };
+
+/**
+ * Le réglage proposé en premier : celui du régime du projet (D3). Un projet
+ * libre n'a pas d'échéances à régler.
+ */
+export function defaultChoice(goal: Goal): WithdrawChoice | null {
+  if (goalSavingsMode(goal) === 'free') return null;
+  return goalPlannedMonthly(goal) !== null ? { mode: 'keep_monthly' } : { mode: 'keep_date' };
+}
+
+/**
+ * Un réglage a-t-il un sens pour cette part ? Non pour un projet libre, un
+ * objectif qui reste atteint, ou une date cible passée (la fiche d'abord).
+ */
+export function choiceOffered(goal: Goal, part: number, now: Date = new Date()): boolean {
+  const effect = withdrawalEffect(goal, part, now);
+  return effect.kind === 'fixed' || effect.kind === 'classic';
+}
+
+/**
+ * Ce que le réglage écrit dans le projet, ou `null` quand il ne change rien
+ * (c'est déjà son régime, le projet est libre ou atteint, le montant est le
+ * même). « Garder la date » sur un montant fixé : la date promise devient la
+ * cible et le montant s'en déduit. « Garder la mensualité » sur un classique :
+ * la mensualité du moment devient le montant fixé, et la date recule. Un
+ * autre montant : montant fixé, à ce montant, d'où qu'on parte.
+ */
+export function planChangeFor(
+  goal: Goal,
+  part: number,
+  choice: WithdrawChoice,
+  now: Date = new Date(),
+  currencyCode: CurrencyCode = DEFAULT_CURRENCY
+): PlanFields | null {
+  if (goalSavingsMode(goal) === 'free') return null;
+  const after = afterWithdrawal(goal, part, now);
+  if (remainingAmount(after) <= 0) return null;
+  const fixedMonthly = goalPlannedMonthly(goal);
+  const toFixed = (raw: number): PlanFields | null => {
+    // Un montant fixé s'écrit dans la devise : pas de 138,64 FCFA.
+    const monthly = normalizeMoney(raw, currencyCode);
+    if (!(monthly > 0) || monthly === fixedMonthly) return null;
+    const switched = { ...after, plannedMonthly: monthly };
+    return { targetDate: projectedEndDate(switched, now).toISOString(), plannedMonthly: monthly };
+  };
+  switch (choice.mode) {
+    case 'keep_monthly':
+      return fixedMonthly !== null ? null : toFixed(suggestedAmount(goal, now));
+    case 'keep_date':
+      return fixedMonthly === null ? null : { targetDate: projectedEndDate(goal, now).toISOString() };
+    case 'custom':
+      return toFixed(choice.monthly);
+  }
+}
+
 /** Le projet tel qu'il serait après la part, pour relire ses conséquences avec `plan.ts`. */
-function afterWithdrawal(goal: Goal, part: number, now: Date): Goal {
+export function afterWithdrawal(goal: Goal, part: number, now: Date): Goal {
   return {
     ...goal,
     contributions: [
@@ -101,15 +177,47 @@ function sameCalendarMonth(a: Date, b: Date): boolean {
 
 /**
  * Ce qu'une part fait au rythme de ce projet. Rien n'est inventé : on relit le
- * projet comme `plan.ts` le relira une fois la part notée.
+ * projet comme `plan.ts` le relira une fois la part notée, au régime du projet
+ * ou à celui du réglage choisi.
  */
-export function withdrawalEffect(goal: Goal, part: number, now: Date = new Date()): WithdrawEffect {
+export function withdrawalEffect(
+  goal: Goal,
+  part: number,
+  now: Date = new Date(),
+  choice?: WithdrawChoice,
+  currencyCode: CurrencyCode = DEFAULT_CURRENCY
+): WithdrawEffect {
   if (!(part > 0)) return { kind: 'none' };
   const after = afterWithdrawal(goal, part, now);
   if (remainingAmount(after) <= 0) return { kind: 'reached' };
   if (goalSavingsMode(goal) === 'free') return { kind: 'free' };
   const reopened = remainingAmount(goal) <= 0;
   const monthly = goalPlannedMonthly(goal);
+  const change = choice ? planChangeFor(goal, part, choice, now, currencyCode) : null;
+  if (change) {
+    const switched = { ...after, targetDate: change.targetDate, plannedMonthly: change.plannedMonthly };
+    // Arrondi comme le montant posé : « Garder la mensualité » ne montre pas de flèche.
+    const monthlyBefore = normalizeMoney(monthly ?? suggestedAmount(goal, now), currencyCode);
+    if (change.plannedMonthly !== undefined) {
+      // Vers le montant fixé : ce montant tient, la date recule.
+      return {
+        kind: 'fixed',
+        monthly: change.plannedMonthly,
+        monthlyBefore,
+        endBefore: projectedEndDate(goal, now).toISOString(),
+        endAfter: projectedEndDate(switched, now).toISOString(),
+        reopened,
+      };
+    }
+    // Vers le classique : la date promise tient, la mensualité monte.
+    return {
+      kind: 'classic',
+      monthlyBefore,
+      monthlyAfter: suggestedAmount(switched, now),
+      end: change.targetDate,
+      reopened,
+    };
+  }
   if (monthly !== null) {
     return {
       kind: 'fixed',
