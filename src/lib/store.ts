@@ -74,9 +74,16 @@ interface MMGState {
    * commentaire sur la valeur initiale.
    */
   hideAmounts: boolean;
+  /**
+   * Le mot d'accueil de l'écran d'ensemble a été vu. Dès deux projets, l'app
+   * s'ouvre sur cet écran et non plus sur une fiche : on le dit une fois, pas
+   * à chaque ouverture. Réglage de ce téléphone, hors sauvegarde.
+   */
+  overviewIntroSeen?: boolean;
 
   setLocale: (locale: { country?: string; currencyCode: CurrencyCode }) => void;
   setHideAmounts: (hidden: boolean) => void;
+  setOverviewIntroSeen: () => void;
   setMeasureUsage: (enabled: boolean) => void;
   convertLocale: (locale: {
     country?: string;
@@ -166,6 +173,8 @@ export const useStore = create<MMGState>()(
       setBudget: (budget) => set({ budget }),
 
       setHideAmounts: (hideAmounts) => set({ hideAmounts }),
+
+      setOverviewIntroSeen: () => set({ overviewIntroSeen: true }),
 
       // Couper efface aussi la file : un événement en attente ne doit pas partir
       // après l'opposition, ni ressortir si la mesure est rallumée un jour.

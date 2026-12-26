@@ -156,10 +156,18 @@ assert.deepEqual(p.lines.map((l) => l.goalId), ['voiture', 'voyage']);
 p = previewSplit([voiture, voyage], 300, { voyage: 0 }, 'EUR', now);
 assert.deepEqual(p.lines.map((l) => [l.part, l.outcome, l.locked]), [[300, 'settle', false], [0, 'none', true]]);
 assert.equal(byId(p, 'voyage').intent, undefined);
-// Fixer une part plus petite que l'échéance : elle reste un surplus, fixée ;
-// le reste va à l'autre.
+// Fixer une part plus petite que l'échéance : elle la note quand même, la
+// personne l'a choisie, comme sur la fiche (approuvé par Patrick le 26/12) ;
+// le reste va à l'autre. D1 ne vaut que pour une part calculée.
 p = previewSplit([voiture, voyage], 300, { voiture: 50 }, 'EUR', now);
-assert.deepEqual(p.lines.map((l) => [l.part, l.outcome, l.locked]), [[50, 'surplus', true], [250, 'settle', false]]);
+assert.deepEqual(p.lines.map((l) => [l.part, l.outcome, l.locked]), [[50, 'settle', true], [250, 'settle', false]]);
+assert.equal(byId(p, 'voiture').intent, 'settle_current');
+// Même chose face à une dette : la part fixée la solde, comme le ferait la fiche.
+p = previewSplit([{ ...voiture, nextReminderAt: at(2026, 11, 28).toISOString() }, voyage], 150, { voiture: 50 }, 'EUR', now);
+assert.deepEqual(byId(p, 'voiture'), { ...byId(p, 'voiture'), part: 50, outcome: 'settle', intent: 'settle_current', locked: true });
+// Un projet pas encore démarré fixé reste de l'avance : rien n'est dû.
+p = previewSplit([voiture, aVenir], 300, { 'a-venir': 50 }, 'EUR', now);
+assert.deepEqual([byId(p, 'a-venir').outcome, byId(p, 'a-venir').intent], ['surplus', 'keep_surplus']);
 // Une part fixée au-delà de ce qu'il reste est ramenée au reste.
 p = previewSplit([voiture, { ...voyage, targetAmount: 120 }], 300, { voyage: 500 }, 'EUR', now);
 assert.equal(byId(p, 'voyage').part, 120);
@@ -226,6 +234,7 @@ assert.deepEqual(p.lines.map((l) => l.category), ['car', 'car']);
 assert.equal(monthDues(p.lines), 300, 'la somme « du mois » : ce que les échéances attendent');
 assert.equal(splitExplanation(p.lines, false), 'Les parts suivent ce que chaque échéance attend ce mois-ci.');
 assert.match(splitExplanation(p.lines, true), /^Fixe une somme ou décoche un projet/);
+assert.match(splitExplanation(p.lines, true), /Une somme que tu fixes note son échéance, même plus petite\.$/);
 // En retard, ce mois-ci, déjà couvert : trois états, et la somme du mois compte
 // le retard mais pas ce qui est déjà couvert.
 p = previewSplit([enDette, dejaNote, libre, aVenir], 10, {}, 'EUR', now);
@@ -269,7 +278,11 @@ for (let i = 0; i < 500; i += 1) {
     assert.ok(line.part >= 0 && line.part <= line.remaining + 1e-9, `scénario ${i} : part dans les bornes`);
     assert.equal(line.part > 0, line.intent !== undefined, `scénario ${i} : une intention par part qui part`);
     if (line.kind === 'planned' && line.part > 0) {
-      assert.equal(line.outcome, line.part >= line.due ? 'settle' : 'surplus', `scénario ${i} : D1`);
+      assert.equal(
+        line.outcome,
+        line.locked || line.part >= line.due ? 'settle' : 'surplus',
+        `scénario ${i} : D1 pour une part calculée, choix de la personne pour une part fixée`
+      );
     }
   }
 }

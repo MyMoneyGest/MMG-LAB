@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 
+import { AppDialog } from '@/components/app-dialog';
 import { AppHeader } from '@/components/app-header';
 import { Button, Card, Screen } from '@/components/ui';
 import { colors, fonts, progressColor, radius, type } from '@/constants/theme';
@@ -52,6 +53,8 @@ export default function ProjectsScreen() {
   const lastViewedGoalId = useStore((s) => s.lastViewedGoalId);
   const hideAmounts = useStore((s) => s.hideAmounts);
   const setHideAmounts = useStore((s) => s.setHideAmounts);
+  const overviewIntroSeen = useStore((s) => s.overviewIntroSeen);
+  const setOverviewIntroSeen = useStore((s) => s.setOverviewIntroSeen);
   const { glance } = useMoney();
 
   useEffect(() => useStore.persist.onFinishHydration(() => setHydrated(true)), []);
@@ -207,6 +210,18 @@ export default function ProjectsScreen() {
           </Card>
         </>
       ) : null}
+
+      {/* Le jour du deuxième projet, l'app ne s'ouvre plus sur une fiche : on
+          le dit une fois, ici, plutôt que de laisser chercher « où est passé
+          mon écran ? » (approuvé par Patrick le 26/12/2026). */}
+      <AppDialog
+        visible={!overviewIntroSeen}
+        eyebrow="Mes projets"
+        title="Tes projets, d'un coup d'œil"
+        message="À partir de deux projets, l'app s'ouvre ici : le total mis de côté, chaque projet avec son mois, et un seul geste pour répartir un versement entre eux. Touche un projet pour retrouver sa fiche, comme avant."
+        confirmLabel="Compris"
+        onClose={() => setOverviewIntroSeen()}
+      />
     </Screen>
   );
 }

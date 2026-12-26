@@ -155,9 +155,17 @@ export function previewSplit(
 
   const lines: SplitLine[] = candidates.map((c, i) => {
     const partUnits = parts?.[i] ?? 0;
-    // Mode libre : la moindre part note l'échéance. Sinon la règle D1.
-    const outcome: CycleOutcome =
-      c.kind === 'free' ? (partUnits > 0 ? 'settle' : 'none') : cycleOutcome(partUnits, c.due);
+    // Mode libre : la moindre part note l'échéance. Une part FIXÉE par la
+    // personne sur un projet guidé aussi, même plus petite que l'échéance :
+    // elle l'a choisie, c'est le geste de la fiche (« n'importe quel montant
+    // rattaché à un cycle le solde »). D1 ne vaut que pour une part calculée
+    // par le moteur (approuvé par Patrick le 26/12/2026).
+    const chosen = c.kind === 'free' || (c.locked && c.kind === 'planned');
+    const outcome: CycleOutcome = chosen
+      ? partUnits > 0
+        ? 'settle'
+        : 'none'
+      : cycleOutcome(partUnits, c.due);
     const intent: ContributionIntent | undefined =
       outcome === 'settle' ? 'settle_current' : outcome === 'surplus' ? 'keep_surplus' : undefined;
     return {
@@ -190,7 +198,9 @@ export function monthDues(lines: readonly SplitLine[]): number {
 
 /** La règle du calcul, dite en une phrase selon les projets présents. */
 export function splitExplanation(lines: readonly SplitLine[], custom: boolean): string {
-  if (custom) return "Fixe une somme ou décoche un projet pour l'exclure. Les autres parts s'ajustent.";
+  if (custom) {
+    return "Fixe une somme ou décoche un projet pour l'exclure. Les autres parts s'ajustent. Une somme que tu fixes note son échéance, même plus petite.";
+  }
   if (!lines.length) return '';
   if (lines.every((line) => line.kind === 'free')) {
     return 'À parts égales entre les projets libres, dans la limite de leurs objectifs.';

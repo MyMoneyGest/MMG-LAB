@@ -31,6 +31,14 @@ assert.match(screen, /if \(goals\.length < 2\) return <Redirect href="\/" \/>;/)
 // C'est un accueil : salutation, pas de retour.
 assert.match(screen, /<AppHeader greeting title="Mes projets" \/>/);
 assert.doesNotMatch(screen, /showBack/);
+// Le jour du deuxième projet, un mot, une seule fois, retenu sur ce téléphone.
+assert.match(screen, /<AppDialog\s+visible=\{!overviewIntroSeen\}/);
+assert.match(screen, /title="Tes projets, d'un coup d'œil"/);
+assert.match(screen, /confirmLabel="Compris"\s+onClose=\{\(\) => setOverviewIntroSeen\(\)\}/);
+const store = read('src/lib/store.ts');
+assert.match(store, /overviewIntroSeen\?: boolean;/);
+assert.match(store, /setOverviewIntroSeen: \(\) => set\(\{ overviewIntroSeen: true \}\),/);
+assert.doesNotMatch(read('src/lib/backup.ts'), /overviewIntroSeen/, 'réglage de ce téléphone, hors sauvegarde');
 // Et la fiche devient un détail dès deux projets : retour vers l'ensemble,
 // salutation seulement quand elle est l'accueil.
 assert.match(goal, /\{goals\.length >= 2 \? \(\s*<AppHeader showBack fallbackHref="\/projects" currentGoalId=\{goal\.id\} \/>\s*\) : \(\s*<AppHeader greeting currentGoalId=\{goal\.id\} title=\{goal\.name\} \/>\s*\)\}/);
