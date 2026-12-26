@@ -94,7 +94,9 @@ interface MMGState {
     type: ContributionType,
     amount: number,
     allocation?: ContributionAllocation,
-    cycleId?: string
+    cycleId?: string,
+    /** Identifiant partagé par toutes les parts d'un même geste réparti. */
+    splitId?: string
   ) => Contribution;
   /** Efface un geste qui vient d'être noté par erreur. */
   removeContribution: (goalId: string, contributionId: string) => void;
@@ -193,7 +195,7 @@ export const useStore = create<MMGState>()(
           lastViewedGoalId: s.lastViewedGoalId === id ? undefined : s.lastViewedGoalId,
         })),
 
-      logContribution: (goalId, type, amount, allocation, cycleId) => {
+      logContribution: (goalId, type, amount, allocation, cycleId, splitId) => {
         const contribution: Contribution = {
           id: `contrib-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
           type,
@@ -201,6 +203,9 @@ export const useStore = create<MMGState>()(
           date: new Date().toISOString(),
           allocation,
           cycleId,
+          // Posé seulement quand il existe : un geste sur un seul projet n'en a
+          // pas, et son historique reste identique à celui d'avant.
+          ...(splitId ? { splitId } : {}),
         };
         set((s) => ({
           goals: s.goals.map((g) =>

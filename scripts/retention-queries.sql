@@ -26,9 +26,19 @@
 --    app_open             → country, currencyCode
 --    goal_created         → category, rhythm, savingsMode, activationDelayDays,
 --                           country, currencyCode
---    contribution_logged  → type ('deposit'/'withdrawal'), source
+--    contribution_logged  → type ('deposit'/'withdrawal'), source, splitId
 --       (AUCUN montant transmis, même en tranche : seul le fait qu'un versement a
 --        eu lieu est enregistré. La mesure de rétention n'a besoin que de ça.)
+--       source : 'one_tap', 'custom_amount', 'small_amount', puis, à partir du
+--        build qui suit le 26/12/2026, 'split' (versement réparti entre plusieurs
+--        projets) et 'event' (imprévu : une dépense prise sur l'épargne).
+--       splitId : présent quand le geste a été réparti ; TOUTES les parts d'un
+--        même geste portent le même, une ligne par projet servi. Pour compter des
+--        GESTES et non des lignes :
+--        count(distinct coalesce(metadata->>'splitId', id::text)).
+--        Les requêtes de rétention comptent des personnes
+--        (count(distinct install_id)), elles ne sont pas faussées par le nombre
+--        de parts (cf. 5.e).
 --    rebalance_decided    → choice ('applied'/'kept'/'deferred')
 --    nudge_shown          → trigger ('mid_cycle'/'inactivity' jusqu'à la 2.3.0, puis
 --                           'first_weeks'/'weekly'/'three_days'/'season')
@@ -572,3 +582,30 @@ select
   count(*) filter (where event_type = 'reminder_postponed') as rappels_reportes,
   count(*) filter (where event_type = 'goal_deleted')       as projets_supprimes
 from events_reels;
+
+-- 5.e  ⭐ LES GESTES RÉPARTIS (à partir du build qui suit le 26/12/2026).
+--      Un versement réparti entre trois projets écrit TROIS lignes
+--      contribution_logged, une par projet, toutes avec le même splitId. Compter
+--      count(*) triplerait donc le geste. Ici : un geste = un splitId (ou une
+--      ligne seule quand il n'y en a pas), avec le nombre de projets servis.
+--      La question à laquelle ça répond : les gens notent-ils une somme pour tous
+--      leurs projets d'un coup, ou projet par projet ? Et l'imprévu sert-il ?
+with gestes as (
+  select coalesce(metadata->>'splitId', id::text) as geste,
+         min(coalesce(metadata->>'source', 'inconnu (avant 2.3.0)')) as chemin,
+         min(metadata->>'type')                   as nature,
+         count(*)                                  as projets_servis,
+         min(install_id)                           as install_id
+  from events_reels
+  where event_type = 'contribution_logged'
+  group by 1
+)
+select chemin,
+       nature,
+       count(*)                                           as gestes,
+       count(distinct install_id)                         as personnes,
+       round(avg(projets_servis), 2)                      as projets_par_geste,
+       count(*) filter (where projets_servis > 1)         as gestes_repartis
+from gestes
+group by chemin, nature
+order by gestes desc;

@@ -50,11 +50,19 @@ export interface NewGoalInput {
   plannedMonthly?: number;
 }
 
+/**
+ * Chemin par lequel un geste a été noté. Il part dans la mesure d'usage, jamais
+ * dans les données de la personne. `split` : un versement réparti entre
+ * plusieurs projets ; `event` : un imprévu, une dépense prise sur l'épargne.
+ * Les deux portent un `splitId` en métadonnée, pour qu'un geste compte une fois.
+ */
 export type ContributionSource =
   | 'one_tap'
   | 'custom_amount'
   | 'small_amount'
-  | 'test_notification';
+  | 'test_notification'
+  | 'split'
+  | 'event';
 
 /** Change le pays/la devise, avec conversion explicite optionnelle des données locales. */
 export async function changeLocale(
@@ -137,12 +145,19 @@ async function reschedule(goalId: string): Promise<void> {
   useStore.getState().updateGoal(goalId, scheduled);
 }
 
-/** Enregistre un versement avec rattachement dette/cycle ou surplus explicite. */
+/**
+ * Enregistre un versement avec rattachement dette/cycle ou surplus explicite.
+ *
+ * `splitId` relie cette part aux autres parts du même geste réparti : il est
+ * posé sur la contribution et transmis à la mesure, où un geste compte une fois
+ * quel que soit le nombre de projets servis.
+ */
 export async function confirmContribution(
   goal: Goal,
   amount: number,
   source: ContributionSource,
-  intent: ContributionIntent = 'surplus'
+  intent: ContributionIntent = 'surplus',
+  splitId?: string
 ): Promise<ContributionPlan> {
   const state = useStore.getState();
   const normalizedAmount = normalizeMoney(amount, state.currencyCode);
@@ -154,7 +169,8 @@ export async function confirmContribution(
     'deposit',
     normalizedAmount,
     plan.allocation,
-    plan.cycleId
+    plan.cycleId,
+    splitId
   );
   const updatedCycles = plan.cycleId
     ? settleReminderCycle(cycles, plan.cycleId, contribution.id, now)
@@ -177,7 +193,7 @@ export async function confirmContribution(
       goalId: goal.id,
       // Aucune donnée liée au montant n'est transmise (ni exact, ni tranche) :
       // seul le fait qu'un versement a eu lieu compte pour la mesure de rétention.
-      metadata: { type: 'deposit', goalId: goal.id, source },
+      metadata: { type: 'deposit', goalId: goal.id, source, ...(splitId ? { splitId } : {}) },
     });
   }
   return plan;
@@ -214,13 +230,30 @@ export async function undoSmallAmount(goal: Goal, contributionId: string): Promi
   await scheduleNudges();
 }
 
-export async function withdraw(goal: Goal, amount: number): Promise<void> {
-  useStore.getState().logContribution(goal.id, 'withdrawal', amount);
+/**
+ * Note un imprévu : une dépense prise sur l'argent mis de côté pour ce projet.
+ * Réparti entre plusieurs projets, chaque part porte le même `splitId`.
+ */
+export async function withdraw(goal: Goal, amount: number, splitId?: string): Promise<void> {
+  const state = useStore.getState();
+  state.logContribution(
+    goal.id,
+    'withdrawal',
+    normalizeMoney(amount, state.currencyCode),
+    undefined,
+    undefined,
+    splitId
+  );
   await reschedule(goal.id);
   await scheduleNudges();
   track('contribution_logged', {
     goalId: goal.id,
-    metadata: { type: 'withdrawal', goalId: goal.id },
+    metadata: {
+      type: 'withdrawal',
+      goalId: goal.id,
+      source: 'event',
+      ...(splitId ? { splitId } : {}),
+    },
   });
 }
 

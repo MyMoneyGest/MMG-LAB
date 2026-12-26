@@ -51,6 +51,16 @@ export interface Contribution {
   /** Rattachement explicite : un versement solde un cycle ou reste un surplus. */
   allocation?: ContributionAllocation;
   cycleId?: string;
+  /**
+   * Identifiant du geste quand une somme a été répartie entre plusieurs projets
+   * (versement réparti, imprévu) : toutes les parts du même geste le portent.
+   * Absent pour un geste sur un seul projet, et sur tout l'historique d'avant.
+   * Il sert à l'historique (une ligne par geste, le détail des parts au toucher),
+   * à l'annulation (toutes les parts d'un coup, jamais une seule) et à la mesure
+   * (un geste compte une fois, pas une fois par projet). Facultatif : une
+   * sauvegarde qui le porte reste lisible par un build qui l'ignore.
+   */
+  splitId?: string;
 }
 
 export interface BalanceSnapshot {

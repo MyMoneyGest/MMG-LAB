@@ -114,6 +114,41 @@ assert.equal(roundTrip.backup.data.goals[0].contributions[0].amount, 583.34);
 assert.equal(roundTrip.backup.data.userName, 'Chris');
 assert.equal(roundTrip.backup.data.currencyCode, 'EUR');
 
+// --- Gestes répartis et imprévus (lot B, 26/12/2026) ------------------------
+// Une part d'un versement réparti porte un `splitId`, un imprévu est un
+// `withdrawal`. Les deux doivent traverser l'aller-retour sans changer de
+// version de format : un build qui les ignore lit encore le fichier, et un
+// historique d'avant (sans `splitId`) ne s'en voit pas attribuer un.
+const partagee = {
+  id: 'c2',
+  type: 'deposit',
+  amount: 9,
+  date: '2026-12-26T09:00:00.000Z',
+  allocation: 'surplus',
+  splitId: 'split-2026-12-26-a',
+};
+const imprevu = {
+  id: 'c3',
+  type: 'withdrawal',
+  amount: 30,
+  date: '2026-12-26T10:00:00.000Z',
+  splitId: 'split-2026-12-26-b',
+};
+const avecGestes = buildBackup(
+  { ...data, goals: [{ ...goal, contributions: [...goal.contributions, partagee, imprevu] }] },
+  { exportedAt }
+);
+assert.equal(avecGestes.version, BACKUP_VERSION, 'les gestes répartis ne changent pas la version du format');
+const gestesRelus = parseBackup(JSON.stringify(avecGestes));
+assert.equal(gestesRelus.ok, true);
+const [ancienne, part, retrait] = gestesRelus.backup.data.goals[0].contributions;
+assert.equal(ancienne.splitId, undefined, 'un versement d’avant reste sans identifiant de geste');
+assert.equal(part.splitId, 'split-2026-12-26-a');
+assert.equal(part.allocation, 'surplus');
+assert.equal(retrait.type, 'withdrawal');
+assert.equal(retrait.amount, 30);
+assert.equal(retrait.splitId, 'split-2026-12-26-b');
+
 // --- Nom de fichier ---------------------------------------------------------
 // Daté à la minute : deux sauvegardes du même jour ne s'écrasent pas.
 assert.equal(backupFileName(new Date(2026, 10, 11, 9, 5)), 'mmg-sauvegarde-2026-11-11-09h05.json');

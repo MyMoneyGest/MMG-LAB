@@ -190,4 +190,27 @@ assert.doesNotMatch(smallAmount, /settleReminderCycle|contributionPlan|cycleId/)
 assert.match(notifications, /track\('nudge_shown'/);
 assert.doesNotMatch(notifications, /track\('reminder_opened'|track\('app_open'/);
 
-console.log('Tests analytics : rythme, solde, décisions et insert-only Supabase validés.');
+// Gestes répartis (lot B, 26/12/2026) : un versement réparti ou un imprévu écrit
+// une ligne par projet servi, toutes avec le même `splitId`. Le chemin part dans
+// la mesure, l'identifiant de geste aussi, et toujours sans montant.
+assert.match(actions, /export type ContributionSource =[\s\S]*?\| 'split'\n\s*\| 'event';/);
+const confirmSource = actions.match(/export async function confirmContribution[\s\S]*?\n}/)?.[0];
+assert.ok(confirmSource, 'confirmContribution doit exister');
+assert.match(confirmSource, /splitId\?: string\n\)/, 'une part réparti porte l’identifiant de son geste');
+assert.match(confirmSource, /plan\.cycleId,\n\s*splitId\n\s*\)/, 'l’identifiant est posé sur la contribution');
+assert.match(
+  confirmSource,
+  /metadata: \{ type: 'deposit', goalId: goal\.id, source, \.\.\.\(splitId \? \{ splitId \} : \{\}\) \}/,
+  'la mesure reçoit le chemin et l’identifiant de geste, jamais le montant',
+);
+assert.doesNotMatch(confirmSource, /metadata: \{[^}]*amount/);
+const withdrawSource = actions.match(/export async function withdraw\([\s\S]*?\n}/)?.[0];
+assert.ok(withdrawSource, 'withdraw doit exister');
+assert.match(withdrawSource, /source: 'event'/, 'un imprévu est tracé comme tel');
+assert.match(withdrawSource, /\.\.\.\(splitId \? \{ splitId \} : \{\}\)/);
+assert.match(withdrawSource, /normalizeMoney\(amount, state\.currencyCode\)/, 'un imprévu est arrondi à la devise comme un versement');
+assert.match(retentionQueries, /contribution_logged  → type \('deposit'\/'withdrawal'\), source, splitId/);
+assert.match(retentionQueries, /count\(distinct coalesce\(metadata->>'splitId', id::text\)\)/);
+assert.match(retentionQueries, /-- 5\.e .*LES GESTES RÉPARTIS/);
+
+console.log('Tests analytics : rythme, solde, décisions, gestes répartis et insert-only Supabase validés.');
