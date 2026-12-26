@@ -230,6 +230,7 @@ assert.doesNotMatch(menu, /useLocalSearchParams\s*[<(]/);
 // Chaque entrée doit annoncer sa cible, sinon la comparaison ne peut pas se faire.
 for (const [label, key] of [
   ['Mon budget', "'/onboarding/budget'"],
+  ['Mon mois', "'/monthly-amount'"],
   ['Voir un exemple', "'/example'"],
   ['Pays et devise', "'country-settings'"],
   ['Confidentialité', "'/legal'"],

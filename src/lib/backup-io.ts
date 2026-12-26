@@ -46,6 +46,7 @@ export async function exportBackup(): Promise<ExportResult> {
         currencyCode: state.currencyCode,
         userName: state.userName,
         budget: state.budget,
+        monthlyAmount: state.monthlyAmount,
         goals: state.goals,
         balanceSnapshots: state.balanceSnapshots ?? [],
         rebalanceReview: state.rebalanceReview,

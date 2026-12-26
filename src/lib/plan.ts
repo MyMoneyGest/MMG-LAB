@@ -985,12 +985,25 @@ export function buildGlobalRebalanceProposal(
   budget: Budget,
   now: Date = new Date()
 ): GlobalRebalanceProposal {
+  return buildRebalanceProposalForCapacity(goals, prudentCapacity(budget), now);
+}
+
+/**
+ * La même proposition pour une capacité donnée : la capacité prudente du
+ * budget, ou le montant que la personne met de côté chaque mois (Mon mois, D7).
+ * Chaque projet guidé en cours reçoit sa part de la capacité, au prorata de
+ * son mois le plus exigeant, et sa date s'en déduit.
+ */
+export function buildRebalanceProposalForCapacity(
+  goals: Goal[],
+  capacity: number,
+  now: Date = new Date()
+): GlobalRebalanceProposal {
   const active = goals.filter(
     (goal) => remainingAmount(goal) > 0 && goalSavingsMode(goal) === 'guided'
   );
   const currentAmounts = active.map((goal) => peakScheduledAmount(goal, now));
   const currentEffort = currentAmounts.reduce((sum, amount) => sum + amount, 0);
-  const capacity = prudentCapacity(budget);
   const fallbackWeights = active.map((goal) => remainingAmount(goal));
   const weightSum = currentEffort > 0
     ? currentEffort

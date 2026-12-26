@@ -14,6 +14,7 @@ const {
   allocateGlobalBalance,
   balanceCheckDue,
   buildGlobalRebalanceProposal,
+  buildRebalanceProposalForCapacity,
   cyclesAfterReminderDayChange,
   estimatedGlobalBalance,
   fixedMonthlyAmounts,
@@ -173,6 +174,17 @@ const impossible = buildGlobalRebalanceProposal(
 );
 assert.equal(impossible.capacity, 0);
 assert.equal(impossible.possible, false);
+// Mon mois (D7) : la même proposition pour une capacité donnée, celle du montant
+// mensuel de la personne. Le budget n'est qu'une façon d'obtenir la capacité.
+assert.deepEqual(
+  buildRebalanceProposalForCapacity([first, second], 400, new Date(2026, 6, 12, 12)),
+  proposal,
+);
+const serre = buildRebalanceProposalForCapacity([first, second], 250, new Date(2026, 6, 12, 12));
+assert.equal(serre.capacity, 250);
+assert.equal(serre.possible, true);
+assert.ok(serre.goals.reduce((sum, goal) => sum + goal.proposedMonthly, 0) <= 250.01);
+assert.equal(buildRebalanceProposalForCapacity([first], 0, new Date(2026, 6, 12, 12)).possible, false);
 
 const actionsSource = fs.readFileSync(path.join(process.cwd(), 'src/lib/actions.ts'), 'utf8');
 assert.match(actionsSource, /export async function reconcileGlobalBalance/);

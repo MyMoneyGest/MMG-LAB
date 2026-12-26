@@ -117,7 +117,7 @@ assert.match(split, /if \(!done && splitCandidates\(goals\)\.length < 2\) return
 // La somme en haut, avec des sommes en un geste dont celle des échéances du mois.
 assert.match(split, /accessibilityLabel="Montant mis de côté"/);
 assert.match(split, /const dues = monthDues\(lines\);/);
-assert.match(split, /\.\.\.splitPresets\(currencyCode\), \.\.\.\(dues > 0 \? \[dues\] : \[\]\)/);
+assert.match(split, /\.\.\.splitPresets\(currencyCode\),\s*\.\.\.\(dues > 0 \? \[dues\] : \[\]\),\s*\.\.\.\(monthlyAmount \? \[monthlyAmount\] : \[\]\),/);
 assert.match(split, /\.filter\(\(amount\) => amount <= preview\.capacity\)/);
 // Automatique ou Personnalisée ; en Personnalisée, une somme par projet et un retour au calcul.
 assert.match(split, /\['Automatique', false\],\s*\['Personnalisée', true\],/);
@@ -323,4 +323,41 @@ assert.match(screen, /return `Marge après tes projets · \$\{glance\(line\.amou
 assert.match(screen, /return 'Tes projets prennent toute ta capacité prudente';/);
 assert.match(screen, /return `Tes projets dépassent ta capacité prudente de \$\{glance\(line\.amount\)\} par mois`;/);
 
-console.log('Tests Mes projets : route, total des avoirs, œil, lignes par projet, états du mois, dernières opérations, chemins, répartition, imprévu, budget au deuxième projet, ligne budget, historique complet et annulation validés.');
+// --- D5 : dès deux projets, une notification ouvre la fiche -----------------------
+// L'ensemble est l'accueil dès deux projets, mais un rappel parle d'un projet :
+// il ouvre sa fiche, par les trois chemins (toucher la notification, le petit
+// point, la fenêtre des rappels en attente), et Retour revient sur l'ensemble.
+const layout = read('src/app/_layout.tsx');
+assert.match(index, /if \(goals\.length >= 2\) return <Redirect href="\/projects" \/>;/);
+assert.match(layout, /addReminderOpenListener\(\(reminder\) => \{[\s\S]*?pathname: '\/goal\/\[id\]',\s*params: \{ id: goalId, from: 'mid-cycle-nudge' \}/);
+assert.match(layout, /pathname: '\/goal\/\[id\]',\s*params: \{\s*id: goalId,\s*from: isTest \? 'test-reminder' : 'reminder'/);
+assert.match(layout, /const handlePendingChoice = [\s\S]*?pathname: '\/goal\/\[id\]'/);
+assert.doesNotMatch(layout, /router\.(push|replace)\(\s*['"]\/projects['"]/, 'aucun rappel ne mène sur l’ensemble');
+assert.match(goal, /<AppHeader showBack fallbackHref="\/projects" currentGoalId=\{goal\.id\} \/>/);
+
+// --- D7 : Mon mois, le montant que la personne met de côté chaque mois ------------
+// Saisi une fois, gardé dans la sauvegarde ; il préremplit la répartition et
+// l'ensemble le compare aux projets à la place de la capacité du budget. Quand
+// les projets attendent plus, le réajustement global ramène leurs plans dedans,
+// sur son accord seulement, sans relance programmée.
+const monthly = read('src/app/monthly-amount.tsx');
+assert.match(store, /monthlyAmount\?: number;/);
+assert.match(store, /setMonthlyAmount: \(monthlyAmount\) => set\(\{ monthlyAmount \}\)/);
+assert.match(store, /monthlyAmount: data\.monthlyAmount,/);
+assert.match(screen, /const monthlyAmount = useStore\(\(s\) => s\.monthlyAmount\);/);
+assert.match(screen, /const monthStatus = monthlyLine\(goals, monthlyAmount, now\);/);
+assert.match(screen, /\{monthStatus \? \(\s*<Pressable[\s\S]*?onPress=\{\(\) => router\.push\('\/monthly-amount'\)\}/);
+assert.match(screen, /Fixer ce que je mets de côté chaque mois/);
+assert.match(screen, /case 'over':\s*return `Tes projets attendent \$\{glance\(line\.amount\)\} de plus que ton mois de \$\{glance\(line\.monthly\)\}`;/);
+assert.match(split, /useState\(\s*monthlyAmount \? amountInput\(String\(monthlyAmount\)\) : ''\s*\)/);
+assert.match(split, /amount === monthlyAmount \? ' · mon mois' : ''/);
+assert.match(monthly, /Combien mets-tu de côté chaque mois \?/);
+assert.match(monthly, /const next = buildRebalanceProposalForCapacity\(goals, amount, now\);/);
+assert.match(monthly, /reason="monthly"/);
+assert.match(monthly, /Retirer mon montant mensuel/);
+assert.match(monthly, /setMonthlyAmount\(undefined\);/);
+assert.doesNotMatch(monthly, /deferGlobalRebalance/, 'garder ses plans ne programme aucune relance');
+assert.doesNotMatch(monthly, /fontWeight|glance\(/);
+assert.match(menu, /action\('Mon mois', '\/monthly-amount', \(\) => router\.push\('\/monthly-amount'\)\)/);
+
+console.log('Tests Mes projets : route, total des avoirs, œil, lignes par projet, états du mois, dernières opérations, chemins, répartition, imprévu, budget au deuxième projet, ligne budget, historique complet, annulation, notification vers la fiche et Mon mois validés.');

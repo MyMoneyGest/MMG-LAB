@@ -14,7 +14,8 @@ export function RebalanceModal({
   onKeep,
 }: {
   proposal: GlobalRebalanceProposal | null;
-  reason: 'budget' | 'balance' | 'review';
+  /** `monthly` : la capacité est le montant que la personne met de côté chaque mois (Mon mois, D7). */
+  reason: 'budget' | 'balance' | 'review' | 'monthly';
   onApply: () => Promise<void> | void;
   onKeep: () => void;
 }) {
@@ -44,7 +45,9 @@ export function RebalanceModal({
             <Text style={styles.title}>
               {proposal.possible
                 ? excessive
-                  ? 'Tes plans dépassent ta capacité actuelle'
+                  ? reason === 'monthly'
+                    ? 'Tes plans dépassent ton mois'
+                    : 'Tes plans dépassent ta capacité actuelle'
                   : 'Ta situation permet un nouvel échéancier'
                 : 'Aucun échéancier réaliste pour le moment'}
             </Text>
@@ -53,15 +56,20 @@ export function RebalanceModal({
                 ? 'Ton nouveau budget est enregistré.'
                 : reason === 'balance'
                   ? 'Ton solde réel est enregistré et les enveloppes sont recalées.'
-                  : 'Tu avais choisi de conserver ton ancien échéancier.'}{' '}
-              Effort cumulé au mois le plus exigeant : {money(proposal.currentEffort)}.
-              Capacité prudente globale : {money(proposal.capacity)}.
+                  : reason === 'monthly'
+                    ? 'Ton montant mensuel est enregistré.'
+                    : 'Tu avais choisi de conserver ton ancien échéancier.'}{' '}
+              Effort cumulé au mois le plus exigeant : {money(proposal.currentEffort)}.{' '}
+              {reason === 'monthly'
+                ? `Ton mois : ${money(proposal.capacity)}.`
+                : `Capacité prudente globale : ${money(proposal.capacity)}.`}
             </Text>
             {!proposal.possible ? (
               <View style={styles.warning}>
                 <Text style={styles.warningText}>
-                  MMG ne peut pas proposer d’épargner plus que ton reste disponible. Garde tes
-                  plans pour l’instant, puis ajuste ton budget, tes objectifs ou leurs échéances.
+                  {reason === 'monthly'
+                    ? 'Aucun échéancier ne tient dans ce montant. Garde tes plans pour l’instant, puis ajuste ton mois, tes objectifs ou leurs échéances.'
+                    : 'MMG ne peut pas proposer d’épargner plus que ton reste disponible. Garde tes plans pour l’instant, puis ajuste ton budget, tes objectifs ou leurs échéances.'}
                 </Text>
               </View>
             ) : (

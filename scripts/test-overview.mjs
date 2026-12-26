@@ -33,6 +33,7 @@ const {
   monthAdded,
   monthDeposits,
   monthNoted,
+  monthlyLine,
   overviewStatus,
   recentGestures,
   sameMonth,
@@ -255,4 +256,15 @@ const pile = { ...voiture, plannedMonthly: prudentCapacity(large) };
 assert.deepEqual(budgetLine([pile], large, now), { kind: 'exact' });
 assert.deepEqual(budgetLine([voiture, aVenir, atteint], large, now), { kind: 'margin', amount: 680 }, 'pas démarré et atteint n’attendent rien');
 
-console.log('Tests écran d’ensemble : mois, total, attendu, mois noté, états, derniers gestes, historique complet, changement de régime et ligne budget validés.');
+// --- Mon mois (D7) ------------------------------------------------------------------------
+// Le montant de la personne face à ce que ses projets attendent (300 ici) ; rien
+// sans montant, et « idle » quand aucun projet n'attend de mensualité.
+assert.equal(monthlyLine([voiture, voyage], undefined, now), null);
+assert.equal(monthlyLine([voiture, voyage], 0, now), null);
+assert.deepEqual(monthlyLine([voiture, voyage], 350, now), { kind: 'margin', monthly: 350, amount: 50 });
+assert.deepEqual(monthlyLine([voiture, voyage], 300, now), { kind: 'exact', monthly: 300 });
+assert.deepEqual(monthlyLine([voiture, voyage], 280, now), { kind: 'over', monthly: 280, amount: 20 });
+assert.deepEqual(monthlyLine([libre, atteint], 100, now), { kind: 'idle', monthly: 100 });
+assert.deepEqual(monthlyLine([], 100, now), { kind: 'idle', monthly: 100 });
+
+console.log('Tests écran d’ensemble : mois, total, attendu, mois noté, états, derniers gestes, historique complet, changement de régime, ligne budget et Mon mois validés.');

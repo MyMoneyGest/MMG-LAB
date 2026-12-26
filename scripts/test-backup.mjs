@@ -255,4 +255,26 @@ assert.match(menu, /confirmLabel=\{pendingRestore \? 'Restaurer' : BACKUP_INTRO\
 assert.match(menu, /Fichiers, un espace en ligne, ou un e-mail à toi-même/);
 assert.match(menu, /Rien n'est remplacé tout de suite/);
 
-console.log('Tests sauvegarde : format, aller-retour, nommage, refus, résumé et explications du menu validés.');
+// Mon mois (D7) : le montant que la personne met de côté chaque mois voyage avec
+// la sauvegarde, sans changement de version du format…
+const avecMois = parseBackup(JSON.stringify(buildBackup({ ...data, monthlyAmount: 300 }, { exportedAt })));
+assert.equal(avecMois.ok, true);
+assert.equal(avecMois.backup.data.monthlyAmount, 300);
+// … et une clé absente, abîmée, nulle ou négative n'en fixe aucun.
+for (const douteux of [undefined, null, '300', 0, -5, Number.NaN]) {
+  const ancien = buildBackup(data, { exportedAt });
+  if (douteux !== undefined) ancien.data.monthlyAmount = douteux;
+  const relu = parseBackup(JSON.stringify(ancien));
+  assert.equal(relu.ok, true);
+  assert.equal(relu.backup.data.monthlyAmount, undefined);
+}
+assert.match(
+  fs.readFileSync(path.join(process.cwd(), 'src/lib/store.ts'), 'utf8'),
+  /monthlyAmount: data\.monthlyAmount,/,
+);
+assert.match(
+  fs.readFileSync(path.join(process.cwd(), 'src/lib/backup-io.ts'), 'utf8'),
+  /monthlyAmount: state\.monthlyAmount,/,
+);
+
+console.log('Tests sauvegarde : format, aller-retour, nommage, refus, résumé, explications du menu et Mon mois validés.');

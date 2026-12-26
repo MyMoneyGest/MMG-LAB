@@ -46,9 +46,14 @@ export default function SplitScreen() {
   const router = useRouter();
   const [hydrated, setHydrated] = useState(useStore.persist.hasHydrated());
   const goals = useStore((s) => s.goals);
+  const monthlyAmount = useStore((s) => s.monthlyAmount);
   const { currency, currencyCode, money, amountInput } = useMoney();
 
-  const [entered, setEntered] = useState('');
+  // Mon mois (D7) : le montant fixé une fois prérempli le geste, il n'y a plus
+  // qu'à confirmer. Sans montant fixé, la somme se tape comme avant.
+  const [entered, setEntered] = useState(
+    monthlyAmount ? amountInput(String(monthlyAmount)) : ''
+  );
   const [custom, setCustom] = useState(false);
   /** Parts fixées en mode Personnalisée, telles que tapées. */
   const [locks, setLocks] = useState<Record<string, string>>({});
@@ -178,9 +183,17 @@ export default function SplitScreen() {
     (sum, line) => sum + (excluded[line.goalId] ? 0 : line.remaining),
     0
   );
-  const presets = [...new Set([...splitPresets(currencyCode), ...(dues > 0 ? [dues] : [])])]
+  const presets = [
+    ...new Set([
+      ...splitPresets(currencyCode),
+      ...(dues > 0 ? [dues] : []),
+      ...(monthlyAmount ? [monthlyAmount] : []),
+    ]),
+  ]
     .filter((amount) => amount <= preview.capacity)
     .sort((a, b) => a - b);
+  const presetTag = (amount: number) =>
+    amount === dues ? ' · ce mois' : amount === monthlyAmount ? ' · mon mois' : '';
   const totalBefore = goals.reduce((sum, goal) => sum + savedTotal(goal), 0);
   const hasChanges = custom && (Object.keys(locks).length > 0 || Object.keys(excluded).length > 0);
   const canSave = !saving && !invalidLock && preview.problem === null && served.length > 0;
@@ -279,12 +292,12 @@ export default function SplitScreen() {
                 key={amount}
                 accessibilityRole="button"
                 accessibilityState={{ selected: on }}
-                accessibilityLabel={`${money(amount)}${amount === dues ? ', les échéances du mois' : ''}`}
+                accessibilityLabel={`${money(amount)}${amount === dues ? ', les échéances du mois' : amount === monthlyAmount ? ', mon mois' : ''}`}
                 onPress={() => setEntered(amountInput(String(amount)))}
                 style={({ pressed }) => [styles.chip, on && styles.chipOn, pressed && styles.pressed]}>
                 <Text style={[styles.chipText, on && styles.chipTextOn]}>
                   {money(amount)}
-                  {amount === dues ? ' · ce mois' : ''}
+                  {presetTag(amount)}
                 </Text>
               </Pressable>
             );

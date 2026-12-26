@@ -350,6 +350,7 @@ export function MenuModal({
                     params: { standalone: '1' },
                   })
                 )}
+                {action('Mon mois', '/monthly-amount', () => router.push('/monthly-amount'))}
                 {action('Voir un exemple', '/example', () => router.push('/example'))}
                 {action('Vidéos et guides', null, () => void openGuides(), undefined, true)}
                 {action(

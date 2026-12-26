@@ -13,11 +13,12 @@ import {
   expectedPerMonth,
   gestureTitle,
   monthAdded,
+  monthlyLine,
   overviewStatus,
   recentGestures,
   totalSaved,
 } from '@/lib/overview';
-import type { BudgetLine, OverviewStatus } from '@/lib/overview';
+import type { BudgetLine, MonthlyLine, OverviewStatus } from '@/lib/overview';
 import { hasPendingAction, progressPct, progressText, remainingAmount, savedTotal } from '@/lib/plan';
 import { splitCandidates } from '@/lib/split-goals';
 import { useStore } from '@/lib/store';
@@ -54,6 +55,7 @@ export default function ProjectsScreen() {
   const [hydrated, setHydrated] = useState(useStore.persist.hasHydrated());
   const goals = useStore((s) => s.goals);
   const budget = useStore((s) => s.budget);
+  const monthlyAmount = useStore((s) => s.monthlyAmount);
   const lastViewedGoalId = useStore((s) => s.lastViewedGoalId);
   const hideAmounts = useStore((s) => s.hideAmounts);
   const setHideAmounts = useStore((s) => s.setHideAmounts);
@@ -94,6 +96,10 @@ export default function ProjectsScreen() {
   // La ligne budget, sous le bandeau : seulement quand un budget est estimé
   // et qu'un projet attend une mensualité. Elle ouvre l'écran du budget.
   const budgetStatus = budgetLine(goals, budget, now);
+  // Mon mois (D7) : quand la personne a fixé ce qu'elle met de côté chaque
+  // mois, c'est ce chiffre-là que la ligne compare aux projets, à la place de
+  // la capacité du budget. Sans montant fixé, une invitation à le fixer.
+  const monthStatus = monthlyLine(goals, monthlyAmount, now);
 
   return (
     <Screen>
@@ -144,26 +150,57 @@ export default function ProjectsScreen() {
         ) : null}
       </View>
 
-      {budgetStatus ? (
+      {monthStatus ? (
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={budgetLineText(budgetStatus, glance)}
-          accessibilityHint="Ouvre ton budget"
-          onPress={() => router.push({ pathname: '/onboarding/budget', params: { standalone: '1' } })}
+          accessibilityLabel={monthlyLineText(monthStatus, glance)}
+          accessibilityHint="Ouvre Mon mois"
+          onPress={() => router.push('/monthly-amount')}
           style={({ pressed }) => [
             styles.budgetLine,
-            budgetStatus.kind === 'over' && styles.budgetLineOver,
+            monthStatus.kind === 'over' && styles.budgetLineOver,
             pressed && styles.pressed,
           ]}>
           <Text
-            style={[styles.budgetLineText, budgetStatus.kind === 'over' && styles.budgetLineTextOver]}>
-            {budgetLineText(budgetStatus, glance)}
+            style={[styles.budgetLineText, monthStatus.kind === 'over' && styles.budgetLineTextOver]}>
+            {monthlyLineText(monthStatus, glance)}
           </Text>
-          <Text style={[styles.budgetLineChevron, budgetStatus.kind === 'over' && styles.budgetLineTextOver]}>
+          <Text style={[styles.budgetLineChevron, monthStatus.kind === 'over' && styles.budgetLineTextOver]}>
             ›
           </Text>
         </Pressable>
-      ) : null}
+      ) : (
+        <>
+          {budgetStatus ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={budgetLineText(budgetStatus, glance)}
+              accessibilityHint="Ouvre ton budget"
+              onPress={() => router.push({ pathname: '/onboarding/budget', params: { standalone: '1' } })}
+              style={({ pressed }) => [
+                styles.budgetLine,
+                budgetStatus.kind === 'over' && styles.budgetLineOver,
+                pressed && styles.pressed,
+              ]}>
+              <Text
+                style={[styles.budgetLineText, budgetStatus.kind === 'over' && styles.budgetLineTextOver]}>
+                {budgetLineText(budgetStatus, glance)}
+              </Text>
+              <Text style={[styles.budgetLineChevron, budgetStatus.kind === 'over' && styles.budgetLineTextOver]}>
+                ›
+              </Text>
+            </Pressable>
+          ) : null}
+          <Pressable
+            accessibilityRole="button"
+            accessibilityHint="Ouvre Mon mois"
+            onPress={() => router.push('/monthly-amount')}
+            style={({ pressed }) => [styles.budgetLine, styles.inviteLine, pressed && styles.pressed]}>
+            <Text style={styles.inviteText}>Fixer ce que je mets de côté chaque mois</Text>
+            <Text style={styles.budgetLineChevron}>›</Text>
+          </Pressable>
+        </>
+      )}
 
       <View style={styles.sectionHead}>
         <View style={styles.sectionTitleRow}>
@@ -303,6 +340,20 @@ export function statusLine(
 }
 
 /** La ligne budget en une phrase : la marge, ou le dépassement, contre la capacité prudente. */
+/** La ligne « Mon mois », en mots : le montant de la personne face à ses projets. */
+export function monthlyLineText(line: MonthlyLine, glance: (amount: number) => string): string {
+  switch (line.kind) {
+    case 'margin':
+      return `Ton mois : ${glance(line.monthly)} · ${glance(line.amount)} de marge après tes projets`;
+    case 'exact':
+      return `Ton mois : ${glance(line.monthly)} · tes projets le prennent en entier`;
+    case 'over':
+      return `Tes projets attendent ${glance(line.amount)} de plus que ton mois de ${glance(line.monthly)}`;
+    case 'idle':
+      return `Ton mois : ${glance(line.monthly)} · aucun projet n'attend de mensualité`;
+  }
+}
+
 export function budgetLineText(line: BudgetLine, glance: (amount: number) => string): string {
   if (line.kind === 'margin') return `Marge après tes projets · ${glance(line.amount)} par mois`;
   if (line.kind === 'exact') return 'Tes projets prennent toute ta capacité prudente';
@@ -402,6 +453,14 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   budgetLineOver: { backgroundColor: `${colors.accent}14` },
+  // L'invitation à fixer son mois : un cadre en pointillés, pas un état.
+  inviteLine: {
+    backgroundColor: colors.card,
+    borderWidth: 1,
+    borderStyle: 'dashed',
+    borderColor: colors.border,
+  },
+  inviteText: { ...type.label, color: colors.accent, flex: 1 },
   budgetLineText: { ...type.label, color: colors.text, flex: 1 },
   budgetLineTextOver: { ...type.labelStrong, color: colors.accent },
   budgetLineChevron: { ...type.bodyStrong, color: colors.textSecondary },

@@ -47,6 +47,12 @@ export interface BackupData {
   currencyCode: CurrencyCode;
   userName?: string;
   budget?: Budget;
+  /**
+   * Mon mois (D7) : le montant que la personne met de côté chaque mois.
+   * Facultatif, comme les autres réglages venus après la v1 : une sauvegarde
+   * sans la clé n'en fixe aucun, un build qui l'ignore la laisse passer.
+   */
+  monthlyAmount?: number;
   goals: Goal[];
   balanceSnapshots: BalanceSnapshot[];
   rebalanceReview?: RebalanceReview;
@@ -240,6 +246,14 @@ export function parseBackup(text: string): BackupParseResult {
           ? (data.nudgeRhythm as NudgeRhythm)
           : undefined,
         budget: isObject(data.budget) ? (data.budget as unknown as Budget) : undefined,
+        // Un montant abîmé, nul ou négatif ne fixe aucun mois : mieux vaut
+        // redemander que préremplir une répartition avec n'importe quoi.
+        monthlyAmount:
+          typeof data.monthlyAmount === 'number' &&
+          Number.isFinite(data.monthlyAmount) &&
+          data.monthlyAmount > 0
+            ? data.monthlyAmount
+            : undefined,
         goals: (data.goals as Goal[]).map(stripDeviceIds),
         balanceSnapshots: Array.isArray(data.balanceSnapshots)
           ? (data.balanceSnapshots as BalanceSnapshot[])

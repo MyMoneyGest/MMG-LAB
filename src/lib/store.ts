@@ -32,6 +32,13 @@ interface MMGState {
   country?: string;
   currencyCode: CurrencyCode;
   budget?: Budget;
+  /**
+   * Mon mois (D7, 26/12/2026) : ce que la personne met de côté chaque mois,
+   * saisi une fois. Pas une capacité calculée (ça, c'est le budget) : son
+   * montant à elle. Il préremplit « Répartir un versement » et l'ensemble le
+   * compare à ce que les projets attendent. Absent tant qu'elle ne l'a pas fixé.
+   */
+  monthlyAmount?: number;
   balanceSnapshots: BalanceSnapshot[];
   rebalanceReview?: RebalanceReview;
   goals: Goal[];
@@ -91,6 +98,8 @@ interface MMGState {
     rate: number;
   }) => void;
   setBudget: (budget: Budget) => void;
+  /** `undefined` retire le montant : la personne ne veut plus d'un mois fixé. */
+  setMonthlyAmount: (monthlyAmount?: number) => void;
   addBalanceSnapshot: (snapshot: BalanceSnapshot) => void;
   setRebalanceReview: (review?: RebalanceReview) => void;
   addGoal: (goal: Goal) => void;
@@ -172,6 +181,8 @@ export const useStore = create<MMGState>()(
 
       setBudget: (budget) => set({ budget }),
 
+      setMonthlyAmount: (monthlyAmount) => set({ monthlyAmount }),
+
       setHideAmounts: (hideAmounts) => set({ hideAmounts }),
 
       setOverviewIntroSeen: () => set({ overviewIntroSeen: true }),
@@ -249,6 +260,7 @@ export const useStore = create<MMGState>()(
           currencyCode: data.currencyCode,
           userName: data.userName,
           budget: data.budget,
+          monthlyAmount: data.monthlyAmount,
           goals: data.goals,
           balanceSnapshots: data.balanceSnapshots ?? [],
           rebalanceReview: data.rebalanceReview,

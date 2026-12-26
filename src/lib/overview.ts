@@ -77,6 +77,33 @@ export function budgetLine(
   return { kind: 'over', amount: -gap };
 }
 
+/**
+ * La ligne « Mon mois » (D7) : le montant que la personne met de côté chaque
+ * mois, comparé à ce que ses projets attendent. Elle prend la place de la
+ * ligne budget quand le montant est fixé : c'est son chiffre à elle, pas une
+ * capacité calculée.
+ */
+export type MonthlyLine =
+  | { kind: 'margin'; monthly: number; amount: number }
+  | { kind: 'exact'; monthly: number }
+  | { kind: 'over'; monthly: number; amount: number }
+  /** Aucun projet n'attend de mensualité : le montant est là, sans comparaison. */
+  | { kind: 'idle'; monthly: number };
+
+export function monthlyLine(
+  goals: readonly Goal[],
+  monthlyAmount: number | undefined,
+  now: Date = new Date()
+): MonthlyLine | null {
+  if (!(monthlyAmount !== undefined && monthlyAmount > 0)) return null;
+  const expected = expectedPerMonth(goals, now);
+  if (expected <= 0) return { kind: 'idle', monthly: monthlyAmount };
+  const gap = Math.round((monthlyAmount - expected) * 100) / 100;
+  if (gap > 0) return { kind: 'margin', monthly: monthlyAmount, amount: gap };
+  if (gap === 0) return { kind: 'exact', monthly: monthlyAmount };
+  return { kind: 'over', monthly: monthlyAmount, amount: -gap };
+}
+
 export function monthNoted(goal: Goal, now: Date = new Date()): boolean {
   return (goal.reminderCycles ?? []).some(
     (cycle) => Boolean(cycle.settledAt) && sameMonth(new Date(cycle.anchorAt), now)
