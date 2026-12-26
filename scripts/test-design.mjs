@@ -226,7 +226,7 @@ assert.match(menu, /useGlobalSearchParams<\{ settings\?: string \}>\(\)/);
 assert.doesNotMatch(menu, /useLocalSearchParams\s*[<(]/);
 // Chaque entrée doit annoncer sa cible, sinon la comparaison ne peut pas se faire.
 for (const [label, key] of [
-  ['Budget', "'/onboarding/budget'"],
+  ['Mon budget', "'/onboarding/budget'"],
   ['Voir un exemple', "'/example'"],
   ['Pays et devise', "'country-settings'"],
   ['Confidentialité', "'/legal'"],

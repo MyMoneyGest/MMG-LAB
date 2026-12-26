@@ -289,7 +289,7 @@ export function MenuModal({
                         })
                     )
                   : null}
-                {action(currentGoalId ? 'Budget' : 'Ajuster mon budget', '/onboarding/budget', () =>
+                {action(currentGoalId ? 'Mon budget' : 'Ajuster mon budget', '/onboarding/budget', () =>
                   router.push({
                     pathname: '/onboarding/budget',
                     params: { standalone: '1' },
