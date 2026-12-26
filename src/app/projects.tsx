@@ -5,7 +5,12 @@ import Svg, { Circle } from 'react-native-svg';
 
 import { AppDialog } from '@/components/app-dialog';
 import { AppHeader } from '@/components/app-header';
-import { Button, Card, Screen } from '@/components/ui';
+import { BudgetPage } from '@/components/budget-page';
+import { HistoryList } from '@/components/history-list';
+import { ClockIcon, GridIcon, WalletIcon } from '@/components/tab-icons';
+import { PagedScreen } from '@/components/tab-pager';
+import type { TabDef } from '@/components/tab-pager';
+import { Button, Card } from '@/components/ui';
 import { colors, fonts, progressColor, radius, type } from '@/constants/theme';
 import { formatDate, formatDayMonth } from '@/lib/format';
 import {
@@ -46,7 +51,21 @@ import { withdrawCandidates } from '@/lib/withdraw-goals';
 // projet actif, puis les autres. Les montants passent par `glance` : l'œil
 // du bandeau les masque partout, ici comme sur la fiche.
 
+//
+// Structure à onglets (26/12/2026) : l'ensemble, l'historique tous projets et
+// « Mon budget » sont trois pages côte à côte, dans l'ordre de la maquette V02,
+// avec la barre d'onglets de la fiche en pied. Glisser latéralement change de
+// page, l'onglet suit. La fiche d'un projet reste un écran empilé par-dessus,
+// avec son retour par le bord.
+
 const tone = (category: GoalCategory) => colors.category[category] ?? colors.category.other;
+
+type OverviewTab = 'projects' | 'history' | 'budget';
+const TABS: TabDef<OverviewTab>[] = [
+  { key: 'projects', label: 'Mes projets', Icon: GridIcon },
+  { key: 'history', label: 'Historique', Icon: ClockIcon },
+  { key: 'budget', label: 'Mon budget', Icon: WalletIcon },
+];
 
 export default function ProjectsScreen() {
   const router = useRouter();
@@ -62,6 +81,7 @@ export default function ProjectsScreen() {
   const overviewIntroSeen = useStore((s) => s.overviewIntroSeen);
   const setOverviewIntroSeen = useStore((s) => s.setOverviewIntroSeen);
   const { glance } = useMoney();
+  const [tab, setTab] = useState<OverviewTab>('projects');
 
   useEffect(() => useStore.persist.onFinishHydration(() => setHydrated(true)), []);
 
@@ -101,8 +121,8 @@ export default function ProjectsScreen() {
   // la capacité du budget. Sans montant fixé, une invitation à le fixer.
   const monthStatus = monthlyLine(goals, monthlyAmount, now);
 
-  return (
-    <Screen>
+  const overviewPage = (
+    <>
       <AppHeader greeting title="Mes projets" />
 
       <View style={styles.hero}>
@@ -259,9 +279,9 @@ export default function ProjectsScreen() {
             <Text style={styles.sectionTitle}>Dernières opérations</Text>
             <Pressable
               accessibilityRole="button"
-              accessibilityHint="Ouvre l'historique de tous les projets, où une opération peut être annulée"
+              accessibilityHint="Ouvre l'onglet Historique, où une opération peut être annulée"
               hitSlop={8}
-              onPress={() => router.push('/history')}
+              onPress={() => setTab('history')}
               style={({ pressed }) => [pressed && styles.pressed]}>
               <Text style={styles.link}>Tout voir ›</Text>
             </Pressable>
@@ -306,7 +326,23 @@ export default function ProjectsScreen() {
         confirmLabel="Compris"
         onClose={() => setOverviewIntroSeen()}
       />
-    </Screen>
+    </>
+  );
+
+  const historyPage = (
+    <>
+      <AppHeader title="Historique" subtitle="Tous les projets" />
+      <HistoryList />
+    </>
+  );
+
+  return (
+    <PagedScreen
+      tabs={TABS}
+      activeKey={tab}
+      onChange={setTab}
+      pages={[overviewPage, historyPage, <BudgetPage key="budget" />]}
+    />
   );
 }
 

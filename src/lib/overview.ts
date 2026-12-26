@@ -50,6 +50,30 @@ export function expectedPerMonth(goals: readonly Goal[], now: Date = new Date())
   }, 0);
 }
 
+/**
+ * Ce que chaque projet attend ce mois-ci, pour la page « Mon budget » : la
+ * ligne par projet derrière le total de `expectedPerMonth`, avec les mêmes
+ * règles (un projet libre n'attend rien, un projet atteint ou pas encore
+ * démarré non plus), pour que la somme des lignes soit le total.
+ */
+export type MonthlyRow =
+  | { id: string; name: string; kind: 'expected'; amount: number }
+  | { id: string; name: string; kind: 'free' }
+  | { id: string; name: string; kind: 'upcoming'; at: string }
+  | { id: string; name: string; kind: 'reached' };
+
+export function monthlyRows(goals: readonly Goal[], now: Date = new Date()): MonthlyRow[] {
+  return goals.map((goal) => {
+    const head = { id: goal.id, name: goal.name };
+    if (remainingAmount(goal) <= 0) return { ...head, kind: 'reached' };
+    if (goalStartsInFuture(goal, now)) {
+      return { ...head, kind: 'upcoming', at: goal.startDate ?? goal.nextReminderAt };
+    }
+    if (goalSavingsMode(goal) === 'free') return { ...head, kind: 'free' };
+    return { ...head, kind: 'expected', amount: suggestedAmount(goal, now) };
+  });
+}
+
 /** L'échéance du mois de `now` est-elle notée ? (Les cycles notés restent en mémoire.) */
 export type BudgetLine =
   | { kind: 'margin'; amount: number }

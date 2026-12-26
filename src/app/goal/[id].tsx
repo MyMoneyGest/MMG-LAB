@@ -1,5 +1,5 @@
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
-import { ReactElement, useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { ActionLoadingOverlay } from '@/components/action-loading-overlay';
@@ -21,6 +21,8 @@ import { ReminderDayModal } from '@/components/reminder-day-modal';
 import { SavingsLocationModal } from '@/components/savings-location-modal';
 import { SmallAmounts } from '@/components/small-amounts';
 import { CalendarIcon, ClockIcon, HomeIcon } from '@/components/tab-icons';
+import { TabBar } from '@/components/tab-pager';
+import type { TabDef } from '@/components/tab-pager';
 import { Button, Card, Eyebrow, ProgressRing, Screen } from '@/components/ui';
 import { colors, radius, type } from '@/constants/theme';
 import {
@@ -79,7 +81,7 @@ import { useMoney } from '@/lib/use-money';
 
 type Tab = 'today' | 'schedule' | 'history';
 
-const TABS: { key: Tab; label: string; Icon: (props: { color: string }) => ReactElement }[] = [
+const TABS: TabDef<Tab>[] = [
   { key: 'today', label: "Aujourd'hui", Icon: HomeIcon },
   { key: 'schedule', label: 'Échéancier', Icon: CalendarIcon },
   { key: 'history', label: 'Historique', Icon: ClockIcon },
@@ -434,24 +436,10 @@ export default function GoalScreen() {
       ) : null}
     </View>
   ) : null;
-  const tabBar = (
-    <View style={styles.tabs}>
-      {TABS.map(({ key, label, Icon }) => {
-        const active = key === tab;
-        return (
-          <Pressable
-            key={key}
-            accessibilityRole="tab"
-            accessibilityState={{ selected: active }}
-            onPress={() => setTab(key)}
-            style={styles.tab}>
-            <Icon color={active ? colors.accent : colors.textSecondary} />
-            <Text style={[styles.tabLabel, active && styles.tabLabelActive]}>{label}</Text>
-          </Pressable>
-        );
-      })}
-    </View>
-  );
+  // La barre d'onglets est celle de l'écran d'ensemble, partagée. Ici les
+  // onglets sont trois lectures du même projet sous son anneau : la fiche
+  // reste un seul écran, il n'y a pas de pages à faire glisser.
+  const tabBar = <TabBar tabs={TABS} activeKey={tab} onSelect={setTab} />;
 
   return (
     <Screen footer={tabBar}>
@@ -1204,10 +1192,6 @@ const styles = StyleSheet.create({
   // garder une ici dessinait un anneau dans un anneau. La taille reste à 44
   // pour que la cible tactile ne rétrécisse pas avec le dessin.
   infoButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  tabs: { flexDirection: 'row' },
-  tab: { flex: 1, paddingVertical: 8, alignItems: 'center', gap: 4 },
-  tabLabel: { ...type.caption, color: colors.textSecondary },
-  tabLabelActive: { color: colors.accent },
   adviceCard: {
     backgroundColor: colors.cardSoft,
     borderWidth: 1,

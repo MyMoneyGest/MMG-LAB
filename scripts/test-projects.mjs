@@ -283,29 +283,33 @@ assert.match(newGoal, /savingsMode === 'free'\s*\? 'Créer le projet'/, 'un proj
 
 // --- L'historique tous projets (« Tout voir », annulation geste par geste) ----------
 const history = read('src/app/history.tsx');
-// Deux entrées : « Tout voir » sur l'ensemble, « Tout l'historique » sur la fiche
-// (ouvert sur ce seul projet, avec les autres à portée).
-assert.match(screen, /onPress=\{\(\) => router\.push\('\/history'\)\}/);
+const historyList = read('src/components/history-list.tsx');
+// Deux entrées : « Tout voir » sur l'ensemble (l'onglet Historique, depuis la
+// structure à onglets), « Tout l'historique » sur la fiche (l'écran, ouvert sur
+// ce seul projet, avec les autres à portée). La liste est la même.
+assert.match(screen, /onPress=\{\(\) => setTab\('history'\)\}/);
 assert.match(screen, /<Text style=\{styles\.link\}>Tout voir ›<\/Text>/);
 assert.match(goal, /onPress=\{\(\) => router\.push\(\{ pathname: '\/history', params: \{ goalId: goal\.id \} \}\)\}[\s\S]{0,160}Tout l'historique ›/);
 assert.match(history, /export default function HistoryScreen\(\)/);
 assert.match(history, /useState<'single' \| 'all'>\(goalId \? 'single' : 'all'\)/);
-assert.match(history, /const gestures = allGestures\(goals, filterGoal\?\.id\);/);
-assert.match(history, /const months = gesturesByMonth\(gestures\);/);
-assert.match(history, /Voir tous les projets ›/);
+assert.match(historyList, /const gestures = allGestures\(goals, filterGoal\?\.id\);/);
+assert.match(historyList, /const months = gesturesByMonth\(gestures\);/);
+assert.match(historyList, /Voir tous les projets ›/);
 // Un toucher ouvre le détail ; l'annulation défait le geste en entier, avec le vrai total d'après.
-assert.match(history, /accessibilityState=\{\{ expanded: open \}\}/);
-assert.match(history, /const undoable = gestureUndoable\(goals, gesture\);/);
-assert.match(history, /Solde réel confirmé depuis : cette opération ne peut plus être annulée\./);
-assert.match(history, /await undoByKey\(undoAsk\.key\);/);
-assert.match(history, /totalWithoutGesture\(goals, undoAsk\.key\)/);
-assert.match(history, /cancelLabel="Conserver"\s+confirmLabel="Annuler la saisie"/);
-assert.match(history, /sera retiré de l'historique\. \$\{back\} retrouveront leur valeur d'avant\. Le total reviendra à/);
-assert.match(history, /planChanged \? 'Les soldes, les rythmes et les rappels' : 'Les soldes et les rappels'/);
-assert.match(history, /gestureChangesPlan\(goals, undoAsk\.key\)/);
+assert.match(historyList, /accessibilityState=\{\{ expanded: open \}\}/);
+assert.match(historyList, /const undoable = gestureUndoable\(goals, gesture\);/);
+assert.match(historyList, /Solde réel confirmé depuis : cette opération ne peut plus être annulée\./);
+assert.match(historyList, /await undoByKey\(undoAsk\.key\);/);
+assert.match(historyList, /totalWithoutGesture\(goals, undoAsk\.key\)/);
+assert.match(historyList, /cancelLabel="Conserver"\s+confirmLabel="Annuler la saisie"/);
+assert.match(historyList, /sera retiré de l'historique\. \$\{back\} retrouveront leur valeur d'avant\. Le total reviendra à/);
+assert.match(historyList, /planChanged \? 'Les soldes, les rythmes et les rappels' : 'Les soldes et les rappels'/);
+assert.match(historyList, /gestureChangesPlan\(goals, undoAsk\.key\)/);
 // Écran de lecture : l'œil s'applique, pas de poids ni de serif.
 assert.doesNotMatch(history, /\bmoney\(/);
 assert.doesNotMatch(history, /fontWeight|serif/);
+assert.doesNotMatch(historyList, /\bmoney\(/);
+assert.doesNotMatch(historyList, /fontWeight|serif/);
 // L'annulation par clé : un geste réparti en entier, sinon la contribution seule.
 assert.match(actions, /export async function undoByKey\(key: string\): Promise<void>/);
 assert.match(actions, /if \(contributionsOfGesture\(goals, key\)\.length\) \{\s*await undoGesture\(key\);\s*return;\s*\}/);
@@ -360,4 +364,69 @@ assert.doesNotMatch(monthly, /deferGlobalRebalance/, 'garder ses plans ne progra
 assert.doesNotMatch(monthly, /fontWeight|glance\(/);
 assert.match(menu, /action\('Mon mois', '\/monthly-amount', \(\) => router\.push\('\/monthly-amount'\)\)/);
 
-console.log('Tests Mes projets : route, total des avoirs, œil, lignes par projet, états du mois, dernières opérations, chemins, répartition, imprévu, budget au deuxième projet, ligne budget, historique complet, annulation, notification vers la fiche et Mon mois validés.');
+// --- Structure à onglets et glissement (Patrick, 26/12 : « il faudra permettre
+// le swipe pour naviguer entre les écrans, le retour en arrière etc ») -------------
+// L'ensemble, l'historique tous projets et « Mon budget » sont trois pages côte
+// à côte, dans l'ordre de la maquette V02, barre d'onglets de la fiche en pied ;
+// glisser change de page, l'onglet suit. Pas de librairie en plus : une liste
+// horizontale qui s'arrête page par page. Le retour par le bord reste celui de
+// la pile native.
+const pager = read('src/components/tab-pager.tsx');
+const budgetPage = read('src/components/budget-page.tsx');
+assert.match(pager, /export function TabBar</);
+assert.match(pager, /export function PagedScreen</);
+assert.match(pager, /accessibilityRole="tablist"/);
+assert.match(pager, /accessibilityRole="tab"/);
+assert.match(pager, /accessibilityState=\{\{ selected: active \}\}/);
+assert.match(pager, /<ScrollView\s+ref=\{pagerRef\}\s+horizontal\s+pagingEnabled/);
+assert.match(pager, /onMomentumScrollEnd=\{settle\}/);
+assert.match(pager, /const landed = Math\.round\(event\.nativeEvent\.contentOffset\.x \/ width\);/);
+// Toucher un onglet fait glisser jusqu'à sa page, sans animation quand le téléphone demande moins de mouvement.
+assert.match(pager, /const reduceMotion = useReducedMotion\(\);/);
+assert.match(pager, /pagerRef\.current\?\.scrollTo\(\{ x: index \* width, y: 0, animated \}\);/);
+// Les pages hors écran sont effacées pour le lecteur d'écran, qui change de page par la barre.
+assert.match(pager, /accessibilityElementsHidden=\{i !== index\}/);
+assert.match(pager, /importantForAccessibility=\{i === index \? 'auto' : 'no-hide-descendants'\}/);
+// Chaque page défile pour son compte, avec la surface qui termine la saisie.
+assert.match(pager, /<KeyboardSafeScrollView/);
+assert.doesNotMatch(read('package.json'), /react-native-pager-view|react-native-tab-view/, 'pas de librairie en plus');
+// L'ensemble : trois onglets dans l'ordre de la maquette, ouverture sur « Mes projets ».
+assert.match(screen, /const \[tab, setTab\] = useState<OverviewTab>\('projects'\);/);
+assert.match(
+  screen,
+  /\{ key: 'projects', label: 'Mes projets', Icon: GridIcon \},\s*\{ key: 'history', label: 'Historique', Icon: ClockIcon \},\s*\{ key: 'budget', label: 'Mon budget', Icon: WalletIcon \},/
+);
+assert.match(
+  screen,
+  /<PagedScreen\s+tabs=\{TABS\}\s+activeKey=\{tab\}\s+onChange=\{setTab\}\s+pages=\{\[overviewPage, historyPage, <BudgetPage key="budget" \/>\]\}/
+);
+assert.doesNotMatch(screen, /<Screen>/, 'l’ensemble est un écran à pages');
+assert.match(screen, /<AppHeader title="Historique" subtitle="Tous les projets" \/>\s*<HistoryList \/>/);
+assert.doesNotMatch(screen, /router\.push\('\/history'\)/, '« Tout voir » mène à l’onglet, pas à un écran empilé');
+// La fiche garde sa barre, partagée, sans pages : trois lectures d'un même projet.
+assert.match(goal, /const tabBar = <TabBar tabs=\{TABS\} activeKey=\{tab\} onSelect=\{setTab\} \/>;/);
+assert.match(goal, /<Screen footer=\{tabBar\}>/);
+assert.doesNotMatch(goal, /PagedScreen/);
+// L'écran `/history` reste, pour la fiche.
+assert.match(history, /<HistoryList goalId=\{filterGoal\?\.id\} onShowAll=\{\(\) => setScope\('all'\)\} \/>/);
+// « Mon budget » : une page de lecture ; les deux formulaires s'ouvrent d'ici.
+assert.match(budgetPage, /<AppHeader title="Mon budget" \/>/);
+assert.match(budgetPage, /const rows = monthlyRows\(goals, now\);/);
+assert.match(budgetPage, /onPress=\{\(\) => router\.push\('\/monthly-amount'\)\}/);
+assert.match(budgetPage, /router\.push\(\{ pathname: '\/onboarding\/budget', params: \{ standalone: '1' \} \}\)/);
+assert.doesNotMatch(budgetPage, /<Field|<TextInput|\bmoney\(|fontWeight/);
+assert.match(budgetPage, /label=\{monthlyAmount \? 'Modifier mon mois' : 'Fixer mon mois'\}/);
+assert.match(budgetPage, /label=\{budget \? 'Ajuster mon budget' : 'Estimer ma capacité'\}/);
+// La référence de l'écart : le montant de la personne d'abord, sinon la capacité.
+assert.match(
+  budgetPage,
+  /monthlyAmount && monthlyAmount > 0\s*\? \{ kind: 'monthly', amount: monthlyAmount \}\s*: capacity !== null\s*\? \{ kind: 'capacity', amount: capacity \}\s*: null;/
+);
+assert.match(budgetPage, /return `Tes projets attendent \$\{glance\(-gap\)\} de plus que \$\{what\}\.`;/);
+assert.match(budgetPage, /return `Il te reste \$\{glance\(gap\)\} par mois après tes projets, sur \$\{what\}\.`;/);
+// Le nom d'un projet en serif, sans poids ; l'étiquette d'un montant en sans.
+assert.match(budgetPage, /rowLabelSerif: \{ fontFamily: fonts\.serifItalic/);
+assert.match(budgetPage, /case 'free':\s*return 'Montant libre';/);
+assert.match(budgetPage, /case 'reached':\s*return 'Atteint';/);
+
+console.log('Tests Mes projets : route, total des avoirs, œil, lignes par projet, états du mois, dernières opérations, chemins, répartition, imprévu, budget au deuxième projet, ligne budget, historique complet, annulation, notification vers la fiche, Mon mois, onglets et glissement validés.');

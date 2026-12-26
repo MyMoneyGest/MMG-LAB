@@ -600,9 +600,12 @@ assert.match(reminderModal, /accessibilityRole="radio"/);
 assert.match(reminderModal, /\[\.\.\.REMINDER_HOURS, currentHour\]\.sort/);
 assert.match(goal, /MIN_INLINE_LOADING_MS/);
 assert.match(goal, /waitForMinimumLoading\(loadingStartedAt\)/);
-assert.match(goal, /accessibilityRole="tab"/);
+// La barre d'onglets de la fiche est partagée avec l'écran d'ensemble (26/12/2026).
+const tabPager = read('src/components/tab-pager.tsx');
+assert.match(goal, /<TabBar tabs=\{TABS\} activeKey=\{tab\} onSelect=\{setTab\} \/>/);
+assert.match(tabPager, /accessibilityRole="tab"/);
 // Onglets illustrés (tracés SVG : pas de librairie d'icônes dans le projet).
-assert.match(goal, /<Icon color=\{active \? colors\.accent : colors\.textSecondary\}/);
+assert.match(tabPager, /<Icon color=\{active \? colors\.accent : colors\.textSecondary\}/);
 assert.match(read('src/components/tab-icons.tsx'), /export function HomeIcon/);
 // Masquage des montants (chantier liv-solde-masque). `glance` masque, `money`
 // ne masque pas : la distinction est le cœur de la fonctionnalité, et les trois

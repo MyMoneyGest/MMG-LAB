@@ -267,4 +267,25 @@ assert.deepEqual(monthlyLine([voiture, voyage], 280, now), { kind: 'over', month
 assert.deepEqual(monthlyLine([libre, atteint], 100, now), { kind: 'idle', monthly: 100 });
 assert.deepEqual(monthlyLine([], 100, now), { kind: 'idle', monthly: 100 });
 
+// --- Les lignes de « Mon budget » : une par projet, derrière le total attendu ------
+// Mêmes règles que `expectedPerMonth` : la somme des lignes chiffrées est le total.
+const { monthlyRows } = load('src/lib/overview.ts');
+const rows = monthlyRows([voiture, voyage, libre, atteint, aVenir], now);
+assert.deepEqual(
+  rows.map((row) => row.kind),
+  ['expected', 'expected', 'free', 'reached', 'upcoming']
+);
+assert.deepEqual(
+  rows.map((row) => row.name),
+  [voiture.name, voyage.name, libre.name, atteint.name, aVenir.name]
+);
+assert.equal(rows[0].amount, 200);
+assert.equal(rows[1].amount, 100);
+assert.equal(rows[4].at, aVenir.startDate);
+assert.equal(
+  rows.reduce((sum, row) => sum + (row.kind === 'expected' ? row.amount : 0), 0),
+  expectedPerMonth([voiture, voyage, libre, atteint, aVenir], now)
+);
+assert.deepEqual(monthlyRows([], now), []);
+
 console.log('Tests écran d’ensemble : mois, total, attendu, mois noté, états, derniers gestes, historique complet, changement de régime, ligne budget et Mon mois validés.');

@@ -37,6 +37,35 @@ export function CalendarIcon({ color }: { color: string }) {
   );
 }
 
+/** Quatre carreaux : l'écran d'ensemble, tous les projets d'un coup d'œil. */
+export function GridIcon({ color }: { color: string }) {
+  return (
+    <Svg width={SIZE} height={SIZE} viewBox="0 0 24 24" fill="none">
+      <Rect x={3.5} y={3.5} width={7} height={7} rx={2} stroke={color} strokeWidth={STROKE} />
+      <Rect x={13.5} y={3.5} width={7} height={7} rx={2} stroke={color} strokeWidth={STROKE} />
+      <Rect x={3.5} y={13.5} width={7} height={7} rx={2} stroke={color} strokeWidth={STROKE} />
+      <Rect x={13.5} y={13.5} width={7} height={7} rx={2} stroke={color} strokeWidth={STROKE} />
+    </Svg>
+  );
+}
+
+/** Un portefeuille : la page « Mon budget ». */
+export function WalletIcon({ color }: { color: string }) {
+  return (
+    <Svg width={SIZE} height={SIZE} viewBox="0 0 24 24" fill="none">
+      <Rect x={3} y={6.5} width={18} height={13.5} rx={3} stroke={color} strokeWidth={STROKE} />
+      <Path
+        d="M6.5 6.5V5.3A1.8 1.8 0 0 1 8.3 3.5h8.4a1.8 1.8 0 0 1 1.8 1.8v1.2"
+        stroke={color}
+        strokeWidth={STROKE}
+        strokeLinecap="round"
+      />
+      <Path d="M21 11h-4.5a2.25 2.25 0 0 0 0 4.5H21" stroke={color} strokeWidth={STROKE} />
+      <Circle cx={16.5} cy={13.25} r={0.9} fill={color} />
+    </Svg>
+  );
+}
+
 export function ClockIcon({ color }: { color: string }) {
   return (
     <Svg width={SIZE} height={SIZE} viewBox="0 0 24 24" fill="none">

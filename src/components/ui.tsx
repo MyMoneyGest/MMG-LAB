@@ -137,10 +137,15 @@ export function Screen({
           showsVerticalScrollIndicator={false}>
           {children}
         </KeyboardSafeScrollView>
-        {footer ? <View style={styles.screenFooter}>{footer}</View> : null}
+        {footer ? <ScreenFooter>{footer}</ScreenFooter> : null}
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
+}
+
+/** Le pied d'un écran, sous le défilement : la barre d'onglets de la fiche et de l'ensemble. */
+export function ScreenFooter({ children }: { children: ReactNode }) {
+  return <View style={styles.screenFooter}>{children}</View>;
 }
 
 export function Card({ children, style }: { children: ReactNode; style?: ViewStyle }) {
