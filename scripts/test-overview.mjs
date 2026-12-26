@@ -1,0 +1,179 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import ts from 'typescript';
+
+// Ce que l'écran d'ensemble lit (`overview.ts`, 26/12/2026) : total mis de
+// côté, attendu par mois, ajouté ce mois-ci, l'état d'un projet en une ligne,
+// les derniers gestes tous projets confondus. Modules purs, chargés avec le
+// même petit résolveur que `test-split-goals.mjs`.
+
+const cache = new Map();
+function load(file) {
+  if (cache.has(file)) return cache.get(file).exports;
+  const source = fs.readFileSync(path.join(process.cwd(), file), 'utf8');
+  const compiled = ts.transpileModule(source, {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+  }).outputText;
+  const mod = { exports: {} };
+  cache.set(file, mod);
+  const req = (spec) => load(`src/lib/${spec.replace(/^\.\//, '')}.ts`);
+  new Function('exports', 'module', 'require', compiled)(mod.exports, mod, req);
+  return mod.exports;
+}
+
+const {
+  expectedPerMonth,
+  monthAdded,
+  monthDeposits,
+  monthNoted,
+  overviewStatus,
+  recentGestures,
+  sameMonth,
+  totalSaved,
+} = load('src/lib/overview.ts');
+
+const at = (year, month, day, hour = 9) => new Date(year, month - 1, day, hour, 0, 0, 0);
+// Le 26 décembre 2026 à midi ; les rappels tombent le 28.
+const now = at(2026, 12, 26, 12);
+const base = {
+  category: 'car',
+  alreadyAvailable: 0,
+  targetDate: at(2028, 12, 31).toISOString(),
+  reminderDay: 28,
+  rhythm: 'stable',
+  nextReminderAt: at(2026, 12, 28).toISOString(),
+  createdAt: at(2026, 1, 1).toISOString(),
+  contributions: [],
+};
+const deposit = (id, amount, date, extra = {}) => ({ id, type: 'deposit', amount, date: date.toISOString(), ...extra });
+const withdrawal = (id, amount, date) => ({ id, type: 'withdrawal', amount, date: date.toISOString() });
+
+const voiture = {
+  ...base,
+  id: 'voiture',
+  name: 'Voiture',
+  targetAmount: 5000,
+  plannedMonthly: 200,
+  contributions: [
+    deposit('c-a', 100, at(2026, 12, 10)),
+    deposit('c-nov', 50, at(2026, 11, 30)),
+    withdrawal('c-w', 20, at(2026, 12, 12)),
+    deposit('c-s1', 150, at(2026, 12, 20), { splitId: 'split-1' }),
+  ],
+};
+const voyage = {
+  ...base,
+  id: 'voyage',
+  name: 'Prochain voyage',
+  targetAmount: 5000,
+  plannedMonthly: 100,
+  contributions: [deposit('c-s2', 50, at(2026, 12, 20), { splitId: 'split-1' })],
+};
+const notee = {
+  ...base,
+  id: 'notee',
+  name: 'Mariage',
+  targetAmount: 5000,
+  plannedMonthly: 200,
+  nextReminderAt: at(2027, 1, 28).toISOString(),
+  reminderCycles: [
+    {
+      id: 'cyc-dec',
+      anchorAt: at(2026, 12, 28).toISOString(),
+      settledAt: at(2026, 12, 20).toISOString(),
+      settledByContributionId: 'c-m',
+    },
+  ],
+  contributions: [deposit('c-m', 200, at(2026, 12, 20), { allocation: 'cycle', cycleId: 'cyc-dec' })],
+};
+const enDette = { ...base, id: 'en-dette', name: 'Toit', targetAmount: 5000, plannedMonthly: 200, nextReminderAt: at(2026, 11, 28).toISOString() };
+const libre = {
+  ...base,
+  id: 'libre',
+  name: 'Cadeaux',
+  targetAmount: 1000,
+  savingsMode: 'free',
+  contributions: [deposit('c-l', 50, at(2026, 12, 10)), withdrawal('c-lw', 30, at(2026, 12, 22))],
+};
+const aVenir = {
+  ...base,
+  id: 'a-venir',
+  name: 'Rentrée',
+  targetAmount: 3000,
+  plannedMonthly: 100,
+  startDate: at(2027, 2, 1).toISOString(),
+  nextReminderAt: at(2027, 2, 28).toISOString(),
+};
+const atteint = {
+  ...base,
+  id: 'atteint',
+  name: 'Fini',
+  targetAmount: 100,
+  contributions: [deposit('c-fini', 100, at(2026, 6, 1))],
+};
+
+// --- Le mois ---------------------------------------------------------------------
+assert.equal(sameMonth(at(2026, 12, 1), at(2026, 12, 31)), true);
+assert.equal(sameMonth(at(2026, 12, 31), at(2027, 1, 1)), false);
+assert.equal(monthDeposits(voiture, now), 250, 'décembre : 100 + 150 ; novembre et le retrait ne comptent pas');
+assert.equal(monthDeposits(libre, now), 50);
+assert.equal(monthDeposits(atteint, now), 0);
+assert.equal(monthAdded([voiture, voyage, libre, atteint], now), 350, '250 + 50 (part du geste réparti) + 50');
+
+// --- Le total et l'attendu du mois ------------------------------------------------------
+assert.equal(totalSaved([voiture, voyage, libre, atteint]), 280 + 50 + 20 + 100);
+assert.equal(expectedPerMonth([voiture, voyage], now), 300);
+assert.equal(expectedPerMonth([voiture, libre, aVenir, atteint], now), 200, 'libre, pas démarré et atteint n’attendent rien');
+assert.equal(expectedPerMonth([notee], now), 200, 'un mois noté attend encore le suivant');
+assert.equal(expectedPerMonth([libre, atteint], now), 0);
+
+// --- Le mois noté ----------------------------------------------------------------------
+assert.equal(monthNoted(notee, now), true);
+assert.equal(monthNoted(voiture, now), false);
+assert.equal(monthNoted(notee, at(2027, 1, 5)), false, 'janvier n’est pas noté par décembre');
+
+// --- L'état d'un projet, du plus pressant au plus calme -----------------------------
+assert.deepEqual(overviewStatus(atteint, now), { kind: 'reached' });
+assert.deepEqual(overviewStatus(aVenir, now), { kind: 'upcoming', at: aVenir.startDate });
+assert.deepEqual(overviewStatus(libre, now), { kind: 'free', added: 50 });
+assert.deepEqual(overviewStatus(notee, now), { kind: 'noted', added: 200 });
+let status = overviewStatus(voiture, now);
+assert.equal(status.kind, 'planned');
+assert.equal(status.at, voiture.nextReminderAt);
+assert.equal(status.due, 200);
+status = overviewStatus(enDette, now);
+assert.equal(status.kind, 'pending');
+assert.equal(new Date(status.at).getTime(), at(2026, 11, 28).getTime(), 'le rappel passé du 28 novembre');
+assert.equal(status.due, 200);
+// Un rappel passé prime sur un mois noté.
+const noteeAvecDette = {
+  ...notee,
+  reminderCycles: [{ id: 'cyc-nov', anchorAt: at(2026, 11, 28).toISOString() }, ...notee.reminderCycles],
+};
+assert.equal(overviewStatus(noteeAvecDette, now).kind, 'pending');
+
+// --- Les derniers gestes --------------------------------------------------------------------
+let gestures = recentGestures([voiture, voyage, libre, atteint]);
+assert.deepEqual(
+  gestures.map((g) => [g.key, g.kind, g.amount, g.parts.length]),
+  [
+    ['c-lw', 'withdrawal', 30, 1],
+    ['split-1', 'deposit', 200, 2],
+    ['c-w', 'withdrawal', 20, 1],
+  ],
+  'du plus récent au plus ancien, un geste réparti compte pour un, trois au plus'
+);
+assert.deepEqual(
+  gestures[1].parts.map((p) => [p.goalId, p.name, p.amount]),
+  [
+    ['voiture', 'Voiture', 150],
+    ['voyage', 'Prochain voyage', 50],
+  ]
+);
+assert.equal(gestures[1].date, at(2026, 12, 20).toISOString());
+assert.equal(recentGestures([voiture, voyage, libre, atteint], 10).length, 7, 'sept gestes en tout');
+assert.deepEqual(recentGestures([voiture], 0), []);
+assert.deepEqual(recentGestures([aVenir]), []);
+
+console.log('Tests écran d’ensemble : mois, total, attendu, mois noté, états et derniers gestes validés.');

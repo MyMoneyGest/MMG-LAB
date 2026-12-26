@@ -1,37 +1,41 @@
 import { Redirect, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import Svg, { Circle } from 'react-native-svg';
 
 import { AppHeader } from '@/components/app-header';
-import { Button, Card, ProgressRing, Screen } from '@/components/ui';
-import { colors, type } from '@/constants/theme';
-import { formatDate } from '@/lib/format';
+import { Button, Card, Screen } from '@/components/ui';
+import { colors, fonts, progressColor, radius, type } from '@/constants/theme';
+import { formatDate, formatDayMonth } from '@/lib/format';
 import {
-  goalSavingsMode,
-  goalStartsInFuture,
-  progressPct,
-  progressText,
-  projectedEndDate,
-  remainingAmount,
-  savedTotal,
-} from '@/lib/plan';
+  expectedPerMonth,
+  monthAdded,
+  overviewStatus,
+  recentGestures,
+  totalSaved,
+} from '@/lib/overview';
+import type { Gesture, OverviewStatus } from '@/lib/overview';
+import { progressPct, progressText, remainingAmount, savedTotal } from '@/lib/plan';
 import { splitCandidates } from '@/lib/split-goals';
 import { useStore } from '@/lib/store';
+import { CATEGORY_EMOJI } from '@/lib/types';
+import type { GoalCategory } from '@/lib/types';
 import { useMoney } from '@/lib/use-money';
 
-// Tous les projets d'un coup d'œil : un panneau par projet, avec le même
-// anneau que sur sa fiche et ses trois repères (objectif, restant, échéance).
-// Patrick, 26/12/2026 : « si quelqu'un clique sur un projet, ça lui ouvre la
-// vue actuelle », puis « en dessous dans le carré on a la place pour ces
-// infos ». La fiche reste l'endroit où l'on agit sur UN projet.
-//
-// Depuis le lot D (26/12), le geste qui concerne tous les projets part d'ici :
-// « Mettre de côté » ouvre l'écran de répartition (`split.tsx`). En général
-// les gens n'ont qu'un seul montant à épargner ; le calcul par projet est ce
-// qui rend plusieurs projets pénibles.
+// L'écran d'ensemble : tous les projets d'un coup d'œil. Forme reprise de la
+// maquette V02 de ChatGPT, sur décision de Patrick du 26/12/2026 : « je
+// préfère celui de ChatGPT avec l'affichage du total des avoirs aussi, et
+// garder l'affichage standard actuel pour voir le détail de chaque projet ».
+// Donc : le total mis de côté en tête, avec le geste qui concerne tous les
+// projets (« Répartir un versement », lot D) ; une ligne par projet, son
+// état du mois et son anneau ; les dernières opérations tous projets
+// confondus. Un toucher sur un projet ouvre sa fiche, inchangée.
 //
 // Le projet actif vient en premier, comme dans le menu : l'écran et le menu
-// racontent le même ordre.
+// racontent le même ordre. Les montants passent par `glance` : l'œil du
+// bandeau les masque partout, ici comme sur la fiche.
+
+const tone = (category: GoalCategory) => colors.category[category] ?? colors.category.other;
 
 export default function ProjectsScreen() {
   const router = useRouter();
@@ -40,6 +44,8 @@ export default function ProjectsScreen() {
   const [hydrated, setHydrated] = useState(useStore.persist.hasHydrated());
   const goals = useStore((s) => s.goals);
   const lastViewedGoalId = useStore((s) => s.lastViewedGoalId);
+  const hideAmounts = useStore((s) => s.hideAmounts);
+  const setHideAmounts = useStore((s) => s.setHideAmounts);
   const { glance } = useMoney();
 
   useEffect(() => useStore.persist.onFinishHydration(() => setHydrated(true)), []);
@@ -47,129 +53,296 @@ export default function ProjectsScreen() {
   if (!hydrated) return null;
   if (goals.length === 0) return <Redirect href="/" />;
 
+  const now = new Date();
   const active = goals.find((goal) => goal.id === lastViewedGoalId);
   const ordered = active ? [active, ...goals.filter((goal) => goal.id !== active.id)] : goals;
-  // Répartir n'a de sens qu'entre au moins deux projets qui peuvent recevoir.
+  // Répartir n'a de sens qu'entre au moins deux projets qui peuvent recevoir ;
+  // avec un seul, le geste est celui de sa fiche.
   const candidates = splitCandidates(goals);
   const canSplit = candidates.length >= 2;
+  const single = candidates.length === 1 ? candidates[0] : null;
+  const total = totalSaved(goals);
+  const expected = expectedPerMonth(goals, now);
+  const added = monthAdded(goals, now);
+  const allReached = goals.every((goal) => remainingAmount(goal) <= 0);
+  const rhythm =
+    expected > 0
+      ? `${glance(expected)} prévus par mois`
+      : allReached
+        ? 'Tous tes objectifs sont atteints'
+        : 'À ton rythme, sans mensualité';
+  const gestures = recentGestures(goals, 3);
 
   return (
-    <Screen
-      footer={
-        canSplit ? (
-          <Button label="Mettre de côté" onPress={() => router.push('/split')} />
-        ) : undefined
-      }>
+    <Screen>
       <AppHeader showBack title="Mes projets" />
+
+      <View style={styles.hero}>
+        <View style={styles.heroHead}>
+          <Text style={styles.heroLabel}>Total mis de côté</Text>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={hideAmounts ? 'Afficher les montants' : 'Masquer les montants'}
+            hitSlop={8}
+            onPress={() => setHideAmounts(!hideAmounts)}
+            style={({ pressed }) => [styles.eye, pressed && styles.pressed]}>
+            <Text style={styles.eyeText}>{hideAmounts ? '🙈' : '👁'}</Text>
+          </Pressable>
+        </View>
+        <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={styles.heroAmount}>
+          {glance(total)}
+        </Text>
+        <Text style={styles.heroNote}>
+          {rhythm}
+          {added > 0 ? ` · ${glance(added)} ajoutés ce mois-ci` : ''}
+        </Text>
+        {canSplit ? (
+          <Button
+            variant="light-on-dark"
+            label="Répartir un versement"
+            onPress={() => router.push('/split')}
+            style={styles.heroButton}
+          />
+        ) : single ? (
+          <Button
+            variant="light-on-dark"
+            label="J'ai mis de côté"
+            onPress={() => router.push({ pathname: '/goal/[id]', params: { id: single.id } })}
+            style={styles.heroButton}
+          />
+        ) : null}
+      </View>
+
+      <View style={styles.sectionHead}>
+        <View style={styles.sectionTitleRow}>
+          <Text style={styles.sectionTitle}>Mes projets</Text>
+          <Text style={styles.count}>{goals.length}</Text>
+        </View>
+        <Pressable
+          accessibilityRole="button"
+          hitSlop={8}
+          onPress={() => router.push('/onboarding/new-goal')}
+          style={({ pressed }) => [pressed && styles.pressed]}>
+          <Text style={styles.link}>+ Nouveau projet</Text>
+        </Pressable>
+      </View>
+
       {ordered.map((goal) => {
         const saved = savedTotal(goal);
-        const remaining = remainingAmount(goal);
-        const reached = remaining <= 0;
-        const endDate = formatDate(projectedEndDate(goal));
-        const status = reached
-          ? 'Atteint'
-          : goalStartsInFuture(goal)
-            ? 'À venir'
-            : goalSavingsMode(goal) === 'free'
-              ? 'Libre'
-              : 'En cours';
+        const status = statusLine(overviewStatus(goal, now), glance);
         const pctLabel = progressText(goal);
         return (
-          // Le panneau entier est UN bouton pour le lecteur d'écran : son
-          // libellé dit tout ce que l'anneau montre.
+          // La ligne entière est UN bouton pour le lecteur d'écran : son
+          // libellé dit tout ce que la ligne montre.
           <Pressable
             key={goal.id}
             accessibilityRole="button"
-            accessibilityLabel={`${goal.name}, ${status}, ${pctLabel} % atteint, ${glance(saved)} mis de côté, objectif ${glance(goal.targetAmount)}, restant ${glance(remaining)}, échéance ${endDate}`}
+            accessibilityLabel={`${goal.name}, ${status.text}, ${pctLabel} % atteint, ${glance(saved)} sur ${glance(goal.targetAmount)}`}
             accessibilityHint="Ouvre la fiche du projet"
             onPress={() => router.push({ pathname: '/goal/[id]', params: { id: goal.id } })}
-            style={({ pressed }) => [pressed && styles.panelPressed]}>
-            <Card>
-              <View style={styles.panelHead}>
-                <Text numberOfLines={2} style={styles.name}>
+            style={({ pressed }) => [pressed && styles.rowPressed]}>
+            <Card style={styles.rowCard}>
+              <View style={[styles.tile, { backgroundColor: `${tone(goal.category)}22` }]}>
+                <Text style={styles.tileEmoji}>
+                  {CATEGORY_EMOJI[goal.category] ?? CATEGORY_EMOJI.other}
+                </Text>
+              </View>
+              <View style={styles.rowCopy}>
+                <Text numberOfLines={2} style={styles.rowName}>
                   {goal.name}
                 </Text>
-                <Text style={styles.statusPill}>{status}</Text>
+                <Text numberOfLines={1} style={styles.rowAmounts}>
+                  <Text style={styles.rowSaved}>{glance(saved)}</Text> sur {glance(goal.targetAmount)}
+                </Text>
+                <Text numberOfLines={2} style={[styles.rowStatus, status.tone && { color: status.tone }]}>
+                  {status.text}
+                </Text>
               </View>
-              <View style={styles.ring}>
-                <ProgressRing
-                  pct={progressPct(goal)}
-                  pctText={pctLabel}
-                  amount={glance(saved)}
-                  size={150}
-                  strokeWidth={12}
-                />
-              </View>
-              {/* Les trois repères de la fiche, dans le même ordre et la même
-                  tenue, pour que l'œil retrouve ici ce qu'il connaît déjà. */}
-              <View style={styles.statsRow}>
-                <View style={styles.stat}>
-                  <Text style={styles.statLabel}>Objectif</Text>
-                  <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={styles.statValue}>
-                    {glance(goal.targetAmount)}
-                  </Text>
-                </View>
-                <View style={[styles.stat, styles.statMiddle]}>
-                  <Text style={styles.statLabel}>Restant</Text>
-                  <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={styles.statValue}>
-                    {glance(remaining)}
-                  </Text>
-                </View>
-                <View style={styles.stat}>
-                  <Text style={styles.statLabel}>Échéance</Text>
-                  <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={styles.statValueDate}>
-                    {endDate}
-                  </Text>
-                </View>
-              </View>
+              <MiniRing pct={progressPct(goal)} text={pctLabel} />
             </Card>
           </Pressable>
         );
       })}
+
+      {gestures.length ? (
+        <>
+          <View style={styles.sectionHead}>
+            <Text style={styles.sectionTitle}>Dernières opérations</Text>
+          </View>
+          <Card>
+            {gestures.map((gesture, index) => {
+              const out = gesture.kind === 'withdrawal';
+              const who =
+                gesture.parts.length > 1 ? `${gesture.parts.length} projets` : gesture.parts[0].name;
+              return (
+                <View
+                  key={gesture.key}
+                  accessible
+                  accessibilityLabel={`${gestureTitle(gesture)}, ${formatDate(gesture.date)}, ${who}, ${out ? 'moins' : 'plus'} ${glance(gesture.amount)}`}
+                  style={[styles.op, index === 0 && styles.opFirst]}>
+                  <View style={[styles.opDot, { backgroundColor: out ? colors.accent : colors.success }]} />
+                  <View style={styles.rowCopy}>
+                    <Text style={styles.opTitle}>{gestureTitle(gesture)}</Text>
+                    <Text numberOfLines={1} style={styles.opSub}>
+                      {formatDate(gesture.date)} · {who}
+                    </Text>
+                  </View>
+                  <Text style={[styles.opAmount, { color: out ? colors.accent : colors.success }]}>
+                    {out ? '− ' : '+ '}
+                    {glance(gesture.amount)}
+                  </Text>
+                </View>
+              );
+            })}
+          </Card>
+        </>
+      ) : null}
     </Screen>
   );
 }
 
+/** L'état du mois en une ligne, et la couleur qui va avec quand elle dit quelque chose. */
+export function statusLine(
+  status: OverviewStatus,
+  glance: (amount: number) => string
+): { text: string; tone?: string } {
+  switch (status.kind) {
+    case 'reached':
+      return { text: '✓ Objectif atteint', tone: colors.success };
+    case 'upcoming':
+      return { text: `Démarre le ${formatDayMonth(status.at)}` };
+    case 'free':
+      return {
+        text: status.added > 0 ? `Épargne libre · ${glance(status.added)} ce mois-ci` : 'Épargne libre',
+      };
+    case 'pending':
+      return {
+        text: `Rappel en attente · ${formatDayMonth(status.at)} · ${glance(status.due)}`,
+        tone: colors.accent,
+      };
+    case 'noted':
+      return {
+        text: status.added > 0 ? `✓ Noté ce mois-ci · ${glance(status.added)}` : '✓ Noté ce mois-ci',
+        tone: colors.success,
+      };
+    case 'planned':
+      return { text: `Rappel · ${formatDayMonth(status.at)} · ${glance(status.due)}` };
+  }
+}
+
+export function gestureTitle(gesture: Gesture): string {
+  if (gesture.kind === 'withdrawal') return 'Imprévu';
+  return gesture.parts.length > 1 ? 'Versement réparti' : 'Versement';
+}
+
+/** Le petit anneau d'une ligne : la même teinte que l'anneau de la fiche, sans animation. */
+function MiniRing({
+  pct,
+  text,
+  size = 56,
+  strokeWidth = 6,
+}: {
+  pct: number;
+  text: string;
+  size?: number;
+  strokeWidth?: number;
+}) {
+  const target = Math.min(100, Math.max(0, pct));
+  const radiusPx = (size - strokeWidth) / 2;
+  const circumference = radiusPx * 2 * Math.PI;
+  const color = progressColor(target);
+  return (
+    <View style={[styles.ring, { width: size, height: size }]}>
+      <Svg width={size} height={size} style={StyleSheet.absoluteFill}>
+        <Circle
+          cx={size / 2}
+          cy={size / 2}
+          r={radiusPx}
+          stroke={colors.border}
+          strokeWidth={strokeWidth}
+          fill="none"
+        />
+        <Circle
+          cx={size / 2}
+          cy={size / 2}
+          r={radiusPx}
+          stroke={color}
+          strokeWidth={strokeWidth}
+          fill="none"
+          strokeDasharray={circumference}
+          strokeDashoffset={circumference - (target / 100) * circumference}
+          strokeLinecap="round"
+          transform={`rotate(-90 ${size / 2} ${size / 2})`}
+        />
+      </Svg>
+      <Text style={[styles.ringText, { color }]}>{text}%</Text>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
-  panelPressed: { opacity: 0.85 },
-  panelHead: {
+  pressed: { opacity: 0.6 },
+  rowPressed: { opacity: 0.85 },
+  hero: {
+    backgroundColor: colors.accent,
+    borderRadius: radius.card,
+    padding: 20,
+    marginBottom: 16,
+  },
+  heroHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
+  heroLabel: { ...type.bodyStrong, color: colors.textOnDark },
+  eye: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
+  eyeText: { fontSize: 18 },
+  heroAmount: {
+    fontFamily: fonts.sansBold,
+    fontSize: 36,
+    lineHeight: 44,
+    color: colors.textOnDark,
+    fontVariant: ['tabular-nums'],
+    marginTop: 4,
+  },
+  heroNote: { ...type.label, color: colors.textOnDark, opacity: 0.9, marginTop: 4 },
+  heroButton: { marginTop: 16 },
+  sectionHead: {
     flexDirection: 'row',
-    alignItems: 'flex-start',
+    alignItems: 'center',
     justifyContent: 'space-between',
     gap: 12,
     marginBottom: 12,
   },
-  name: { ...type.title, color: colors.text, flex: 1 },
-  statusPill: {
-    ...type.caption,
-    color: colors.accent,
-    backgroundColor: colors.cardSoft,
+  sectionTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  sectionTitle: { ...type.heading, color: colors.text },
+  count: {
+    ...type.labelStrong,
+    color: colors.textSecondary,
+    backgroundColor: colors.field,
     borderRadius: 12,
-    paddingHorizontal: 12,
-    paddingVertical: 4,
+    paddingHorizontal: 8,
     overflow: 'hidden',
   },
-  ring: { alignItems: 'center', marginBottom: 16 },
-  // Même rangée que sur la fiche : trois tiers, un filet au-dessus, les
-  // montants au pas « figure », la date au pas « bodyStrong » pour tenir
-  // dans son tiers.
-  statsRow: {
+  link: { ...type.bodyStrong, color: colors.accent },
+  rowCard: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  tile: { width: 52, height: 52, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
+  tileEmoji: { fontSize: 26 },
+  rowCopy: { flex: 1, gap: 2 },
+  // Le nom du projet, ce sont les mots de la personne : serif italique, jamais un poids.
+  rowName: { fontFamily: fonts.serifItalic, fontSize: 19, lineHeight: 24, color: colors.text },
+  rowAmounts: { ...type.label, color: colors.textSecondary },
+  rowSaved: { ...type.bodyStrong, color: colors.text, fontVariant: ['tabular-nums'] },
+  rowStatus: { ...type.label, color: colors.textSecondary },
+  ring: { alignItems: 'center', justifyContent: 'center' },
+  ringText: { fontFamily: fonts.sansBold, fontSize: 12, lineHeight: 16 },
+  op: {
     flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingVertical: 12,
     borderTopWidth: StyleSheet.hairlineWidth,
     borderTopColor: colors.border,
-    paddingTop: 16,
   },
-  stat: { flex: 1, alignItems: 'center', gap: 4, paddingHorizontal: 4 },
-  statMiddle: {
-    borderLeftWidth: StyleSheet.hairlineWidth,
-    borderRightWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.border,
-  },
-  statLabel: { ...type.eyebrow, color: colors.textSecondary },
-  statValue: { ...type.figure, color: colors.text, minHeight: type.figure.lineHeight + 1 },
-  statValueDate: {
-    ...type.bodyStrong,
-    color: colors.text,
-    minHeight: type.bodyStrong.lineHeight + 1,
-  },
+  opFirst: { borderTopWidth: 0, paddingTop: 0 },
+  opDot: { width: 10, height: 10, borderRadius: 5 },
+  opTitle: { ...type.bodyStrong, color: colors.text },
+  opSub: { ...type.label, color: colors.textSecondary },
+  opAmount: { ...type.bodyStrong, fontVariant: ['tabular-nums'] },
 });

@@ -62,6 +62,7 @@
     "test:exchange": "node scripts/test-exchange-rate.mjs",
     "test:nudge-copy": "node scripts/test-nudge-copy.mjs",
     "test:nudge-planner": "node scripts/test-nudge-planner.mjs",
+    "test:overview": "node scripts/test-overview.mjs",
     "test:split": "node scripts/test-split.mjs",
     "test:split-goals": "node scripts/test-split-goals.mjs",
     "test:undo": "node scripts/test-undo.mjs",

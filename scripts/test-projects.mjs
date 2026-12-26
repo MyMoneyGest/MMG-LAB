@@ -2,11 +2,14 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 
-// L'écran « Mes projets » (26/12/2026) : un panneau par projet, l'anneau de la
-// fiche, un toucher ouvre la fiche. Depuis le lot D, c'est aussi là que l'on
-// met de côté une somme répartie entre tous les projets. Ce fichier verrouille
-// ce que l'écran promet et les deux chemins qui y mènent, tous deux réservés
-// aux personnes qui ont au moins deux projets.
+// L'écran « Mes projets » (26/12/2026) : l'écran d'ensemble, dans la forme de
+// la maquette V02 (décision de Patrick : « je préfère celui de ChatGPT avec
+// l'affichage du total des avoirs aussi, et garder l'affichage standard actuel
+// pour voir le détail de chaque projet »). Le total mis de côté en tête avec le
+// geste réparti (lot D), une ligne par projet, les dernières opérations ; un
+// toucher ouvre la fiche. Ce fichier verrouille ce que l'écran promet, les deux
+// chemins qui y mènent (réservés aux personnes qui ont au moins deux projets)
+// et l'écran de répartition.
 
 const read = (p) => fs.readFileSync(path.join(process.cwd(), p), 'utf8');
 const screen = read('src/app/projects.tsx');
@@ -18,22 +21,57 @@ const actions = read('src/lib/actions.ts');
 // La route existe et se tient : sans projet, retour à l'aiguillage de l'accueil.
 assert.match(screen, /export default function ProjectsScreen\(\)/);
 assert.match(screen, /if \(goals\.length === 0\) return <Redirect href="\/" \/>;/);
-// Le même anneau que la fiche, avec les mêmes trois informations.
-assert.match(screen, /<ProgressRing\s+pct=\{progressPct\(goal\)\}\s+pctText=\{pctLabel\}\s+amount=\{glance\(saved\)\}/);
-// Sous l'anneau, les trois repères de la fiche, dans le même ordre : objectif,
-// restant, échéance PRÉVUE (pas la date promise à la création).
-assert.match(screen, /<Text style=\{styles\.statLabel\}>Objectif<\/Text>[\s\S]{0,200}\{glance\(goal\.targetAmount\)\}/);
-assert.match(screen, /<Text style=\{styles\.statLabel\}>Restant<\/Text>[\s\S]{0,200}\{glance\(remaining\)\}/);
-assert.match(screen, /<Text style=\{styles\.statLabel\}>Échéance<\/Text>[\s\S]{0,200}\{endDate\}/);
-assert.match(screen, /const endDate = formatDate\(projectedEndDate\(goal\)\);/);
-// Un panneau = un bouton qui ouvre la fiche, et son libellé dit tout ce que le panneau montre.
-assert.match(screen, /onPress=\{\(\) => router\.push\(\{ pathname: '\/goal\/\[id\]', params: \{ id: goal\.id \} \}\)\}/);
-assert.match(screen, /accessibilityLabel=\{`\$\{goal\.name\}, \$\{status\}, \$\{pctLabel\} % atteint, \$\{glance\(saved\)\} mis de côté, objectif \$\{glance\(goal\.targetAmount\)\}, restant \$\{glance\(remaining\)\}, échéance \$\{endDate\}`\}/);
+
+// --- Le bandeau : le total des avoirs et le geste qui concerne tous les projets
+assert.match(screen, /const total = totalSaved\(goals\);/);
+assert.match(screen, /<Text style=\{styles\.heroLabel\}>Total mis de côté<\/Text>/);
+// L'œil masque les montants partout, comme la case de la fiche.
+assert.match(screen, /accessibilityLabel=\{hideAmounts \? 'Afficher les montants' : 'Masquer les montants'\}/);
+assert.match(screen, /onPress=\{\(\) => setHideAmounts\(!hideAmounts\)\}/);
+// Ce que les projets attendent par mois, et ce qui a été ajouté ce mois-ci.
+assert.match(screen, /const expected = expectedPerMonth\(goals, now\);/);
+assert.match(screen, /\? `\$\{glance\(expected\)\} prévus par mois`/);
+assert.match(screen, /'Tous tes objectifs sont atteints'/);
+assert.match(screen, /'À ton rythme, sans mensualité'/);
+assert.match(screen, /` · \$\{glance\(added\)\} ajoutés ce mois-ci`/);
+// Répartir n'existe qu'entre au moins deux projets qui peuvent recevoir ; avec
+// un seul, le bandeau renvoie à sa fiche, où vit le geste simple.
+assert.match(screen, /const candidates = splitCandidates\(goals\);\s*const canSplit = candidates\.length >= 2;/);
+assert.match(screen, /<Button\s+variant="light-on-dark"\s+label="Répartir un versement"\s+onPress=\{\(\) => router\.push\('\/split'\)\}/);
+assert.match(screen, /label="J'ai mis de côté"\s+onPress=\{\(\) => router\.push\(\{ pathname: '\/goal\/\[id\]', params: \{ id: single\.id \} \}\)\}/);
+
+// --- Une ligne par projet -----------------------------------------------------------
+// Le nombre de projets, et la création à portée de main.
+assert.match(screen, /<Text style=\{styles\.count\}>\{goals\.length\}<\/Text>/);
+assert.match(screen, /onPress=\{\(\) => router\.push\('\/onboarding\/new-goal'\)\}/);
 // Le projet actif d'abord, comme dans le menu.
 assert.match(screen, /const ordered = active \? \[active, \.\.\.goals\.filter\(\(goal\) => goal\.id !== active\.id\)\] : goals;/);
-// Le nom du projet passe par l'échelle (serif italique), jamais un poids à côté.
-assert.match(screen, /name: \{ \.\.\.type\.title/);
+// Mis de côté sur objectif, l'état du mois, le petit anneau à la teinte de la fiche.
+assert.match(screen, /<Text style=\{styles\.rowSaved\}>\{glance\(saved\)\}<\/Text> sur \{glance\(goal\.targetAmount\)\}/);
+assert.match(screen, /const status = statusLine\(overviewStatus\(goal, now\), glance\);/);
+assert.match(screen, /<MiniRing pct=\{progressPct\(goal\)\} text=\{pctLabel\} \/>/);
+assert.match(screen, /const color = progressColor\(target\);/);
+// Les six états, du plus pressant au plus calme, sans mentir sur le rappel.
+assert.match(screen, /text: '✓ Objectif atteint', tone: colors\.success/);
+assert.match(screen, /text: `Démarre le \$\{formatDayMonth\(status\.at\)\}`/);
+assert.match(screen, /'Épargne libre'/);
+assert.match(screen, /text: `Rappel en attente · \$\{formatDayMonth\(status\.at\)\} · \$\{glance\(status\.due\)\}`,\s*tone: colors\.accent/);
+assert.match(screen, /`✓ Noté ce mois-ci · \$\{glance\(status\.added\)\}`/);
+assert.match(screen, /text: `Rappel · \$\{formatDayMonth\(status\.at\)\} · \$\{glance\(status\.due\)\}`/);
+// La ligne entière est UN bouton qui ouvre la fiche, et son libellé dit tout ce qu'elle montre.
+assert.match(screen, /onPress=\{\(\) => router\.push\(\{ pathname: '\/goal\/\[id\]', params: \{ id: goal\.id \} \}\)\}/);
+assert.match(screen, /accessibilityLabel=\{`\$\{goal\.name\}, \$\{status\.text\}, \$\{pctLabel\} % atteint, \$\{glance\(saved\)\} sur \$\{glance\(goal\.targetAmount\)\}`\}/);
+// Le nom du projet, ce sont les mots de la personne : serif italique, jamais un poids.
+assert.match(screen, /rowName: \{ fontFamily: fonts\.serifItalic/);
 assert.doesNotMatch(screen, /fontWeight/);
+
+// --- Les dernières opérations, tous projets confondus --------------------------------
+assert.match(screen, /const gestures = recentGestures\(goals, 3\);/);
+assert.match(screen, /if \(gesture\.kind === 'withdrawal'\) return 'Imprévu';/);
+assert.match(screen, /return gesture\.parts\.length > 1 \? 'Versement réparti' : 'Versement';/);
+assert.match(screen, /gesture\.parts\.length > 1 \? `\$\{gesture\.parts\.length\} projets` : gesture\.parts\[0\]\.name/);
+// Tous les montants de l'écran passent par l'œil (`glance`), jamais en clair d'office.
+assert.doesNotMatch(screen, /\bmoney\(/);
 
 // Deux chemins vers l'écran, tous deux à partir de deux projets.
 assert.match(menu, /\{goals\.length >= 2 \? \(\s*<Pressable[\s\S]{0,200}accessibilityLabel="Voir tous mes projets"/);
@@ -41,15 +79,9 @@ assert.match(menu, /pathname === '\/projects' \? onClose\(\) : go\(\(\) => route
 assert.match(goal, /\{goals\.length >= 2 \? \(\s*<Pressable[\s\S]{0,200}accessibilityLabel="Voir tous mes projets"/);
 assert.match(goal, /onPress=\{\(\) => router\.push\('\/projects'\)\}/);
 
-// --- Mettre de côté, réparti (lot D) -----------------------------------------
-// Le bouton n'existe qu'entre au moins deux projets qui peuvent recevoir, il
-// vit dans le pied de l'écran, et il ouvre l'écran de répartition.
-assert.match(screen, /const candidates = splitCandidates\(goals\);\s*const canSplit = candidates\.length >= 2;/);
-assert.match(screen, /footer=\{\s*canSplit \? \(\s*<Button label="Mettre de côté" onPress=\{\(\) => router\.push\('\/split'\)\} \/>/);
-assert.doesNotMatch(screen, /fontWeight/);
-
-// L'écran de répartition, dans la forme de la maquette V02 (décision de Patrick
-// du 26/12 : « celui proposé par ChatGPT est meilleur ») : tout sur un écran.
+// --- L'écran de répartition (lot D) ---------------------------------------------------
+// Dans la forme de la maquette V02 (décision de Patrick du 26/12 : « celui
+// proposé par ChatGPT est meilleur ») : tout sur un écran.
 assert.match(split, /export default function SplitScreen\(\)/);
 assert.match(split, /if \(!done && splitCandidates\(goals\)\.length < 2\) return <Redirect href="\/projects" \/>;/);
 // La somme en haut, avec des sommes en un geste dont celle des échéances du mois.
@@ -109,4 +141,4 @@ assert.match(splitAction, /if \(!\(part\.amount > 0\)\) continue;/);
 assert.match(splitAction, /await confirmContribution\(goal, part\.amount, 'split', part\.intent, splitId\);/);
 assert.match(splitAction, /return splitId;/);
 
-console.log('Tests Mes projets : route, anneau, trois repères, ouverture de la fiche, ordre, chemins, mettre de côté réparti et annulation validés.');
+console.log('Tests Mes projets : route, total des avoirs, œil, lignes par projet, états du mois, dernières opérations, chemins, répartition et annulation validés.');
