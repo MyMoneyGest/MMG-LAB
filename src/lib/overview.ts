@@ -2,12 +2,13 @@ import {
   goalSavingsMode,
   goalStartsInFuture,
   oldestUnsettledDebt,
+  prudentCapacity,
   remainingAmount,
   reminderAtForCycle,
   savedTotal,
   suggestedAmount,
 } from './plan';
-import type { Goal } from './types';
+import type { Budget, Goal } from './types';
 
 // Ce que l'écran d'ensemble (« Mes projets ») lit, 100 % pur : le total mis de
 // côté, ce que les projets attendent par mois, ce qui a été ajouté ce mois-ci,
@@ -50,6 +51,32 @@ export function expectedPerMonth(goals: readonly Goal[], now: Date = new Date())
 }
 
 /** L'échéance du mois de `now` est-elle notée ? (Les cycles notés restent en mémoire.) */
+export type BudgetLine =
+  | { kind: 'margin'; amount: number }
+  | { kind: 'exact' }
+  | { kind: 'over'; amount: number };
+
+/**
+ * La ligne budget du bandeau (maquette V02) : ce qui reste chaque mois une
+ * fois les projets servis, mesuré contre la capacité prudente, celle du
+ * diagnostic « Confortable » et de l'écran du budget. Rien sans budget
+ * estimé, rien quand aucun projet n'attend de mensualité : la ligne ne parle
+ * que quand elle compare quelque chose.
+ */
+export function budgetLine(
+  goals: readonly Goal[],
+  budget: Budget | undefined,
+  now: Date = new Date()
+): BudgetLine | null {
+  if (!budget) return null;
+  const expected = expectedPerMonth(goals, now);
+  if (expected <= 0) return null;
+  const gap = Math.round((prudentCapacity(budget) - expected) * 100) / 100;
+  if (gap > 0) return { kind: 'margin', amount: gap };
+  if (gap === 0) return { kind: 'exact' };
+  return { kind: 'over', amount: -gap };
+}
+
 export function monthNoted(goal: Goal, now: Date = new Date()): boolean {
   return (goal.reminderCycles ?? []).some(
     (cycle) => Boolean(cycle.settledAt) && sameMonth(new Date(cycle.anchorAt), now)

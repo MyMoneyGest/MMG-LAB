@@ -24,6 +24,7 @@ function load(file) {
 
 const {
   allGestures,
+  budgetLine,
   expectedPerMonth,
   gesturesByMonth,
   gestureTitle,
@@ -221,4 +222,19 @@ assert.equal(totalWithoutGesture(everyone, 'inconnu'), 450);
 const videApres = { ...libre, contributions: [withdrawal('c-only', 30, at(2026, 12, 22))] };
 assert.equal(totalWithoutGesture([videApres], 'c-only'), 0, 'un projet ne descend jamais sous zéro');
 
-console.log('Tests écran d’ensemble : mois, total, attendu, mois noté, états, derniers gestes et historique complet validés.');
+// --- La ligne budget du bandeau ---------------------------------------------------------
+// Mesurée contre la capacité prudente, celle du diagnostic et de l'écran du budget.
+const { prudentCapacity } = load('src/lib/plan.ts');
+const large = { income: 2000, fixedCharges: 500, variableExpenses: 400 };
+assert.equal(prudentCapacity(large), 880, 'reste à vivre 1 100, moins la marge de sécurité');
+assert.equal(budgetLine([voiture, voyage], undefined, now), null, 'sans budget, rien');
+assert.equal(budgetLine([libre, atteint], large, now), null, 'sans mensualité attendue, rien');
+assert.deepEqual(budgetLine([voiture, voyage], large, now), { kind: 'margin', amount: 580 }, '880 − 300');
+const serre = { income: 400, fixedCharges: 50, variableExpenses: 50 };
+assert.equal(prudentCapacity(serre), 240);
+assert.deepEqual(budgetLine([voiture, voyage], serre, now), { kind: 'over', amount: 60 }, '300 − 240');
+const pile = { ...voiture, plannedMonthly: prudentCapacity(large) };
+assert.deepEqual(budgetLine([pile], large, now), { kind: 'exact' });
+assert.deepEqual(budgetLine([voiture, aVenir, atteint], large, now), { kind: 'margin', amount: 680 }, 'pas démarré et atteint n’attendent rien');
+
+console.log('Tests écran d’ensemble : mois, total, attendu, mois noté, états, derniers gestes, historique complet et ligne budget validés.');

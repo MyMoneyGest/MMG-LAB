@@ -9,6 +9,7 @@ import { Button, Card, Screen } from '@/components/ui';
 import { colors, fonts, progressColor, radius, type } from '@/constants/theme';
 import { formatDate, formatDayMonth } from '@/lib/format';
 import {
+  budgetLine,
   expectedPerMonth,
   gestureTitle,
   monthAdded,
@@ -16,7 +17,7 @@ import {
   recentGestures,
   totalSaved,
 } from '@/lib/overview';
-import type { OverviewStatus } from '@/lib/overview';
+import type { BudgetLine, OverviewStatus } from '@/lib/overview';
 import { hasPendingAction, progressPct, progressText, remainingAmount, savedTotal } from '@/lib/plan';
 import { splitCandidates } from '@/lib/split-goals';
 import { useStore } from '@/lib/store';
@@ -52,6 +53,7 @@ export default function ProjectsScreen() {
   // stockage n'est pas relu, sinon un écran vide ferait croire à zéro projet.
   const [hydrated, setHydrated] = useState(useStore.persist.hasHydrated());
   const goals = useStore((s) => s.goals);
+  const budget = useStore((s) => s.budget);
   const lastViewedGoalId = useStore((s) => s.lastViewedGoalId);
   const hideAmounts = useStore((s) => s.hideAmounts);
   const setHideAmounts = useStore((s) => s.setHideAmounts);
@@ -89,6 +91,9 @@ export default function ProjectsScreen() {
         ? 'Tous tes objectifs sont atteints'
         : 'À ton rythme, sans mensualité';
   const gestures = recentGestures(goals, 3);
+  // La ligne budget, sous le bandeau : seulement quand un budget est estimé
+  // et qu'un projet attend une mensualité. Elle ouvre l'écran du budget.
+  const budgetStatus = budgetLine(goals, budget, now);
 
   return (
     <Screen>
@@ -138,6 +143,27 @@ export default function ProjectsScreen() {
           </Pressable>
         ) : null}
       </View>
+
+      {budgetStatus ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={budgetLineText(budgetStatus, glance)}
+          accessibilityHint="Ouvre ton budget"
+          onPress={() => router.push({ pathname: '/onboarding/budget', params: { standalone: '1' } })}
+          style={({ pressed }) => [
+            styles.budgetLine,
+            budgetStatus.kind === 'over' && styles.budgetLineOver,
+            pressed && styles.pressed,
+          ]}>
+          <Text
+            style={[styles.budgetLineText, budgetStatus.kind === 'over' && styles.budgetLineTextOver]}>
+            {budgetLineText(budgetStatus, glance)}
+          </Text>
+          <Text style={[styles.budgetLineChevron, budgetStatus.kind === 'over' && styles.budgetLineTextOver]}>
+            ›
+          </Text>
+        </Pressable>
+      ) : null}
 
       <View style={styles.sectionHead}>
         <View style={styles.sectionTitleRow}>
@@ -276,6 +302,13 @@ export function statusLine(
   }
 }
 
+/** La ligne budget en une phrase : la marge, ou le dépassement, contre la capacité prudente. */
+export function budgetLineText(line: BudgetLine, glance: (amount: number) => string): string {
+  if (line.kind === 'margin') return `Marge après tes projets · ${glance(line.amount)} par mois`;
+  if (line.kind === 'exact') return 'Tes projets prennent toute ta capacité prudente';
+  return `Tes projets dépassent ta capacité prudente de ${glance(line.amount)} par mois`;
+}
+
 /** Le petit anneau d'une ligne : la même teinte que l'anneau de la fiche, sans animation. */
 function MiniRing({
   pct,
@@ -355,6 +388,23 @@ const styles = StyleSheet.create({
     borderColor: colors.textOnDark,
   },
   heroGhostText: { ...type.bodyStrong, color: colors.textOnDark },
+  // La ligne budget, juste sous le bandeau : discrète quand il reste de la
+  // marge, à la teinte du bandeau quand les projets dépassent.
+  budgetLine: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: colors.cardSoft,
+    borderRadius: radius.button,
+    paddingVertical: 10,
+    paddingHorizontal: 14,
+    marginTop: -4,
+    marginBottom: 16,
+  },
+  budgetLineOver: { backgroundColor: `${colors.accent}14` },
+  budgetLineText: { ...type.label, color: colors.text, flex: 1 },
+  budgetLineTextOver: { ...type.labelStrong, color: colors.accent },
+  budgetLineChevron: { ...type.bodyStrong, color: colors.textSecondary },
   sectionHead: {
     flexDirection: 'row',
     alignItems: 'center',

@@ -274,4 +274,16 @@ assert.match(actions, /export async function undoByKey\(key: string\): Promise<v
 assert.match(actions, /if \(contributionsOfGesture\(goals, key\)\.length\) \{\s*await undoGesture\(key\);\s*return;\s*\}/);
 assert.match(actions, /if \(goal\) await undoContribution\(goal, key\);/);
 
-console.log('Tests Mes projets : route, total des avoirs, œil, lignes par projet, états du mois, dernières opérations, chemins, répartition, imprévu, budget au deuxième projet, historique complet et annulation validés.');
+// --- La ligne budget sous le bandeau ---------------------------------------------------
+// Seulement quand un budget est estimé et qu'un projet attend une mensualité ;
+// elle ouvre l'écran du budget, comme l'entrée du menu.
+assert.match(screen, /const budget = useStore\(\(s\) => s\.budget\);/);
+assert.match(screen, /const budgetStatus = budgetLine\(goals, budget, now\);/);
+assert.match(screen, /\{budgetStatus \? \(\s*<Pressable[\s\S]{0,200}onPress=\{\(\) => router\.push\(\{ pathname: '\/onboarding\/budget', params: \{ standalone: '1' \} \}\)\}/);
+assert.match(screen, /accessibilityLabel=\{budgetLineText\(budgetStatus, glance\)\}/, 'le lecteur d’écran lit la phrase, pas le chevron');
+assert.match(screen, /budgetStatus\.kind === 'over' && styles\.budgetLineOver/);
+assert.match(screen, /return `Marge après tes projets · \$\{glance\(line\.amount\)\} par mois`;/);
+assert.match(screen, /return 'Tes projets prennent toute ta capacité prudente';/);
+assert.match(screen, /return `Tes projets dépassent ta capacité prudente de \$\{glance\(line\.amount\)\} par mois`;/);
+
+console.log('Tests Mes projets : route, total des avoirs, œil, lignes par projet, états du mois, dernières opérations, chemins, répartition, imprévu, budget au deuxième projet, ligne budget, historique complet et annulation validés.');
