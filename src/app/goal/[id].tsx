@@ -591,6 +591,19 @@ export default function GoalScreen() {
           </Text>
           <Text style={styles.savingsLocationArrow}>›</Text>
         </Pressable>
+
+        {/* Dès le deuxième projet, le chemin vers les panneaux part de la fiche
+            elle-même, pas seulement du menu (Patrick, 26/12/2026). */}
+        {goals.length >= 2 ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Voir tous mes projets"
+            hitSlop={6}
+            onPress={() => router.push('/projects')}
+            style={({ pressed }) => [styles.allProjects, pressed && styles.allProjectsPressed]}>
+            <Text style={styles.allProjectsLabel}>Voir tous mes projets ›</Text>
+          </Pressable>
+        ) : null}
       </Card>
 
       {tab === 'today' ? (
@@ -1014,6 +1027,9 @@ export default function GoalScreen() {
 }
 
 const styles = StyleSheet.create({
+  allProjects: { alignSelf: 'flex-start', marginTop: 16, paddingVertical: 4 },
+  allProjectsPressed: { opacity: 0.6 },
+  allProjectsLabel: { ...type.bodyStrong, color: colors.accent },
   banner: {
     backgroundColor: colors.banner,
     borderRadius: radius.field,

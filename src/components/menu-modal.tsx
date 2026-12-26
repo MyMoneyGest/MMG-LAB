@@ -262,7 +262,22 @@ export function MenuModal({
             contentInsetAdjustmentBehavior="automatic"
             showsVerticalScrollIndicator={false}>
             <View style={styles.grabber} />
-            <Text style={styles.title}>Mes projets</Text>
+            <View style={styles.titleRow}>
+              <Text style={styles.title}>Mes projets</Text>
+              {/* L'écran des panneaux n'a de sens qu'à partir de deux projets. */}
+              {goals.length >= 2 ? (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Voir tous mes projets"
+                  hitSlop={8}
+                  onPress={() =>
+                    pathname === '/projects' ? onClose() : go(() => router.push('/projects'))
+                  }
+                  style={({ pressed }) => [styles.seeAll, pressed && styles.seeAllPressed]}>
+                  <Text style={styles.seeAllLabel}>Tout voir ›</Text>
+                </Pressable>
+              ) : null}
+            </View>
 
             {orderedGoals.map((g) => {
               const active = g.id === currentGoalId;
@@ -448,6 +463,10 @@ export function MenuModal({
 }
 
 const styles = StyleSheet.create({
+  titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  seeAll: { paddingVertical: 4, paddingHorizontal: 8 },
+  seeAllPressed: { opacity: 0.6 },
+  seeAllLabel: { fontFamily: fonts.sansSemiBold, fontSize: 15, color: colors.accent },
   backdrop: {
     flex: 1,
     backgroundColor: 'rgba(30, 22, 16, 0.45)',
