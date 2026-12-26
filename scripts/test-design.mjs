@@ -194,8 +194,11 @@ assert.match(menu, /accessibilityRole=\{external \? 'link' : 'button'\}/);
 assert.match(menu, /Sauvegarder mes données/);
 assert.match(menu, /Restaurer une sauvegarde/);
 assert.match(menu, /setPendingRestore\(result\.backup\)/);
-assert.match(menu, /title="Remplacer tes données \?"/);
-assert.match(menu, /tone="danger"/);
+// Depuis le 26/12/2026, la même fenêtre explique d'abord, puis confirme une
+// fois le fichier choisi : la confirmation reste, sur le ton du danger.
+assert.match(menu, /title=\{pendingRestore \? 'Remplacer tes données \?' : BACKUP_INTRO\.import\.title\}/);
+assert.match(menu, /tone=\{pendingRestore \? 'danger' : 'info'\}/);
+assert.match(menu, /onConfirm=\{\(\) => void \(pendingRestore \? confirmRestore\(\) : startPick\(\)\)\}/);
 // Et les rappels sont reprogrammés après coup, sinon le plan restauré
 // n'émettrait plus jamais la moindre notification.
 assert.match(backupIo, /scheduleGoalReminders\(goal\)/);

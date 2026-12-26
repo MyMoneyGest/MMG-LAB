@@ -48,6 +48,31 @@ const RESTORED_REMINDERS_COPY: Record<RestoredReminders, string> = {
 };
 
 /**
+ * Ce que l'on dit AVANT d'ouvrir la feuille de partage ou le sélecteur de
+ * fichiers. Les deux lignes du menu partaient directement dans un écran du
+ * système, sans dire ce qu'est une sauvegarde ni ce que la restauration
+ * remplace (Patrick, 26/12/2026). On explique d'abord, on ouvre ensuite.
+ */
+const BACKUP_INTRO = {
+  export: {
+    eyebrow: 'Sauvegarde',
+    title: 'Emporter tes données',
+    message:
+      "Tout ce que tu notes dans MMG reste sur ce téléphone, sans compte ni serveur. Si tu le perds, le changes ou désinstalles l'app, l'historique part avec lui.\n\nCette sauvegarde crée un fichier daté avec tes projets, tes versements et tes réglages. Tu choisis ensuite où l'envoyer : Fichiers, un espace en ligne, ou un e-mail à toi-même.",
+    confirmLabel: 'Créer le fichier',
+    loadingLabel: 'Préparation du fichier…',
+  },
+  import: {
+    eyebrow: 'Restauration',
+    title: 'Reprendre une sauvegarde',
+    message:
+      "Choisis un fichier de sauvegarde MMG, par exemple celui envoyé depuis ton ancien téléphone.\n\nRien n'est remplacé tout de suite : MMG te montre d'abord ce que contient le fichier, puis te demande de confirmer. Tes projets actuels sur ce téléphone seraient alors remplacés.",
+    confirmLabel: 'Choisir le fichier',
+    loadingLabel: 'Ouverture…',
+  },
+} as const;
+
+/**
  * Identifie l'écran affiché, pour reconnaître celui qu'on occupe déjà.
  * `pathname` ne suffit pas partout : l'écran pays sert à la fois d'accueil et
  * de réglage, et seul le paramètre `settings` les distingue.
@@ -106,6 +131,9 @@ export function MenuModal({
   const [backupBusy, setBackupBusy] = useState<'export' | 'import' | null>(null);
   const [backupError, setBackupError] = useState<string | null>(null);
   const [pendingRestore, setPendingRestore] = useState<BackupFile | null>(null);
+  // L'explication affichée avant la feuille du système. Elle reste ouverte
+  // pendant que la feuille est présentée par-dessus, et se ferme au retour.
+  const [backupIntro, setBackupIntro] = useState<'export' | 'import' | null>(null);
 
   const runExport = async () => {
     setBackupBusy('export');
@@ -131,6 +159,18 @@ export function MenuModal({
     } finally {
       setBackupBusy(null);
     }
+  };
+
+  // Les deux entrées du menu ouvrent d'abord l'explication ; c'est son bouton
+  // qui lance la feuille du système, et l'explication se ferme au retour. Un
+  // fichier choisi laisse la fenêtre ouverte : elle devient la confirmation.
+  const startExport = async () => {
+    await runExport();
+    setBackupIntro(null);
+  };
+  const startPick = async () => {
+    await runPick();
+    setBackupIntro(null);
   };
 
   // Le navigateur du téléphone, comme pour la politique de confidentialité. Rien
@@ -309,8 +349,8 @@ export function MenuModal({
                     params: { settings: '1' },
                   })
                 )}
-                {action('Sauvegarder mes données', null, () => void runExport())}
-                {action('Restaurer une sauvegarde', null, () => void runPick())}
+                {action('Sauvegarder mes données', null, () => setBackupIntro('export'))}
+                {action('Restaurer une sauvegarde', null, () => setBackupIntro('import'))}
                 {action('Confidentialité · CGU', '/legal', () => router.push('/legal'))}
               </View>
               {/* État de la mesure, sur un build de test seulement. Deux pannes
@@ -349,17 +389,36 @@ export function MenuModal({
         onClose={() => setNameModalOpen(false)}
       />
       <AppDialog
-        visible={pendingRestore !== null}
-        eyebrow="Action sensible"
-        title="Remplacer tes données ?"
-        message={`${pendingRestore ? describeBackup(pendingRestore) : ''} Tes projets et ton historique actuels sur ce téléphone seront remplacés. Cette action est définitive.`}
-        tone="danger"
+        visible={backupIntro === 'export'}
+        eyebrow={BACKUP_INTRO.export.eyebrow}
+        title={BACKUP_INTRO.export.title}
+        message={BACKUP_INTRO.export.message}
         cancelLabel="Annuler"
-        confirmLabel="Restaurer"
+        confirmLabel={BACKUP_INTRO.export.confirmLabel}
+        loading={backupBusy === 'export'}
+        loadingLabel={BACKUP_INTRO.export.loadingLabel}
+        onConfirm={() => void startExport()}
+        onClose={() => setBackupIntro(null)}
+      />
+      {/* Une seule fenêtre pour la restauration : l'explication, puis, le
+          fichier choisi, la confirmation. Elle ne se ferme pas entre les deux,
+          ce qui évite d'enchaîner deux fenêtres natives. */}
+      <AppDialog
+        visible={backupIntro === 'import' || pendingRestore !== null}
+        eyebrow={pendingRestore ? 'Action sensible' : BACKUP_INTRO.import.eyebrow}
+        title={pendingRestore ? 'Remplacer tes données ?' : BACKUP_INTRO.import.title}
+        message={
+          pendingRestore
+            ? `${describeBackup(pendingRestore)} Tes projets et ton historique actuels sur ce téléphone seront remplacés. Cette action est définitive.`
+            : BACKUP_INTRO.import.message
+        }
+        tone={pendingRestore ? 'danger' : 'info'}
+        cancelLabel="Annuler"
+        confirmLabel={pendingRestore ? 'Restaurer' : BACKUP_INTRO.import.confirmLabel}
         loading={backupBusy === 'import'}
-        loadingLabel="Restauration…"
-        onConfirm={() => void confirmRestore()}
-        onClose={() => setPendingRestore(null)}
+        loadingLabel={pendingRestore ? 'Restauration…' : BACKUP_INTRO.import.loadingLabel}
+        onConfirm={() => void (pendingRestore ? confirmRestore() : startPick())}
+        onClose={() => (pendingRestore ? setPendingRestore(null) : setBackupIntro(null))}
       />
       <AppDialog
         visible={backupError !== null}
