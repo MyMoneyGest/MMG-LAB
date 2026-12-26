@@ -22,6 +22,7 @@ import { useStore } from '@/lib/store';
 import { CATEGORY_EMOJI } from '@/lib/types';
 import type { GoalCategory } from '@/lib/types';
 import { useMoney } from '@/lib/use-money';
+import { withdrawCandidates } from '@/lib/withdraw-goals';
 
 // L'écran d'ensemble : tous les projets d'un coup d'œil. Forme reprise de la
 // maquette V02 de ChatGPT, sur décision de Patrick du 26/12/2026 : « je
@@ -74,6 +75,8 @@ export default function ProjectsScreen() {
   const candidates = splitCandidates(goals);
   const canSplit = candidates.length >= 2;
   const single = candidates.length === 1 ? candidates[0] : null;
+  // Un imprévu se note dès qu'un projet a quelque chose de côté (lot F).
+  const canWithdraw = withdrawCandidates(goals).length > 0;
   const total = totalSaved(goals);
   const expected = expectedPerMonth(goals, now);
   const added = monthAdded(goals, now);
@@ -123,6 +126,15 @@ export default function ProjectsScreen() {
             onPress={() => router.push({ pathname: '/goal/[id]', params: { id: single.id } })}
             style={styles.heroButton}
           />
+        ) : null}
+        {canWithdraw ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityHint="Note une dépense prise sur l'argent mis de côté"
+            onPress={() => router.push('/withdraw')}
+            style={({ pressed }) => [styles.heroGhost, pressed && styles.pressed]}>
+            <Text style={styles.heroGhostText}>Noter un imprévu</Text>
+          </Pressable>
         ) : null}
       </View>
 
@@ -218,7 +230,7 @@ export default function ProjectsScreen() {
         visible={!overviewIntroSeen}
         eyebrow="Mes projets"
         title="Tes projets, d'un coup d'œil"
-        message="À partir de deux projets, l'app s'ouvre ici : le total mis de côté, chaque projet avec son mois, et un seul geste pour répartir un versement entre eux. Touche un projet pour retrouver sa fiche, comme avant."
+        message="À partir de deux projets, l'app s'ouvre ici : le total mis de côté, chaque projet avec son mois, un seul geste pour répartir un versement entre eux ou noter un imprévu. Touche un projet pour retrouver sa fiche, comme avant."
         confirmLabel="Compris"
         onClose={() => setOverviewIntroSeen()}
       />
@@ -328,6 +340,17 @@ const styles = StyleSheet.create({
   },
   heroNote: { ...type.label, color: colors.textOnDark, opacity: 0.9, marginTop: 4 },
   heroButton: { marginTop: 16 },
+  // Le second geste du bandeau, en creux : même hauteur qu'un bouton, sans fond.
+  heroGhost: {
+    marginTop: 8,
+    minHeight: 48,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: radius.button,
+    borderWidth: 1,
+    borderColor: colors.textOnDark,
+  },
+  heroGhostText: { ...type.bodyStrong, color: colors.textOnDark },
   sectionHead: {
     flexDirection: 'row',
     alignItems: 'center',

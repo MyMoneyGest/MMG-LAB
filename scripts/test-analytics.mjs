@@ -204,8 +204,11 @@ assert.match(
   'la mesure reçoit le chemin et l’identifiant de geste, jamais le montant',
 );
 assert.doesNotMatch(confirmSource, /metadata: \{[^}]*amount/);
-const withdrawSource = actions.match(/export async function withdraw\([\s\S]*?\n}/)?.[0];
-assert.ok(withdrawSource, 'withdraw doit exister');
+// Depuis le lot F, l'écriture d'un imprévu est dans `recordWithdrawal`, que
+// `withdraw` (un projet) et `confirmSplitWithdrawal` (plusieurs) partagent.
+const withdrawSource = actions.match(/async function recordWithdrawal\([\s\S]*?\n}/)?.[0];
+assert.ok(withdrawSource, 'recordWithdrawal doit exister');
+assert.match(actions, /export async function withdraw\(goal: Goal, amount: number, splitId\?: string\)/);
 assert.match(withdrawSource, /source: 'event'/, 'un imprévu est tracé comme tel');
 assert.match(withdrawSource, /\.\.\.\(splitId \? \{ splitId \} : \{\}\)/);
 assert.match(withdrawSource, /normalizeMoney\(amount, state\.currencyCode\)/, 'un imprévu est arrondi à la devise comme un versement');

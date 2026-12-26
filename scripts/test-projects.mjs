@@ -167,4 +167,64 @@ assert.match(splitAction, /if \(!\(part\.amount > 0\)\) continue;/);
 assert.match(splitAction, /await confirmContribution\(goal, part\.amount, 'split', part\.intent, splitId\);/);
 assert.match(splitAction, /return splitId;/);
 
-console.log('Tests Mes projets : route, total des avoirs, œil, lignes par projet, états du mois, dernières opérations, chemins, répartition et annulation validés.');
+// --- Lot F : noter un imprévu ---------------------------------------------------
+const withdraw = read('src/app/withdraw.tsx');
+// Le bandeau : un second geste, en creux, dès qu'un projet a quelque chose de côté.
+assert.match(screen, /const canWithdraw = withdrawCandidates\(goals\)\.length > 0;/);
+assert.match(screen, /\{canWithdraw \? \(\s*<Pressable[\s\S]{0,300}onPress=\{\(\) => router\.push\('\/withdraw'\)\}[\s\S]{0,200}<Text style=\{styles\.heroGhostText\}>Noter un imprévu<\/Text>/);
+// La fiche : dès un seul projet (D6), l'écran s'ouvre sur ce projet, que
+// l'objectif soit atteint ou non ; l'historique dit « Imprévu », comme l'ensemble.
+assert.match(goal, /savedTotal\(goal\) > 0 \? \(\s*<Pressable[\s\S]{0,400}router\.push\(\{ pathname: '\/withdraw', params: \{ goalId: goal\.id \} \}\)[\s\S]{0,200}>Noter un imprévu<\/Text>/);
+assert.equal((goal.match(/\{withdrawLink\}/g) ?? []).length, 2);
+assert.match(goal, /c\.type === 'deposit' \? 'Versement' : 'Imprévu'/);
+// L'écran, en trois temps : la somme et sa répartition, l'impact, la confirmation.
+assert.match(withdraw, /export default function WithdrawScreen\(\)/);
+assert.match(withdraw, /useLocalSearchParams<\{ goalId\?: string \}>\(\)/);
+assert.match(withdraw, /useState<'single' \| 'all'>\(goalId \? 'single' : 'all'\)/);
+assert.match(withdraw, /if \(!done && !candidates\.length\) return <Redirect href="\/" \/>;/);
+assert.match(withdraw, /title="Noter un imprévu"/);
+assert.match(withdraw, /accessibilityLabel="Montant utilisé"/);
+assert.match(withdraw, /\['Au prorata', false\],\s*\['Je choisis', true\]/);
+assert.match(withdraw, /<Text style=\{styles\.allHereText\}>Tout ici<\/Text>/);
+assert.match(withdraw, /Prendre aussi sur d'autres projets ›/);
+assert.match(withdraw, /label="Voir l'impact"/);
+assert.match(withdraw, /title="Impact sur mes projets" fallbackHref="\/" onBack=\{\(\) => setStep\('amount'\)\}/);
+assert.match(withdraw, /label="Confirmer l'imprévu"/);
+assert.match(withdraw, /Revoir la répartition/);
+assert.match(withdraw, /Nouveau total <Text style=\{styles\.summaryStrong\}>\{money\(totalBefore - preview\.total\)\}<\/Text>/);
+assert.match(withdraw, /Tu notes une dépense déjà faite\. Aucun argent n'est déplacé\./);
+// D4 : un solde réel confirmé il y a peu, dit sans bloquer.
+assert.match(withdraw, /const confirmedAt = recentBalanceConfirmation\(goals, lines\);/);
+assert.match(withdraw, /Solde réel confirmé le \{formatDate\(confirmedAt\)\}\. S'il tenait déjà compte de cette dépense, ne la note pas une deuxième fois\./);
+// D3 : l'effet suit le régime du projet, dit en une ligne, sans changer le projet.
+assert.match(withdraw, /export function effectLine\(effect: WithdrawEffect/);
+assert.match(withdraw, /'Épargne libre · rien à ajuster'/);
+assert.match(withdraw, /'Objectif toujours atteint'/);
+assert.match(withdraw, /par mois · \$\{end\}\$\{back\(effect\.reopened\)\}/);
+assert.match(withdraw, /Date cible dépassée · /);
+assert.match(withdraw, /passe par « Ajuster » sur sa fiche/);
+// Puis la confirmation, et l'inverse du geste (lot C).
+assert.match(withdraw, /await confirmSplitWithdrawal\(\s*served\.map\(\(line\) => \(\{ goalId: line\.goalId, amount: line\.part \}\)\)\s*\)/);
+assert.match(withdraw, /title="Imprévu enregistré"/);
+assert.match(withdraw, /Solde après cet imprévu · \{money\(row\.after\)\}/);
+assert.match(withdraw, /<Text style=\{styles\.undoLinkText\}>Annuler cette opération<\/Text>/);
+assert.match(withdraw, /await undoGesture\(done\.splitId\);/);
+assert.match(withdraw, /const closeLabel = fromGoal \? 'Retour au projet' : 'Voir mes projets';/);
+// Les montants sont visibles, jamais masqués ; pas de Serif, pas de poids.
+assert.doesNotMatch(withdraw, /glance\(/);
+assert.doesNotMatch(withdraw, /fontWeight|serif/);
+// Une ligne négative par projet servi, un seul identifiant, les rappels de
+// chaque projet reprogrammés, les petits points une seule fois par geste.
+const withdrawAction = actions.match(/export async function confirmSplitWithdrawal[\s\S]*?\n}/)?.[0];
+assert.ok(withdrawAction, 'confirmSplitWithdrawal doit exister');
+assert.match(withdrawAction, /const splitId = `event-\$\{Date\.now\(\)\}-/);
+assert.match(withdrawAction, /if \(!\(part\.amount > 0\)\) continue;/);
+assert.match(withdrawAction, /await recordWithdrawal\(goal, part\.amount, splitId\);/);
+assert.equal((withdrawAction.match(/scheduleNudges\(\)/g) ?? []).length, 1);
+assert.match(withdrawAction, /return splitId;/);
+const recordAction = actions.match(/async function recordWithdrawal[\s\S]*?\n}/)?.[0];
+assert.ok(recordAction, 'recordWithdrawal doit exister');
+assert.match(recordAction, /await reschedule\(goal\.id\);/);
+assert.doesNotMatch(recordAction, /scheduleNudges/);
+
+console.log('Tests Mes projets : route, total des avoirs, œil, lignes par projet, états du mois, dernières opérations, chemins, répartition, imprévu et annulation validés.');

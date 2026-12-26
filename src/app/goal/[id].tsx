@@ -394,6 +394,18 @@ export default function GoalScreen() {
       setNudgeTestPending(false);
     }
   };
+  // Noter un imprévu dès un seul projet (D6, lot F) : l'écran s'ouvre sur ce
+  // projet, et laisse prendre aussi sur les autres.
+  const withdrawLink =
+    savedTotal(goal) > 0 ? (
+      <Pressable
+        accessibilityRole="button"
+        accessibilityHint="Note une dépense prise sur l'argent mis de côté pour ce projet"
+        onPress={() => router.push({ pathname: '/withdraw', params: { goalId: goal.id } })}
+        style={styles.secondaryLink}>
+        <Text style={styles.secondaryLinkText}>Noter un imprévu</Text>
+      </Pressable>
+    ) : null;
   const nudgeSetting = !reached ? (
     <View style={styles.nudgeSetting}>
       <Text style={styles.nudgeTitle}>Petits points entre deux rappels</Text>
@@ -629,6 +641,7 @@ export default function GoalScreen() {
               <Text style={styles.reachedBody}>
                 « {goal.name} » est financé. Tu peux créer un nouveau projet depuis le menu.
               </Text>
+              {withdrawLink}
             </>
           ) : waitingToStart ? (
             <View style={styles.plannedCard}>
@@ -730,6 +743,7 @@ export default function GoalScreen() {
                   />
                 </View>
               )}
+              {withdrawLink}
               {/* Déjà proposé tout en haut quand un petit point vient de le demander. */}
               {smallAmountCard ? null : (
                 <SmallAmounts goal={goal} title="Une petite somme de côté ?" />
@@ -827,7 +841,7 @@ export default function GoalScreen() {
                 <View key={c.id} style={styles.scheduleRow}>
                   <View>
                     <Text style={styles.scheduleDate}>
-                      {c.type === 'deposit' ? 'Versement' : 'Retrait'}
+                      {c.type === 'deposit' ? 'Versement' : 'Imprévu'}
                     </Text>
                     <Text style={styles.scheduleNext}>{formatDate(c.date)}</Text>
                   </View>

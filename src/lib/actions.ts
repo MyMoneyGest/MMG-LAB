@@ -311,10 +311,11 @@ export async function undoSmallAmount(goal: Goal, contributionId: string): Promi
 }
 
 /**
- * Note un imprévu : une dépense prise sur l'argent mis de côté pour ce projet.
- * Réparti entre plusieurs projets, chaque part porte le même `splitId`.
+ * Écrit un imprévu sur un projet et reprogramme ses rappels : un projet atteint
+ * redevient actif dès que le reste à atteindre est positif. Les petits points,
+ * communs à toute l'app, sont replanifiés par l'appelant, une fois par geste.
  */
-export async function withdraw(goal: Goal, amount: number, splitId?: string): Promise<void> {
+async function recordWithdrawal(goal: Goal, amount: number, splitId?: string): Promise<void> {
   const state = useStore.getState();
   state.logContribution(
     goal.id,
@@ -325,7 +326,6 @@ export async function withdraw(goal: Goal, amount: number, splitId?: string): Pr
     splitId
   );
   await reschedule(goal.id);
-  await scheduleNudges();
   track('contribution_logged', {
     goalId: goal.id,
     metadata: {
@@ -335,6 +335,39 @@ export async function withdraw(goal: Goal, amount: number, splitId?: string): Pr
       ...(splitId ? { splitId } : {}),
     },
   });
+}
+
+/**
+ * Note un imprévu : une dépense prise sur l'argent mis de côté pour ce projet.
+ * Réparti entre plusieurs projets, chaque part porte le même `splitId`.
+ */
+export async function withdraw(goal: Goal, amount: number, splitId?: string): Promise<void> {
+  await recordWithdrawal(goal, amount, splitId);
+  await scheduleNudges();
+}
+
+export interface WithdrawPart {
+  goalId: string;
+  amount: number;
+}
+
+/**
+ * Note un imprévu pris sur plusieurs projets : une ligne négative par projet
+ * servi, toutes avec le même identifiant de geste, pour que l'historique les
+ * montre ensemble, l'annulation les retire ensemble (`undoGesture`) et la
+ * mesure compte un geste. Les parts à zéro ne laissent aucune trace. Rend
+ * l'identifiant, pour « Annuler ».
+ */
+export async function confirmSplitWithdrawal(parts: readonly WithdrawPart[]): Promise<string> {
+  const splitId = `event-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+  for (const part of parts) {
+    if (!(part.amount > 0)) continue;
+    const goal = useStore.getState().goals.find((g) => g.id === part.goalId);
+    if (!goal) continue;
+    await recordWithdrawal(goal, part.amount, splitId);
+  }
+  await scheduleNudges();
+  return splitId;
 }
 
 /** Confirme le solde réel global et recale les enveloppes virtuelles. */
