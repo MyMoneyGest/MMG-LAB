@@ -32,6 +32,7 @@ import {
   fixedMonthlyAmounts,
   monthsForMonthly,
   scheduledMonths,
+  suggestedAmount,
 } from '@/lib/plan';
 import { usePendingFeedbackStore } from '@/lib/pending-feedback';
 import { useStore } from '@/lib/store';
@@ -286,6 +287,11 @@ export default function NewGoalScreen() {
   const existingEffort = activeExistingGoals
     .reduce((sum, goal) => sum + peakScheduledAmount(goal), 0);
   const globalPeak = preview ? existingEffort + preview.peak : existingEffort;
+  // Le cumul des mensualités (lot G, repris de la V02) : ce que les projets
+  // demandent dès le prochain rappel, nouveau plan compris. Le diagnostic,
+  // lui, reste sur le mois le plus haut : c'est lui qui doit passer.
+  const existingMonthly = activeExistingGoals.reduce((sum, goal) => sum + suggestedAmount(goal), 0);
+  const globalMonthly = preview ? existingMonthly + preview.first : existingMonthly;
   const previewDiagnostic = preview ? diagnostic(globalPeak, budget) : null;
   const remainingAfterExistingGoals = budget
     ? Math.round(
@@ -755,7 +761,8 @@ export default function NewGoalScreen() {
                 </Text>
                 {preview ? (
                   <Text style={styles.capacityChipDetail}>
-                    Effort total avec tes autres projets : {money(globalPeak)} au mois le plus élevé
+                    Avec tes autres projets : {money(globalMonthly)} de mensualités cumulées,{' '}
+                    {money(globalPeak)} au mois le plus élevé
                   </Text>
                 ) : null}
               </View>
@@ -875,17 +882,20 @@ export default function NewGoalScreen() {
                 <View style={styles.compatCard}>
                   <Text style={styles.compatTitle}>Plan compatible avec ton budget</Text>
                   <Text style={styles.compatBody}>
-                    Avec tes autres projets, le mois le plus haut reste à {money(globalPeak)},
-                    pour une capacité prudente globale de {money(prudentCapacity(budget))}.
+                    Avec tes autres projets, tes mensualités font {money(globalMonthly)} par mois,
+                    et le mois le plus haut reste à {money(globalPeak)}, pour une capacité prudente
+                    globale de {money(prudentCapacity(budget))}.
                   </Text>
                 </View>
               ) : null}
-              {previewDiagnostic === 'Trop serré' ? (
+              {previewDiagnostic === 'Trop serré' && budget ? (
                 <View style={styles.compatCard}>
                   <Text style={styles.compatTitle}>Plan au-dessus de ta capacité</Text>
                   <Text style={styles.compatBody}>
-                    L'effort cumulé de tes projets dépasse ton reste disponible. Tu peux quand même
-                    créer ce plan, mais MMG te signalera qu'un réajustement est nécessaire.
+                    Avec tes autres projets, tes mensualités font {money(globalMonthly)} par mois,
+                    et le mois le plus haut monte à {money(globalPeak)}, au-dessus de ton reste
+                    disponible. Tu peux quand même créer ce plan : MMG te signalera qu'un
+                    réajustement est nécessaire.
                   </Text>
                 </View>
               ) : null}
@@ -893,8 +903,16 @@ export default function NewGoalScreen() {
           ) : null}
 
           <View style={styles.finalActions}>
+            {/* Quand ça dépasse, le bouton le dit : la liberté reste, en
+                connaissance de cause (« Créer malgré l'écart », repris de la V02). */}
             <Button
-              label={savingsMode === 'free' ? 'Créer le projet' : 'Créer le plan'}
+              label={
+                savingsMode === 'free'
+                  ? 'Créer le projet'
+                  : previewDiagnostic === 'Trop serré'
+                    ? "Créer malgré l'écart"
+                    : 'Créer le plan'
+              }
               onPress={save}
               loading={saving}
               loadingLabel="Création…"

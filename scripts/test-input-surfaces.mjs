@@ -177,8 +177,10 @@ assert.match(budgetScreen, /buildGlobalRebalanceProposal\(goals, draft\)/);
 assert.match(budgetScreen, /<RebalanceModal/);
 assert.match(budgetScreen, /deferGlobalRebalance\('budget'\)/);
 assert.match(budgetScreen, /pas aux entrées d'un compte ou portefeuille particulier/);
-assert.match(newGoal, /Effort total avec tes autres projets/);
-assert.match(newGoal, /L'effort cumulé de tes projets dépasse ton reste disponible/);
+// Depuis le lot G, le cumul des mensualités est dit à côté du mois le plus haut.
+assert.match(newGoal, /de mensualités cumulées/);
+assert.match(newGoal, /au mois le plus élevé/);
+assert.match(newGoal, /au-dessus de ton reste\s*disponible/);
 assert.match(adjustGoal, /<DatePickerField/);
 assert.match(adjustGoal, /minDate=\{minTargetDate\}/);
 assert.match(adjustGoal, /label="Jour de rappel \(1 à 28\)"/);

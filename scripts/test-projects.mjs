@@ -227,4 +227,19 @@ assert.ok(recordAction, 'recordWithdrawal doit exister');
 assert.match(recordAction, /await reschedule\(goal\.id\);/);
 assert.doesNotMatch(recordAction, /scheduleNudges/);
 
-console.log('Tests Mes projets : route, total des avoirs, œil, lignes par projet, états du mois, dernières opérations, chemins, répartition, imprévu et annulation validés.');
+// --- Lot G : le budget au deuxième projet ------------------------------------------
+// L'écran de création connaissait déjà l'effort des autres projets et le mois
+// le plus haut. Repris de la V02 : le cumul des mensualités à côté, et le
+// bouton qui dit « Créer malgré l'écart » quand ça dépasse. Le diagnostic,
+// lui, reste sur le mois le plus haut.
+const newGoal = read('src/app/onboarding/new-goal.tsx');
+assert.match(newGoal, /const existingMonthly = activeExistingGoals\.reduce\(\(sum, goal\) => sum \+ suggestedAmount\(goal\), 0\);/);
+assert.match(newGoal, /const globalMonthly = preview \? existingMonthly \+ preview\.first : existingMonthly;/);
+assert.match(newGoal, /const previewDiagnostic = preview \? diagnostic\(globalPeak, budget\) : null;/);
+assert.match(newGoal, /\{money\(globalMonthly\)\} de mensualités cumulées,\{' '\}\s*\{money\(globalPeak\)\} au mois le plus élevé/);
+assert.match(newGoal, /tes mensualités font \{money\(globalMonthly\)\} par mois,\s*et le mois le plus haut reste à \{money\(globalPeak\)\}/);
+assert.match(newGoal, /tes mensualités font \{money\(globalMonthly\)\} par mois,\s*et le mois le plus haut monte à \{money\(globalPeak\)\}, au-dessus de ton reste\s*disponible\./);
+assert.match(newGoal, /previewDiagnostic === 'Trop serré'\s*\? "Créer malgré l'écart"\s*: 'Créer le plan'/);
+assert.match(newGoal, /savingsMode === 'free'\s*\? 'Créer le projet'/, 'un projet libre n’a pas de plan à mesurer');
+
+console.log('Tests Mes projets : route, total des avoirs, œil, lignes par projet, états du mois, dernières opérations, chemins, répartition, imprévu, budget au deuxième projet et annulation validés.');
