@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { KeyboardAvoidingView, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { fonts, colors, radius } from '@/constants/theme';
-import { Button, Field, KeyboardSafeScrollView } from './ui';
+import { Button, Field, KeyboardSafeScrollView, dismissKeyboard } from './ui';
 
 const MAX_LOCATION_LENGTH = 48;
 
@@ -50,7 +50,7 @@ export function SavingsLocationModal({
               accessible={false}
               accessibilityViewIsModal
               style={styles.sheet}
-              onPress={() => {}}>
+              onPress={dismissKeyboard}>
               <Text style={styles.eyebrow}>Repère facultatif</Text>
               <Text style={styles.title}>Où gardes-tu cette épargne ?</Text>
               <Text style={styles.body}>

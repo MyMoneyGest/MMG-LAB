@@ -529,8 +529,8 @@ assert.match(adjustGoal, /label="Nom du projet"/);
 assert.match(adjustGoal, /maxLength=\{MAX_GOAL_NAME_LENGTH\}/);
 assert.match(goalTypes, /export const MAX_GOAL_NAME_LENGTH = 32;/);
 assert.doesNotMatch(newGoal, /const MAX_GOAL_NAME_LENGTH/);
-assert.match(adjustGoal, /if \(!name\.trim\(\)\) return 'Donne un nom à ton projet\.';/);
-assert.match(adjustGoal, /name: name\.trim\(\),/);
+assert.match(adjustGoal, /if \(!cleanName\) return 'Donne un nom à ton projet\.';/);
+assert.match(adjustGoal, /name: cleanName,/);
 assert.match(adjustGoal, /if \(nameChanged\) await scheduleNudges\(\);/);
 assert.doesNotMatch(adjustGoal, /restent inchangés/);
 // Une erreur se lit aussi à côté du bouton, pas seulement sous un champ hors de vue.

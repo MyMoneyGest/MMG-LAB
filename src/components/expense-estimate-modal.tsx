@@ -11,7 +11,7 @@ import {
 import { fonts, colors, radius } from '@/constants/theme';
 import { parseAmountInput } from '@/lib/format';
 import { useMoney } from '@/lib/use-money';
-import { Button, Field, KeyboardSafeScrollView } from './ui';
+import { Button, Field, KeyboardSafeScrollView, dismissKeyboard } from './ui';
 
 // L'aide couvre les DEUX lignes du budget, pas seulement le variable : une
 // personne qui ne sait pas estimer ses courses ne sait souvent pas davantage
@@ -122,7 +122,7 @@ export function ExpenseEstimateModal({
               accessible={false}
               accessibilityViewIsModal
               style={styles.sheet}
-              onPress={() => {}}>
+              onPress={dismissKeyboard}>
               <Text style={styles.eyebrow}>Aide facultative</Text>
               <Text style={styles.title}>Estime tes dépenses du mois</Text>
               <Text style={styles.subtitle}>

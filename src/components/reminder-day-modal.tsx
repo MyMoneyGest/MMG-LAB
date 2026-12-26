@@ -3,7 +3,7 @@ import { KeyboardAvoidingView, Modal, Pressable, StyleSheet, Text, View } from '
 
 import { fonts, colors, radius } from '@/constants/theme';
 import { REMINDER_HOURS, reminderTimeLabel } from '@/lib/plan';
-import { Button, Field, KeyboardSafeScrollView } from './ui';
+import { Button, Field, KeyboardSafeScrollView, dismissKeyboard } from './ui';
 
 export function ReminderDayModal({
   visible,
@@ -67,7 +67,7 @@ export function ReminderDayModal({
               accessible={false}
               accessibilityViewIsModal
               style={styles.sheet}
-              onPress={() => {}}>
+              onPress={dismissKeyboard}>
               <Text style={styles.eyebrow}>Rappel mensuel</Text>
               <Text style={styles.title}>Quand te prévenir ?</Text>
               <Field

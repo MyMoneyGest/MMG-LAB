@@ -19,6 +19,7 @@ import {
   formatDate,
   formatReminderDay,
   parseAmountInput,
+  tidyText,
 } from '@/lib/format';
 import {
   diagnostic,
@@ -303,7 +304,7 @@ export default function NewGoalScreen() {
     : 0;
 
   const validate = (): string | null => {
-    if (!name.trim()) return 'Donne un nom à ton projet.';
+    if (!tidyText(name)) return 'Donne un nom à ton projet.';
     if (parsedTarget === null || parsedTarget <= 0) return 'Indique un montant cible valide.';
     if (parsedTarget > maxAmountFor(currencyCode)) {
       return `Montant trop élevé : reste sous ${money(maxAmountFor(currencyCode))}.`;
@@ -343,7 +344,7 @@ export default function NewGoalScreen() {
     setSaving(true);
     try {
       const goal = await createGoal({
-        name: name.trim(),
+        name: tidyText(name),
         category,
         targetAmount: parsedTarget!,
         alreadyAvailable: parsedAvailable,

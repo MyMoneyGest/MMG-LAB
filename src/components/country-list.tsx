@@ -80,6 +80,7 @@ export function CountryList({
         placeholderTextColor={colors.textSecondary}
         autoCapitalize="none"
         autoCorrect={false}
+        maxLength={40}
         style={styles.search}
       />
       {embedded ? (

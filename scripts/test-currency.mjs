@@ -32,6 +32,11 @@ assert.equal(formatMoney(1234567.5, 'EUR'), '1\u202f234\u202f567,50\u00a0€');
 assert.equal(formatMoney(0, 'EUR'), '0\u00a0€');
 
 // XAF / XOF (FCFA) : AUCUNE décimale, symbole « FCFA » après.
+// Un montant démesuré (au-delà de 1e21) s'écrit en chiffres, jamais en
+// notation scientifique : « 4.5 666e +25 » sortait dans un message (26/12/2026).
+const demesure = formatMoney(4.5666e25, 'EUR');
+assert.doesNotMatch(demesure, /[eE.]/);
+assert.match(demesure, /^45(\u202f\d{3}){8}\u00a0€$/, 'vingt-six chiffres, groupés par trois');
 assert.equal(formatMoney(2500, 'XAF'), '2\u202f500\u00a0FCFA');
 assert.equal(formatMoney(2500.9, 'XAF'), '2\u202f501\u00a0FCFA'); // arrondi à l'entier
 assert.equal(formatMoney(1000000, 'XOF'), '1\u202f000\u202f000\u00a0FCFA');

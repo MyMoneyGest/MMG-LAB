@@ -10,6 +10,7 @@ import {
 } from 'react';
 import {
   ActivityIndicator,
+  Keyboard,
   KeyboardAvoidingView,
   Pressable,
   ScrollView,
@@ -37,15 +38,34 @@ import { fitFontSize, formatDate } from '@/lib/format';
 
 const KeyboardScrollContext = createContext<(target: number) => void>(() => {});
 const KEYBOARD_FIELD_GAP = 64;
+
+/**
+ * Le geste d'une feuille de fenêtre qui porte un champ : elle retient le
+ * toucher pour ne pas se fermer, et termine la saisie, comme la surface des
+ * écrans. Un bouton muet (`() => {}`) laissait la barre clignotante.
+ */
+export const dismissKeyboard = () => Keyboard.dismiss();
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 
 /**
  * ScrollView qui révèle le champ dès le focus, puis une seconde fois à la fin
  * de l'animation du clavier. Le second passage évite d'attendre la première
  * frappe sur Android pour obtenir la bonne hauteur visible.
+ *
+ * Toucher ailleurs que dans un champ termine la saisie. Le défilement ne le
+ * faisait pas de lui-même sur iPhone : la barre clignotante restait après un
+ * toucher sur le texte ou dans le vide (constaté le 26/12/2026 sur « Mon
+ * budget »). Le contenu est donc posé sur une surface qui rend le clavier et
+ * retire le focus ; les boutons et les champs qu'elle contient prennent le
+ * toucher avant elle, et le défilement l'interrompt comme n'importe quel
+ * appui. Elle s'efface pour VoiceOver, qui lit ses enfants un à un. Le style
+ * du contenu lui est transmis tel quel, pour que les écrans qui centrent ou
+ * étirent leur contenu gardent la même mise en page.
  */
 export function KeyboardSafeScrollView({
   scrollRef: externalRef,
+  contentContainerStyle,
+  children,
   ...props
 }: ScrollViewProps & { scrollRef?: MutableRefObject<ScrollView | null> }) {
   const scrollRef = useRef<ScrollView>(null);
@@ -73,11 +93,18 @@ export function KeyboardSafeScrollView({
     <KeyboardScrollContext.Provider value={revealFocusedField}>
       <ScrollView
         {...props}
+        contentContainerStyle={styles.dismissContainer}
         ref={(node) => {
           scrollRef.current = node;
           if (externalRef) externalRef.current = node;
-        }}
-      />
+        }}>
+        <Pressable
+          accessible={false}
+          onPress={() => Keyboard.dismiss()}
+          style={[styles.dismissArea, contentContainerStyle]}>
+          {children}
+        </Pressable>
+      </ScrollView>
     </KeyboardScrollContext.Provider>
   );
 }
@@ -225,6 +252,7 @@ export function Field({
   onBlur,
   onFocus,
   style,
+  placeholder,
   ...inputProps
 }: TextInputProps & {
   label?: string;
@@ -235,6 +263,12 @@ export function Field({
 }) {
   const [focused, setFocused] = useState(false);
   const revealFocusedField = useContext(KeyboardScrollContext);
+  // L'exemple d'un champ vide est dessiné par nous, pas par iPhone : son
+  // placeholder natif se posait plus bas que le texte, et un champ vidé
+  // grandissait, la barre clignotante en haut et l'exemple en bas (constaté
+  // le 26/12/2026 sur « Mon budget »). Le texte posé par-dessus, hors
+  // toucher, suit exactement la police et la hauteur du champ.
+  const showPlaceholder = Boolean(placeholder) && inputProps.value === '';
   return (
     <View style={styles.field}>
       {label ? (
@@ -254,6 +288,7 @@ export function Field({
           Boolean(error) && styles.fieldWrapError,
         ]}>
         <TextInput
+          placeholder={inputProps.value === undefined ? placeholder : undefined}
           placeholderTextColor={colors.textSecondary}
           selectionColor={colors.accent}
           style={[styles.fieldInput, style]}
@@ -268,6 +303,19 @@ export function Field({
           }}
           {...inputProps}
         />
+        {showPlaceholder ? (
+          // Hors toucher et hors lecteur d'écran : VoiceOver lit le champ, pas
+          // un « 2 000 » posé à côté.
+          <View
+            pointerEvents="none"
+            accessibilityElementsHidden
+            importantForAccessibility="no-hide-descendants"
+            style={styles.fieldPlaceholderWrap}>
+            <Text style={[styles.fieldInput, styles.fieldPlaceholder, style]} numberOfLines={1}>
+              {placeholder}
+            </Text>
+          </View>
+        ) : null}
         {suffix ? <Text style={styles.fieldSuffix}>{suffix}</Text> : null}
       </View>
       {error ? <Text style={styles.fieldError}>{error}</Text> : null}
@@ -416,6 +464,10 @@ const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.background },
   keyboardAvoider: { flex: 1 },
   scroll: { flex: 1 },
+  // La surface qui termine la saisie remplit au moins la zone visible : un
+  // toucher sous le contenu compte aussi.
+  dismissContainer: { flexGrow: 1 },
+  dismissArea: { flexGrow: 1 },
   scrollContent: { padding: spacing.screen, paddingBottom: 40 },
   screenFooter: {
     backgroundColor: colors.background,
@@ -486,7 +538,25 @@ const styles = StyleSheet.create({
   },
   fieldWrapFocused: { borderColor: colors.accent, backgroundColor: colors.card },
   fieldWrapError: { borderColor: colors.accent },
-  fieldInput: { flex: 1, fontSize: 16, fontWeight: '600', color: colors.text, paddingVertical: 10 },
+  // La police du champ est nommée, pas déduite d'une graisse : avec la police
+  // système en graisse 600, iPhone mesurait un champ vidé plus haut que les
+  // autres, la barre clignotante en haut et l'exemple en bas (26/12/2026).
+  fieldInput: {
+    flex: 1,
+    fontFamily: fonts.sansSemiBold,
+    fontSize: 16,
+    color: colors.text,
+    paddingVertical: 10,
+  },
+  fieldPlaceholderWrap: {
+    position: 'absolute',
+    left: 12,
+    right: 12,
+    top: 0,
+    bottom: 0,
+    justifyContent: 'center',
+  },
+  fieldPlaceholder: { flex: 0, color: colors.textSecondary },
   fieldSuffix: { fontSize: 13, fontWeight: '800', color: colors.textSecondary, marginLeft: 8 },
   fieldError: { color: colors.accent, fontSize: 13, marginTop: 5, fontWeight: '600' },
   dateTrigger: { justifyContent: 'space-between', paddingVertical: 12 },

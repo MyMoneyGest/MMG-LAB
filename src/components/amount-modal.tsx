@@ -11,7 +11,7 @@ import {
 import { colors, radius } from '@/constants/theme';
 import { parseAmountInput } from '@/lib/format';
 import { useMoney } from '@/lib/use-money';
-import { Button, Field, KeyboardSafeScrollView } from './ui';
+import { Button, Field, KeyboardSafeScrollView, dismissKeyboard } from './ui';
 
 export function AmountModal({
   visible,
@@ -69,7 +69,7 @@ export function AmountModal({
               accessible={false}
               accessibilityViewIsModal
               style={styles.sheet}
-              onPress={() => {}}>
+              onPress={dismissKeyboard}>
               <Text style={styles.title}>{title}</Text>
               {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
               <Field

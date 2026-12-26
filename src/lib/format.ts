@@ -98,27 +98,53 @@ export function formatMonth(date: Date | string): string {
   return MONTHS[d.getMonth()];
 }
 
+/**
+ * Un texte saisi, tel qu'on l'enregistre : sans blanc autour, et un seul
+ * espace entre les mots. Un collage peut apporter des sauts de ligne ou des
+ * tabulations qu'un champ sur une ligne ne montre pas ; ils seraient sinon
+ * gardés dans le nom et ressortiraient ailleurs.
+ */
+export function tidyText(value: string): string {
+  return value.trim().replace(/\s+/g, ' ');
+}
+
 /** En français, seul le premier jour du mois prend l'ordinal « 1er ». */
 export function formatReminderDay(day: number): string {
   return Math.round(day) === 1 ? '1er' : String(Math.round(day));
 }
 
 /**
+ * Nombre de chiffres qu'une saisie de montant accepte avant la virgule : ceux
+ * du plafond de la devise (10 000 000 € → 8, 5 000 000 000 FCFA → 10). Au-delà,
+ * on n'est plus dans un montant mais dans une touche restée appuyée, et des
+ * nombres de vingt chiffres finissaient en notation scientifique dans les
+ * messages (constaté le 26/12/2026). Le plafond lui-même reste vérifié par
+ * les écrans qui le refusent (« Montant trop élevé »).
+ */
+export function maxAmountDigits(code: CurrencyCode = DEFAULT_CURRENCY): number {
+  const def = CURRENCIES[code] ?? CURRENCIES[DEFAULT_CURRENCY];
+  return String(Math.floor(def.maxAmount)).length;
+}
+
+/**
  * Rend les grands montants lisibles pendant la frappe, quelle que soit la
  * devise. Les espaces sont purement visuels et parseAmountInput les ignore.
  * Pour les devises à centimes, la virgule et les décimales déjà saisies sont
- * conservées : « 2500,50 » devient « 2 500,50 ».
+ * conservées : « 2500,50 » devient « 2 500,50 ». Tout ce qui n'est pas un
+ * chiffre (lettres, signes, emoji, collage) disparaît, et les chiffres
+ * au-delà de `maxAmountDigits` sont ignorés.
  */
 export function formatAmountInput(
   value: string,
   code: CurrencyCode = DEFAULT_CURRENCY
 ): string {
   const decimals = CURRENCIES[code]?.decimals ?? CURRENCIES[DEFAULT_CURRENCY].decimals;
+  const maxDigits = maxAmountDigits(code);
 
   if (decimals === 0) {
     const digits = value.replace(/\D/g, '');
     if (!digits) return '';
-    const normalized = digits.replace(/^0+(?=\d)/, '');
+    const normalized = digits.replace(/^0+(?=\d)/, '').slice(0, maxDigits);
     return normalized.replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
   }
 
@@ -128,7 +154,7 @@ export function formatAmountInput(
   const separatorIndex = sanitized.indexOf(',');
   const integerSource = separatorIndex >= 0 ? sanitized.slice(0, separatorIndex) : sanitized;
   const integerDigits = integerSource.replace(/\D/g, '');
-  const normalizedInteger = (integerDigits || '0').replace(/^0+(?=\d)/, '');
+  const normalizedInteger = (integerDigits || '0').replace(/^0+(?=\d)/, '').slice(0, maxDigits);
   const groupedInteger = normalizedInteger.replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
 
   if (separatorIndex < 0) return groupedInteger;
@@ -173,6 +199,9 @@ export function parseAmountInput(
     .replace(/[\s  €$]/g, '')
     .replace(',', '.');
   if (!cleaned) return null;
+  // Des chiffres et au plus un séparateur : « 1e5 » ou « 0x10 » sont des
+  // nombres pour JavaScript, pas des montants qu'une personne a voulu écrire.
+  if (!/^\d*\.?\d*$/.test(cleaned)) return null;
   const n = Number(cleaned);
   if (!Number.isFinite(n) || n < 0) return null;
   const decimals = CURRENCIES[code]?.decimals ?? CURRENCIES[DEFAULT_CURRENCY].decimals;

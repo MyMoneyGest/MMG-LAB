@@ -130,7 +130,10 @@ export function formatMoney(amount: number, code: CurrencyCode = DEFAULT_CURRENC
   const sign = rounded < 0 ? '-' : '';
   const abs = Math.abs(rounded);
   const int = Math.trunc(abs);
-  const grouped = groupThousands(String(int));
+  // Au-delà de 1e21, String() passe en notation scientifique et le groupement
+  // par milliers écrivait « 4.5 666 444e +25 » (constaté le 26/12/2026 avec
+  // des saisies démesurées). Les chiffres exacts passent par BigInt.
+  const grouped = groupThousands(int < 1e21 ? String(int) : BigInt(int).toString());
 
   let decStr = '';
   if (def.decimals > 0) {

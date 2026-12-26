@@ -3,6 +3,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { colors, fonts, radius } from '@/constants/theme';
 import { CountryList } from './country-list';
+import { dismissKeyboard } from './ui';
 
 // Sélecteur de pays en vrai bottom sheet, pour le premier lancement : sépare
 // le choix du pays de l'écran principal, pour que son bouton "Continuer" ne
@@ -35,7 +36,7 @@ export function CountryPickerModal({
           accessible={false}
           accessibilityViewIsModal
           style={[styles.sheet, { paddingBottom: Math.max(insets.bottom + 8, 20) }]}
-          onPress={() => {}}>
+          onPress={dismissKeyboard}>
           <View style={styles.grabber} />
           <View style={styles.header}>
             <Text style={styles.title}>Choisir un pays</Text>

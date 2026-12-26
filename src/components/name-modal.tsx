@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { KeyboardAvoidingView, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { fonts, colors, radius } from '@/constants/theme';
-import { Button, Field, KeyboardSafeScrollView } from './ui';
+import { Button, Field, KeyboardSafeScrollView, dismissKeyboard } from './ui';
 
 // Le prénom se saisit au premier lancement, à côté de « Bienvenue ». Sans ce
 // modal il n'était plus modifiable ensuite : l'écran d'accueil ne se revoit
@@ -49,7 +49,7 @@ export function NameModal({
               accessible={false}
               accessibilityViewIsModal
               style={styles.sheet}
-              onPress={() => {}}>
+              onPress={dismissKeyboard}>
               <Text style={styles.eyebrow}>Facultatif</Text>
               <Text style={styles.title}>Comment veux-tu qu'on t'appelle ?</Text>
               <Text style={styles.body}>

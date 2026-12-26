@@ -31,20 +31,66 @@ const surfaces = [
     .map((file) => `src/components/${file}`),
   'src/app/onboarding/new-goal.tsx',
 ];
+// Une feuille retient le toucher par un bouton muet ; quand elle porte un
+// champ, ce bouton termine la saisie (`dismissKeyboard`, 26/12/2026), sinon
+// la barre clignotante restait après un toucher sur son texte.
 let sheets = 0;
+let dismissingSheets = 0;
 for (const file of surfaces) {
-  for (const [tag] of read(file).matchAll(/<Pressable\b(?:=>|[^>])*>/g)) {
-    const sheet = /onPress=\{\(\) => \{\}\}/.test(tag);
+  const source = read(file);
+  const holdsField = /<Field\b|<TextInput\b|<CountryList\b/.test(source);
+  for (const [tag] of source.matchAll(/<Pressable\b(?:=>|[^>])*>/g)) {
+    const mute = /onPress=\{\(\) => \{\}\}/.test(tag);
+    const dismissing = /onPress=\{dismissKeyboard\}/.test(tag);
+    const sheet = mute || dismissing;
     if (!sheet && !/[bB]ackdrop\b/.test(tag)) continue;
     assert.match(tag, /accessible=\{false\}/, `${file} : fenêtre muette pour VoiceOver`);
     if (sheet) sheets += 1;
+    if (dismissing) dismissingSheets += 1;
+    if (sheet && holdsField && !/new-goal/.test(file)) {
+      assert.ok(dismissing, `${file} : la feuille d'une fenêtre à champ doit terminer la saisie`);
+    }
   }
 }
 assert.equal(sheets, 13, 'toutes les fenêtres à feuille doivent être contrôlées');
+assert.equal(dismissingSheets, 7, 'les sept fenêtres à champ terminent la saisie');
+assert.match(ui, /export const dismissKeyboard = \(\) => Keyboard\.dismiss\(\);/);
 assert.match(ui, /export function Button\([\s\S]*?<Pressable\s+accessibilityRole="button"/);
 
 assert.match(ui, /<KeyboardAvoidingView/);
 assert.match(ui, /keyboardDismissMode=/);
+// Toucher ailleurs que dans un champ termine la saisie (26/12/2026) : le contenu
+// de chaque écran et de chaque fenêtre à champ est posé sur une surface qui
+// rend le clavier, effacée pour VoiceOver, et qui reçoit le style du contenu.
+assert.match(
+  ui,
+  /<Pressable\s+accessible=\{false\}\s+onPress=\{\(\) => Keyboard\.dismiss\(\)\}\s+style=\{\[styles\.dismissArea, contentContainerStyle\]\}>/,
+);
+assert.match(ui, /contentContainerStyle=\{styles\.dismissContainer\}/);
+assert.match(ui, /dismissContainer: \{ flexGrow: 1 \}/);
+assert.match(ui, /dismissArea: \{ flexGrow: 1 \}/);
+// La police du champ est nommée : en graisse système, un champ vidé grandissait,
+// barre en haut et exemple en bas.
+assert.match(ui, /fieldInput: \{[^}]*fontFamily: fonts\.sansSemiBold/);
+assert.doesNotMatch(ui, /fieldInput: \{[^}]*fontWeight/);
+// L'exemple d'un champ vide est dessiné par nous, hors toucher, dans la police
+// du champ : le placeholder natif d'iPhone se posait plus bas que le texte.
+assert.match(ui, /const showPlaceholder = Boolean\(placeholder\) && inputProps\.value === '';/);
+assert.match(ui, /placeholder=\{inputProps\.value === undefined \? placeholder : undefined\}/);
+assert.match(
+  ui,
+  /<View\s+pointerEvents="none"\s+accessibilityElementsHidden\s+importantForAccessibility="no-hide-descendants"\s+style=\{styles\.fieldPlaceholderWrap\}>/,
+);
+assert.match(ui, /<Text style=\{\[styles\.fieldInput, styles\.fieldPlaceholder, style\]\} numberOfLines=\{1\}>/);
+// Le nom d'un projet est nettoyé comme le prénom : sans blanc autour, un seul
+// espace entre les mots, même collé avec des sauts de ligne.
+assert.match(newGoal, /name: tidyText\(name\)/);
+assert.match(newGoal, /if \(!tidyText\(name\)\) return 'Donne un nom à ton projet\.';/);
+assert.match(adjustGoal, /const cleanName = tidyText\(name\);/);
+assert.match(adjustGoal, /name: cleanName,/);
+assert.doesNotMatch(adjustGoal, /name\.trim\(\)/);
+// La recherche de pays est bornée comme les autres saisies libres.
+assert.match(read('src/components/country-list.tsx'), /maxLength=\{40\}/);
 assert.match(ui, /scrollResponderScrollNativeHandleToKeyboard/);
 assert.match(ui, /KEYBOARD_FIELD_GAP = 64/);
 assert.match(ui, /revealFocusedField\(event\.nativeEvent\.target\)/);

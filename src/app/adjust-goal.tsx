@@ -10,7 +10,7 @@ import { Button, Card, DatePickerField, Field, Screen } from '@/components/ui';
 import { fonts, colors, radius } from '@/constants/theme';
 import { changeReminderDay } from '@/lib/actions';
 import { hapticSettingApplied } from '@/lib/haptics';
-import { formatDate, formatReminderDay, parseAmountInput } from '@/lib/format';
+import { formatDate, formatReminderDay, parseAmountInput, tidyText } from '@/lib/format';
 import {
   cyclesAfterReminderDayChange,
   goalActivationDate,
@@ -104,7 +104,8 @@ export default function AdjustGoalScreen() {
   const currentPeak = peakScheduledAmount(goal, now);
   const nextSuggested = previewGoal ? suggestedAmount(previewGoal, now) : null;
   const nextPeak = previewGoal ? peakScheduledAmount(previewGoal, now) : null;
-  const nameChanged = name.trim() !== goal.name;
+  const cleanName = tidyText(name);
+  const nameChanged = cleanName !== goal.name;
   const planChanged =
     parsedTarget !== goal.targetAmount ||
     (parsedDate ? parsedDate.toISOString() !== goal.targetDate : true) ||
@@ -113,7 +114,7 @@ export default function AdjustGoalScreen() {
   const hasChanges = nameChanged || planChanged;
   const comparisons = [
     ...(nameChanged
-      ? [{ label: 'Nom du projet', before: goal.name, after: name.trim() || 'À compléter' }]
+      ? [{ label: 'Nom du projet', before: goal.name, after: cleanName || 'À compléter' }]
       : []),
     {
       label: 'Montant cible',
@@ -147,7 +148,7 @@ export default function AdjustGoalScreen() {
   ];
 
   const validate = (): string | null => {
-    if (!name.trim()) return 'Donne un nom à ton projet.';
+    if (!cleanName) return 'Donne un nom à ton projet.';
     if (parsedTarget === null || parsedTarget <= 0) return 'Indique un montant cible valide.';
     if (parsedTarget < saved) {
       return `La cible ne peut pas être inférieure aux ${money(saved)} déjà mis de côté.`;
@@ -171,7 +172,7 @@ export default function AdjustGoalScreen() {
     setSaving(true);
     try {
       updateGoal(goal.id, {
-        name: name.trim(),
+        name: cleanName,
         targetAmount: parsedTarget!,
         targetDate: parsedDate!.toISOString(),
         rhythm,

@@ -30,8 +30,10 @@ const {
   formatAmountInput,
   formatDateInput,
   formatReminderDay,
+  maxAmountDigits,
   parseDateInput,
   parseAmountInput,
+  tidyText,
 } = loaded.exports;
 
 // fitFontSize : les montants courts (euro) gardent la taille de base ; les gros
@@ -103,4 +105,41 @@ assert.equal(formatAmountInput('0002500,567', 'EUR'), '2 500,56');
 assert.equal(formatAmountInput(',5', 'EUR'), '0,5');
 assert.equal(parseAmountInput(formatAmountInput('2500,50', 'EUR'), 'EUR'), 2500.5);
 
-console.log('Tests format : dates et saisies EUR/FCFA/USD validées.');
+// --- Limite de chiffres (26/12/2026) --------------------------------------------
+// Les chiffres du plafond de la devise, pas un de plus : une touche restée
+// appuyée s'arrête là, au lieu de produire des nombres de vingt chiffres.
+assert.equal(maxAmountDigits('EUR'), 8);
+assert.equal(maxAmountDigits('USD'), 8);
+assert.equal(maxAmountDigits('XAF'), 10);
+assert.equal(maxAmountDigits('XOF'), 10);
+assert.equal(formatAmountInput('123456789', 'EUR'), '12 345 678');
+assert.equal(formatAmountInput('123456789,99', 'EUR'), '12 345 678,99');
+assert.equal(formatAmountInput('222222222222222222222', 'XAF'), '2 222 222 222');
+assert.equal(formatAmountInput('99999999999', 'XOF'), '9 999 999 999');
+// Les zéros de tête ne comptent pas dans la limite.
+assert.equal(formatAmountInput('00099999999', 'EUR'), '99 999 999');
+// Sous la limite, rien ne change.
+assert.equal(formatAmountInput('5000000000', 'XAF'), '5 000 000 000');
+
+// --- Caractères spéciaux ------------------------------------------------------------
+// Lettres, signes, emoji, sauts de ligne et collages : seuls les chiffres restent.
+assert.equal(formatAmountInput('abc', 'EUR'), '');
+assert.equal(formatAmountInput('-5', 'EUR'), '5');
+assert.equal(formatAmountInput('1e5', 'XAF'), '15');
+assert.equal(formatAmountInput('🙂12\n3', 'XAF'), '123');
+assert.equal(formatAmountInput('1 2;3:4', 'EUR'), '1 234');
+assert.equal(formatAmountInput('1,2,3', 'EUR'), '1,23');
+assert.equal(formatAmountInput('1.5', 'USD'), '1,5');
+assert.equal(formatAmountInput('.', 'EUR'), '0,');
+assert.equal(parseAmountInput('0,', 'EUR'), 0);
+assert.equal(parseAmountInput('1e5', 'EUR'), null, 'un exposant n’est pas un montant');
+assert.equal(parseAmountInput('Infinity', 'EUR'), null);
+assert.equal(parseAmountInput('12 🙂', 'EUR'), null);
+
+// --- Texte saisi ---------------------------------------------------------------------
+assert.equal(tidyText('  Vacances  '), 'Vacances');
+assert.equal(tidyText('Mon\n\tprojet   d’été'), 'Mon projet d’été');
+assert.equal(tidyText(' \n '), '');
+assert.equal(tidyText('Noël 🎄'), 'Noël 🎄', 'les accents et les emoji restent');
+
+console.log('Tests format : dates, saisies EUR/FCFA/USD, limite de chiffres, caractères spéciaux et texte nettoyé validés.');

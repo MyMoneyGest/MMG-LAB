@@ -4,7 +4,7 @@ import { KeyboardAvoidingView, Modal, Pressable, StyleSheet, Text, View } from '
 import { fonts, colors, radius } from '@/constants/theme';
 import { formatDate, parseAmountInput } from '@/lib/format';
 import { useMoney } from '@/lib/use-money';
-import { Button, Field, KeyboardSafeScrollView } from './ui';
+import { Button, Field, KeyboardSafeScrollView, dismissKeyboard } from './ui';
 
 export function BalanceModal({
   visible,
@@ -58,7 +58,7 @@ export function BalanceModal({
               accessible={false}
               accessibilityViewIsModal
               style={styles.sheet}
-              onPress={() => {}}>
+              onPress={dismissKeyboard}>
               <Text style={styles.eyebrow}>Solde réel</Text>
               <Text style={styles.title}>Combien as-tu réellement de côté ?</Text>
               <Text style={styles.body}>
