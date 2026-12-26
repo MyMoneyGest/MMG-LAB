@@ -98,8 +98,9 @@ interface MMGState {
     /** Identifiant partagé par toutes les parts d'un même geste réparti. */
     splitId?: string
   ) => Contribution;
-  /** Efface un geste qui vient d'être noté par erreur. */
-  removeContribution: (goalId: string, contributionId: string) => void;
+  // Pas d'action pour effacer un versement ici : retirer la ligne sans rouvrir
+  // le cycle qu'elle avait soldé mentirait. Passer par `undoContribution` ou
+  // `undoGesture` dans `actions.ts`, qui défont tout ce que le geste a changé.
   setLastViewed: (goalId: string) => void;
   setNotifPermissionAsked: () => void;
   setUserName: (userName?: string) => void;
@@ -214,15 +215,6 @@ export const useStore = create<MMGState>()(
         }));
         return contribution;
       },
-
-      removeContribution: (goalId, contributionId) =>
-        set((s) => ({
-          goals: s.goals.map((g) =>
-            g.id === goalId
-              ? { ...g, contributions: g.contributions.filter((c) => c.id !== contributionId) }
-              : g
-          ),
-        })),
 
       setLastViewed: (goalId) => {
         if (get().lastViewedGoalId !== goalId) set({ lastViewedGoalId: goalId });

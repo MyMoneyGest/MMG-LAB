@@ -4,6 +4,7 @@ import {
   buildGlobalRebalanceProposal,
   canPostponeReminderTo,
   contributionPlan,
+  contributionsOfGesture,
   cyclesAfterPostpone,
   cyclesAfterReminderDayChange,
   goalPlannedMonthly,
@@ -15,6 +16,7 @@ import {
   normalizedReminderCycles,
   nudgeEnabled,
   remainingAmount,
+  reopenCyclesSettledBy,
   settleReminderCycle,
 } from './plan';
 import type { ContributionIntent, ContributionPlan } from './plan';
@@ -223,11 +225,65 @@ export async function logSmallAmount(goal: Goal, amount: number): Promise<Contri
   return contribution;
 }
 
+/**
+ * Retire des versements d'un projet et défait ce qu'ils avaient changé : les
+ * cycles qu'ils avaient soldés se rouvrent, puis les rappels sont reprogrammés
+ * depuis cet état. C'est le seul chemin pour effacer un versement : passer par
+ * le magasin directement laisserait un mois « fait » sans l'argent qui le
+ * faisait. Rien n'est tracé : la mesure a compté le geste quand il a été noté,
+ * et un geste défait reste un passage dans l'app.
+ */
+async function removeContributionsHonestly(
+  goalId: string,
+  contributionIds: readonly string[]
+): Promise<void> {
+  const goal = useStore.getState().goals.find((g) => g.id === goalId);
+  if (!goal) return;
+  const ids = new Set(contributionIds);
+  const contributions = goal.contributions.filter((c) => !ids.has(c.id));
+  if (contributions.length === goal.contributions.length) return;
+  useStore.getState().updateGoal(goalId, {
+    contributions,
+    // Les anciens projets sans cycles n'ont jamais rien soldé par identifiant :
+    // on ne leur invente pas une liste vide, la migration paresseuse s'en charge.
+    ...(goal.reminderCycles
+      ? { reminderCycles: reopenCyclesSettledBy(goal.reminderCycles, contributionIds) }
+      : {}),
+  });
+  await reschedule(goalId);
+}
+
+/**
+ * Annule un versement ou un imprévu noté par erreur : l'historique n'en garde
+ * rien, et le mois qu'il avait soldé redevient dû. Pour une part d'un geste
+ * réparti, passer par `undoGesture` : une part seule ne s'annule pas.
+ */
+export async function undoContribution(goal: Goal, contributionId: string): Promise<void> {
+  await removeContributionsHonestly(goal.id, [contributionId]);
+  await scheduleNudges();
+}
+
+/**
+ * Annule un geste réparti en entier : toutes ses parts, sur tous les projets
+ * qu'il a servis, d'un coup. Chaque projet retrouve ses cycles et ses rappels
+ * d'avant le geste. Un identifiant inconnu ne fait rien.
+ */
+export async function undoGesture(splitId: string): Promise<void> {
+  const parts = contributionsOfGesture(useStore.getState().goals, splitId);
+  if (!parts.length) return;
+  const byGoal = new Map<string, string[]>();
+  for (const { goalId, contribution } of parts) {
+    byGoal.set(goalId, [...(byGoal.get(goalId) ?? []), contribution.id]);
+  }
+  for (const [goalId, ids] of byGoal) {
+    await removeContributionsHonestly(goalId, ids);
+  }
+  await scheduleNudges();
+}
+
 /** Annule une petite somme touchée par erreur : l'historique n'en garde rien. */
 export async function undoSmallAmount(goal: Goal, contributionId: string): Promise<void> {
-  useStore.getState().removeContribution(goal.id, contributionId);
-  await reschedule(goal.id);
-  await scheduleNudges();
+  await undoContribution(goal, contributionId);
 }
 
 /**

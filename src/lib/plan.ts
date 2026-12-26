@@ -456,6 +456,45 @@ export function settleReminderCycle(
   );
 }
 
+/**
+ * L'inverse de `settleReminderCycle` : rouvre les cycles qu'avaient soldés les
+ * versements dont on donne les identifiants.
+ *
+ * Retirer un versement sans rouvrir son cycle est une annulation qui ment :
+ * l'argent disparaît de l'historique, mais le mois reste noté « fait » et aucun
+ * rappel ne revient. Ici le cycle redevient ce qu'il était avant le geste, report
+ * compris ; si son ancre est passée, il redevient la dette la plus ancienne et le
+ * prochain versement ira d'abord là. Les cycles que ces versements n'avaient pas
+ * soldés ne bougent pas.
+ */
+export function reopenCyclesSettledBy(
+  cycles: ReminderCycle[],
+  contributionIds: readonly string[]
+): ReminderCycle[] {
+  const ids = new Set(contributionIds);
+  return cycles.map((cycle) => {
+    if (!cycle.settledByContributionId || !ids.has(cycle.settledByContributionId)) return cycle;
+    const { settledAt: _settledAt, settledByContributionId: _by, ...reopened } = cycle;
+    return reopened;
+  });
+}
+
+/**
+ * Toutes les parts d'un geste réparti, projet par projet, dans l'ordre des
+ * projets. Un geste se défait en entier ou pas du tout : annuler une seule part
+ * laisserait croire que le reste de la somme a été réparti autrement.
+ */
+export function contributionsOfGesture(
+  goals: readonly Goal[],
+  splitId: string
+): Array<{ goalId: string; contribution: Contribution }> {
+  return goals.flatMap((goal) =>
+    goal.contributions
+      .filter((contribution) => contribution.splitId === splitId)
+      .map((contribution) => ({ goalId: goal.id, contribution }))
+  );
+}
+
 /** Surplus saisis entre l'ancre précédente et l'ancre de ce cycle. */
 export function surplusForCycle(goal: Goal, cycle: ReminderCycle): number {
   const anchor = new Date(cycle.anchorAt);
