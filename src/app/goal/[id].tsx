@@ -443,7 +443,14 @@ export default function GoalScreen() {
 
   return (
     <Screen footer={tabBar}>
-      <AppHeader greeting currentGoalId={goal.id} title={goal.name} />
+      {/* Dès deux projets, l'accueil est l'écran d'ensemble et la fiche
+          devient un détail : un retour y ramène. Avec un seul projet, la
+          fiche est l'accueil, avec la salutation (Patrick, 26/12/2026). */}
+      {goals.length >= 2 ? (
+        <AppHeader showBack fallbackHref="/projects" currentGoalId={goal.id} />
+      ) : (
+        <AppHeader greeting currentGoalId={goal.id} title={goal.name} />
+      )}
 
       {feedbackMessage ? (
         <FeedbackBanner
@@ -599,7 +606,7 @@ export default function GoalScreen() {
             accessibilityRole="button"
             accessibilityLabel="Voir tous mes projets"
             hitSlop={6}
-            onPress={() => router.push('/projects')}
+            onPress={() => router.dismissTo('/projects')}
             style={({ pressed }) => [styles.allProjects, pressed && styles.allProjectsPressed]}>
             <Text style={styles.allProjectsLabel}>Voir tous mes projets ›</Text>
           </Pressable>

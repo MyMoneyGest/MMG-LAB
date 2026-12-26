@@ -17,10 +17,23 @@ const menu = read('src/components/menu-modal.tsx');
 const goal = read('src/app/goal/[id].tsx');
 const split = read('src/app/split.tsx');
 const actions = read('src/lib/actions.ts');
+const index = read('src/app/index.tsx');
 
-// La route existe et se tient : sans projet, retour à l'aiguillage de l'accueil.
+// --- L'accueil dès deux projets (Patrick, 26/12 : « cet écran devrait devenir
+// l'écran principal pour quelqu'un qui a au moins 2 projets, et l'autre,
+// détaillé, quand on n'en a qu'un seul ») -------------------------------------
+assert.match(index, /if \(goals\.length >= 2\) return <Redirect href="\/projects" \/>;/);
+assert.match(index, /const target = goals\[0\];/);
+assert.doesNotMatch(index, /hasPendingAction/, 'avec un seul projet, c’est lui quoi qu’il arrive');
+// L'écran d'ensemble se tient : avec moins de deux projets, retour à l'aiguillage.
 assert.match(screen, /export default function ProjectsScreen\(\)/);
-assert.match(screen, /if \(goals\.length === 0\) return <Redirect href="\/" \/>;/);
+assert.match(screen, /if \(goals\.length < 2\) return <Redirect href="\/" \/>;/);
+// C'est un accueil : salutation, pas de retour.
+assert.match(screen, /<AppHeader greeting title="Mes projets" \/>/);
+assert.doesNotMatch(screen, /showBack/);
+// Et la fiche devient un détail dès deux projets : retour vers l'ensemble,
+// salutation seulement quand elle est l'accueil.
+assert.match(goal, /\{goals\.length >= 2 \? \(\s*<AppHeader showBack fallbackHref="\/projects" currentGoalId=\{goal\.id\} \/>\s*\) : \(\s*<AppHeader greeting currentGoalId=\{goal\.id\} title=\{goal\.name\} \/>\s*\)\}/);
 
 // --- Le bandeau : le total des avoirs et le geste qui concerne tous les projets
 assert.match(screen, /const total = totalSaved\(goals\);/);
@@ -44,8 +57,10 @@ assert.match(screen, /label="J'ai mis de côté"\s+onPress=\{\(\) => router\.pus
 // Le nombre de projets, et la création à portée de main.
 assert.match(screen, /<Text style=\{styles\.count\}>\{goals\.length\}<\/Text>/);
 assert.match(screen, /onPress=\{\(\) => router\.push\('\/onboarding\/new-goal'\)\}/);
-// Le projet actif d'abord, comme dans le menu.
-assert.match(screen, /const ordered = active \? \[active, \.\.\.goals\.filter\(\(goal\) => goal\.id !== active\.id\)\] : goals;/);
+// D'abord ce qui a besoin de la personne (rappel en attente, le plus ancien en
+// premier), puis le projet actif, puis les autres : l'ordre de l'ancien aiguillage.
+assert.match(screen, /const pending = goals\s*\.filter\(\(goal\) => hasPendingAction\(goal, now\)\)\s*\.sort\(\(a, b\) => new Date\(a\.nextReminderAt\)\.getTime\(\) - new Date\(b\.nextReminderAt\)\.getTime\(\)\);/);
+assert.match(screen, /const ordered = \[\.\.\.pending, \.\.\.\(active \? \[active, \.\.\.calm\.filter\(\(goal\) => goal\.id !== active\.id\)\] : calm\)\];/);
 // Mis de côté sur objectif, l'état du mois, le petit anneau à la teinte de la fiche.
 assert.match(screen, /<Text style=\{styles\.rowSaved\}>\{glance\(saved\)\}<\/Text> sur \{glance\(goal\.targetAmount\)\}/);
 assert.match(screen, /const status = statusLine\(overviewStatus\(goal, now\), glance\);/);
@@ -73,11 +88,14 @@ assert.match(screen, /gesture\.parts\.length > 1 \? `\$\{gesture\.parts\.length\
 // Tous les montants de l'écran passent par l'œil (`glance`), jamais en clair d'office.
 assert.doesNotMatch(screen, /\bmoney\(/);
 
-// Deux chemins vers l'écran, tous deux à partir de deux projets.
+// Deux chemins vers l'écran, tous deux à partir de deux projets, et tous deux
+// REVIENNENT à l'accueil déjà dans la pile (`dismissTo`) plutôt que d'en
+// empiler une copie.
 assert.match(menu, /\{goals\.length >= 2 \? \(\s*<Pressable[\s\S]{0,200}accessibilityLabel="Voir tous mes projets"/);
-assert.match(menu, /pathname === '\/projects' \? onClose\(\) : go\(\(\) => router\.push\('\/projects'\)\)/);
+assert.match(menu, /pathname === '\/projects' \? onClose\(\) : go\(\(\) => router\.dismissTo\('\/projects'\)\)/);
 assert.match(goal, /\{goals\.length >= 2 \? \(\s*<Pressable[\s\S]{0,200}accessibilityLabel="Voir tous mes projets"/);
-assert.match(goal, /onPress=\{\(\) => router\.push\('\/projects'\)\}/);
+assert.match(goal, /onPress=\{\(\) => router\.dismissTo\('\/projects'\)\}/);
+assert.doesNotMatch(menu + goal, /router\.push\('\/projects'\)/);
 
 // --- L'écran de répartition (lot D) ---------------------------------------------------
 // Dans la forme de la maquette V02 (décision de Patrick du 26/12 : « celui

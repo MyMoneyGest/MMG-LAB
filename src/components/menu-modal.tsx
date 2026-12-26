@@ -271,7 +271,7 @@ export function MenuModal({
                   accessibilityLabel="Voir tous mes projets"
                   hitSlop={8}
                   onPress={() =>
-                    pathname === '/projects' ? onClose() : go(() => router.push('/projects'))
+                    pathname === '/projects' ? onClose() : go(() => router.dismissTo('/projects'))
                   }
                   style={({ pressed }) => [styles.seeAll, pressed && styles.seeAllPressed]}>
                   <Text style={styles.seeAllLabel}>Tout voir ›</Text>

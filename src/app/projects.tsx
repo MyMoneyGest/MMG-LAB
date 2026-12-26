@@ -15,7 +15,7 @@ import {
   totalSaved,
 } from '@/lib/overview';
 import type { Gesture, OverviewStatus } from '@/lib/overview';
-import { progressPct, progressText, remainingAmount, savedTotal } from '@/lib/plan';
+import { hasPendingAction, progressPct, progressText, remainingAmount, savedTotal } from '@/lib/plan';
 import { splitCandidates } from '@/lib/split-goals';
 import { useStore } from '@/lib/store';
 import { CATEGORY_EMOJI } from '@/lib/types';
@@ -31,9 +31,15 @@ import { useMoney } from '@/lib/use-money';
 // état du mois et son anneau ; les dernières opérations tous projets
 // confondus. Un toucher sur un projet ouvre sa fiche, inchangée.
 //
-// Le projet actif vient en premier, comme dans le menu : l'écran et le menu
-// racontent le même ordre. Les montants passent par `glance` : l'œil du
-// bandeau les masque partout, ici comme sur la fiche.
+// C'est l'ACCUEIL dès deux projets (Patrick, 26/12 : « cet écran devrait
+// devenir l'écran principal pour quelqu'un qui a au moins 2 projets »), d'où
+// l'en-tête de salutation et l'absence de retour. Avec un seul projet, la
+// fiche reste l'accueil : l'aiguillage y renvoie.
+//
+// L'ordre reprend celui de l'ancien aiguillage : d'abord ce qui a besoin de
+// la personne (un rappel qui attend, le plus ancien en premier), puis le
+// projet actif, puis les autres. Les montants passent par `glance` : l'œil
+// du bandeau les masque partout, ici comme sur la fiche.
 
 const tone = (category: GoalCategory) => colors.category[category] ?? colors.category.other;
 
@@ -51,11 +57,15 @@ export default function ProjectsScreen() {
   useEffect(() => useStore.persist.onFinishHydration(() => setHydrated(true)), []);
 
   if (!hydrated) return null;
-  if (goals.length === 0) return <Redirect href="/" />;
+  if (goals.length < 2) return <Redirect href="/" />;
 
   const now = new Date();
-  const active = goals.find((goal) => goal.id === lastViewedGoalId);
-  const ordered = active ? [active, ...goals.filter((goal) => goal.id !== active.id)] : goals;
+  const pending = goals
+    .filter((goal) => hasPendingAction(goal, now))
+    .sort((a, b) => new Date(a.nextReminderAt).getTime() - new Date(b.nextReminderAt).getTime());
+  const calm = goals.filter((goal) => !pending.includes(goal));
+  const active = calm.find((goal) => goal.id === lastViewedGoalId);
+  const ordered = [...pending, ...(active ? [active, ...calm.filter((goal) => goal.id !== active.id)] : calm)];
   // Répartir n'a de sens qu'entre au moins deux projets qui peuvent recevoir ;
   // avec un seul, le geste est celui de sa fiche.
   const candidates = splitCandidates(goals);
@@ -75,7 +85,7 @@ export default function ProjectsScreen() {
 
   return (
     <Screen>
-      <AppHeader showBack title="Mes projets" />
+      <AppHeader greeting title="Mes projets" />
 
       <View style={styles.hero}>
         <View style={styles.heroHead}>
