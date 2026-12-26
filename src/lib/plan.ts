@@ -403,7 +403,16 @@ export function currentUpcomingCycle(goal: Goal, now: Date = new Date()): Remind
   );
 }
 
-export type ContributionIntent = 'surplus' | 'settle_current';
+/**
+ * `surplus` : la dette d'abord, sinon un extra. `settle_current` : la dette
+ * d'abord, sinon le cycle à venir. `keep_surplus` : un extra quoi qu'il arrive,
+ * même avec une dette. C'est la règle D1 du versement réparti (26/12/2026) :
+ * une part plus petite que ce que l'échéance attend ne note pas le mois, le
+ * rappel reste. Le principe non punitif de la fiche (« n'importe quel montant
+ * rattaché à un cycle le solde ») vaut pour un geste sur un seul projet, où la
+ * personne a choisi ce projet ; une part calculée n'est pas ce choix.
+ */
+export type ContributionIntent = 'surplus' | 'settle_current' | 'keep_surplus';
 
 export interface ContributionPlan {
   allocation: ContributionAllocation;
@@ -418,6 +427,7 @@ export function contributionPlan(
   intent: ContributionIntent = 'surplus',
   now: Date = new Date()
 ): ContributionPlan {
+  if (intent === 'keep_surplus') return { allocation: 'surplus', forcedDebt: false };
   const debt = oldestUnsettledDebt(goal, now);
   if (debt) {
     return {

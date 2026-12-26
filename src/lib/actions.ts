@@ -201,6 +201,30 @@ export async function confirmContribution(
   return plan;
 }
 
+export interface SplitPart {
+  goalId: string;
+  amount: number;
+  intent: ContributionIntent;
+}
+
+/**
+ * Note une somme répartie entre plusieurs projets : une contribution par
+ * projet servi, toutes avec le même identifiant de geste, pour que l'historique
+ * puisse les montrer ensemble, l'annulation les retirer ensemble et la mesure
+ * compter un geste. Les parts à zéro ne laissent aucune trace. Rend
+ * l'identifiant, pour « Annuler ».
+ */
+export async function confirmSplitDeposit(parts: readonly SplitPart[]): Promise<string> {
+  const splitId = `split-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+  for (const part of parts) {
+    if (!(part.amount > 0)) continue;
+    const goal = useStore.getState().goals.find((g) => g.id === part.goalId);
+    if (!goal) continue;
+    await confirmContribution(goal, part.amount, 'split', part.intent, splitId);
+  }
+  return splitId;
+}
+
 /**
  * Note une petite somme en un geste, sans aucune question.
  *

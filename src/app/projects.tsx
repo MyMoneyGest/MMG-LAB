@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { AppHeader } from '@/components/app-header';
-import { Card, ProgressRing, Screen } from '@/components/ui';
+import { Button, Card, ProgressRing, Screen } from '@/components/ui';
 import { colors, type } from '@/constants/theme';
 import { formatDate } from '@/lib/format';
 import {
@@ -15,6 +15,7 @@ import {
   remainingAmount,
   savedTotal,
 } from '@/lib/plan';
+import { splitCandidates } from '@/lib/split-goals';
 import { useStore } from '@/lib/store';
 import { useMoney } from '@/lib/use-money';
 
@@ -22,7 +23,12 @@ import { useMoney } from '@/lib/use-money';
 // anneau que sur sa fiche et ses trois repères (objectif, restant, échéance).
 // Patrick, 26/12/2026 : « si quelqu'un clique sur un projet, ça lui ouvre la
 // vue actuelle », puis « en dessous dans le carré on a la place pour ces
-// infos ». La fiche reste l'endroit où l'on agit ; ici on regarde.
+// infos ». La fiche reste l'endroit où l'on agit sur UN projet.
+//
+// Depuis le lot D (26/12), le geste qui concerne tous les projets part d'ici :
+// « Mettre de côté » ouvre l'écran de répartition (`split.tsx`). En général
+// les gens n'ont qu'un seul montant à épargner ; le calcul par projet est ce
+// qui rend plusieurs projets pénibles.
 //
 // Le projet actif vient en premier, comme dans le menu : l'écran et le menu
 // racontent le même ordre.
@@ -43,9 +49,17 @@ export default function ProjectsScreen() {
 
   const active = goals.find((goal) => goal.id === lastViewedGoalId);
   const ordered = active ? [active, ...goals.filter((goal) => goal.id !== active.id)] : goals;
+  // Répartir n'a de sens qu'entre au moins deux projets qui peuvent recevoir.
+  const candidates = splitCandidates(goals);
+  const canSplit = candidates.length >= 2;
 
   return (
-    <Screen>
+    <Screen
+      footer={
+        canSplit ? (
+          <Button label="Mettre de côté" onPress={() => router.push('/split')} />
+        ) : undefined
+      }>
       <AppHeader showBack title="Mes projets" />
       {ordered.map((goal) => {
         const saved = savedTotal(goal);
