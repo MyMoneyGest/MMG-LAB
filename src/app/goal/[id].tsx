@@ -856,6 +856,15 @@ export default function GoalScreen() {
                 </View>
               ))
           )}
+          {goal.contributions.length ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityHint="Ouvre l'historique, où une opération peut être annulée"
+              onPress={() => router.push({ pathname: '/history', params: { goalId: goal.id } })}
+              style={styles.secondaryLink}>
+              <Text style={styles.secondaryLinkText}>Tout l'historique ›</Text>
+            </Pressable>
+          ) : null}
         </Card>
       ) : null}
 

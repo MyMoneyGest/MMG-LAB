@@ -23,7 +23,11 @@ function load(file) {
 }
 
 const {
+  allGestures,
   expectedPerMonth,
+  gesturesByMonth,
+  gestureTitle,
+  gestureUndoable,
   monthAdded,
   monthDeposits,
   monthNoted,
@@ -31,6 +35,7 @@ const {
   recentGestures,
   sameMonth,
   totalSaved,
+  totalWithoutGesture,
 } = load('src/lib/overview.ts');
 
 const at = (year, month, day, hour = 9) => new Date(year, month - 1, day, hour, 0, 0, 0);
@@ -176,4 +181,44 @@ assert.equal(recentGestures([voiture, voyage, libre, atteint], 10).length, 7, 's
 assert.deepEqual(recentGestures([voiture], 0), []);
 assert.deepEqual(recentGestures([aVenir]), []);
 
-console.log('Tests écran d’ensemble : mois, total, attendu, mois noté, états et derniers gestes validés.');
+// --- Tout l'historique (« Tout voir », annulation geste par geste) ------------------
+const everyone = [voiture, voyage, libre, atteint];
+const all = allGestures(everyone);
+assert.deepEqual(
+  all.map((g) => g.key),
+  ['c-lw', 'split-1', 'c-w', 'c-a', 'c-l', 'c-nov', 'c-fini'],
+  'tous les gestes, sans limite, du plus récent au plus ancien'
+);
+assert.deepEqual(
+  allGestures(everyone, 'voyage').map((g) => [g.key, g.parts.length]),
+  [['split-1', 2]],
+  'filtré sur un projet : les gestes qui le servent, toutes parts comprises'
+);
+assert.deepEqual(allGestures(everyone, 'inconnu'), []);
+assert.deepEqual(
+  gesturesByMonth(all).map((m) => [m.key, m.gestures.length]),
+  [['2026-12', 5], ['2026-11', 1], ['2026-06', 1]],
+  'regroupés par mois, dans l’ordre reçu'
+);
+assert.equal(gesturesByMonth(all)[0].date, all[0].date);
+assert.deepEqual(gesturesByMonth([]), []);
+assert.equal(gestureTitle(all[0]), 'Imprévu');
+assert.equal(gestureTitle(all[1]), 'Versement réparti');
+assert.equal(gestureTitle(all[3]), 'Versement');
+// Annulable tant qu'aucun solde réel confirmé depuis ne l'a absorbé.
+assert.equal(gestureUndoable(everyone, all[1]), true, 'aucun solde confirmé : tout s’annule');
+const confirmeeLe21 = { ...voiture, confirmedBalance: 500, balanceConfirmedAt: at(2026, 12, 21).toISOString() };
+assert.equal(gestureUndoable([confirmeeLe21, voyage], all[1]), false, 'une part absorbée bloque tout le geste réparti');
+assert.equal(gestureUndoable([confirmeeLe21], all[2]), false, 'l’imprévu du 12 est d’avant le 21');
+const confirmeeLe11 = { ...voiture, confirmedBalance: 500, balanceConfirmedAt: at(2026, 12, 11).toISOString() };
+assert.equal(gestureUndoable([confirmeeLe11], all[2]), true, 'l’imprévu du 12 est d’après le 11');
+assert.equal(gestureUndoable([confirmeeLe11], all[3]), false, 'le versement du 10 est d’avant le 11');
+// Le total que dirait « Annuler » : le vrai, recalculé sans le geste.
+assert.equal(totalSaved(everyone), 450);
+assert.equal(totalWithoutGesture(everyone, 'split-1'), 250, 'sans le geste réparti : 150 + 50 en moins');
+assert.equal(totalWithoutGesture(everyone, 'c-lw'), 480, 'sans l’imprévu de 30 : 30 en plus');
+assert.equal(totalWithoutGesture(everyone, 'inconnu'), 450);
+const videApres = { ...libre, contributions: [withdrawal('c-only', 30, at(2026, 12, 22))] };
+assert.equal(totalWithoutGesture([videApres], 'c-only'), 0, 'un projet ne descend jamais sous zéro');
+
+console.log('Tests écran d’ensemble : mois, total, attendu, mois noté, états, derniers gestes et historique complet validés.');

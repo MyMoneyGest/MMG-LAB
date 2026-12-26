@@ -305,6 +305,21 @@ export async function undoGesture(splitId: string): Promise<void> {
   await scheduleNudges();
 }
 
+/**
+ * Annule un geste de l'historique par sa clé : le `splitId` d'un geste réparti
+ * (toutes ses parts), sinon l'identifiant d'une contribution seule. Une clé
+ * inconnue ne fait rien.
+ */
+export async function undoByKey(key: string): Promise<void> {
+  const goals = useStore.getState().goals;
+  if (contributionsOfGesture(goals, key).length) {
+    await undoGesture(key);
+    return;
+  }
+  const goal = goals.find((g) => g.contributions.some((c) => c.id === key));
+  if (goal) await undoContribution(goal, key);
+}
+
 /** Annule une petite somme touchée par erreur : l'historique n'en garde rien. */
 export async function undoSmallAmount(goal: Goal, contributionId: string): Promise<void> {
   await undoContribution(goal, contributionId);

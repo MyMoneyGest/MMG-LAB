@@ -10,12 +10,13 @@ import { colors, fonts, progressColor, radius, type } from '@/constants/theme';
 import { formatDate, formatDayMonth } from '@/lib/format';
 import {
   expectedPerMonth,
+  gestureTitle,
   monthAdded,
   overviewStatus,
   recentGestures,
   totalSaved,
 } from '@/lib/overview';
-import type { Gesture, OverviewStatus } from '@/lib/overview';
+import type { OverviewStatus } from '@/lib/overview';
 import { hasPendingAction, progressPct, progressText, remainingAmount, savedTotal } from '@/lib/plan';
 import { splitCandidates } from '@/lib/split-goals';
 import { useStore } from '@/lib/store';
@@ -193,6 +194,14 @@ export default function ProjectsScreen() {
         <>
           <View style={styles.sectionHead}>
             <Text style={styles.sectionTitle}>Dernières opérations</Text>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityHint="Ouvre l'historique de tous les projets, où une opération peut être annulée"
+              hitSlop={8}
+              onPress={() => router.push('/history')}
+              style={({ pressed }) => [pressed && styles.pressed]}>
+              <Text style={styles.link}>Tout voir ›</Text>
+            </Pressable>
           </View>
           <Card>
             {gestures.map((gesture, index) => {
@@ -265,11 +274,6 @@ export function statusLine(
     case 'planned':
       return { text: `Rappel · ${formatDayMonth(status.at)} · ${glance(status.due)}` };
   }
-}
-
-export function gestureTitle(gesture: Gesture): string {
-  if (gesture.kind === 'withdrawal') return 'Imprévu';
-  return gesture.parts.length > 1 ? 'Versement réparti' : 'Versement';
 }
 
 /** Le petit anneau d'une ligne : la même teinte que l'anneau de la fiche, sans animation. */

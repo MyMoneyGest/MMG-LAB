@@ -118,3 +118,66 @@ export function recentGestures(goals: readonly Goal[], limit: number = 3): Gestu
     .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
     .slice(0, Math.max(0, limit));
 }
+
+/** Le titre d'un geste, le même sur l'ensemble et dans l'historique. */
+export function gestureTitle(gesture: Gesture): string {
+  if (gesture.kind === 'withdrawal') return 'Imprévu';
+  return gesture.parts.length > 1 ? 'Versement réparti' : 'Versement';
+}
+
+/**
+ * Tous les gestes, du plus récent au plus ancien ; limités à ceux qui servent
+ * un projet quand on en donne un (un geste réparti y figure en entier, avec
+ * toutes ses parts : c'est lui qu'on annule, pas une part).
+ */
+export function allGestures(goals: readonly Goal[], goalId?: string): Gesture[] {
+  const gestures = recentGestures(goals, Number.MAX_SAFE_INTEGER);
+  if (!goalId) return gestures;
+  return gestures.filter((gesture) => gesture.parts.some((part) => part.goalId === goalId));
+}
+
+export interface GestureMonth {
+  /** `AAAA-MM`, pour la clé de rendu. */
+  key: string;
+  /** La date du premier geste du mois, pour le libellé. */
+  date: string;
+  gestures: Gesture[];
+}
+
+/** Les gestes regroupés par mois, dans l'ordre reçu. */
+export function gesturesByMonth(gestures: readonly Gesture[]): GestureMonth[] {
+  const months: GestureMonth[] = [];
+  for (const gesture of gestures) {
+    const d = new Date(gesture.date);
+    const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+    const last = months[months.length - 1];
+    if (last && last.key === key) last.gestures.push(gesture);
+    else months.push({ key, date: gesture.date, gestures: [gesture] });
+  }
+  return months;
+}
+
+/**
+ * Un geste s'annule tant qu'aucun solde réel confirmé depuis ne l'a absorbé :
+ * `savedTotal` ignore déjà ce qui est daté d'avant la confirmation, l'annuler
+ * ne changerait plus rien au solde et ferait mentir l'historique. Un geste
+ * réparti se regarde projet par projet : une seule part absorbée le bloque.
+ */
+export function gestureUndoable(goals: readonly Goal[], gesture: Gesture): boolean {
+  const when = new Date(gesture.date).getTime();
+  return gesture.parts.every((part) => {
+    const goal = goals.find((g) => g.id === part.goalId);
+    if (!goal?.balanceConfirmedAt) return true;
+    return when > new Date(goal.balanceConfirmedAt).getTime();
+  });
+}
+
+/** Le total mis de côté si ce geste n'avait pas existé : ce que dit « Annuler ». */
+export function totalWithoutGesture(goals: readonly Goal[], key: string): number {
+  return totalSaved(
+    goals.map((goal) => ({
+      ...goal,
+      contributions: goal.contributions.filter((c) => (c.splitId ?? c.id) !== key),
+    }))
+  );
+}

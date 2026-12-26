@@ -90,8 +90,12 @@ assert.doesNotMatch(screen, /fontWeight/);
 
 // --- Les dernières opérations, tous projets confondus --------------------------------
 assert.match(screen, /const gestures = recentGestures\(goals, 3\);/);
-assert.match(screen, /if \(gesture\.kind === 'withdrawal'\) return 'Imprévu';/);
-assert.match(screen, /return gesture\.parts\.length > 1 \? 'Versement réparti' : 'Versement';/);
+// Le titre d'un geste vit dans le module pur, le même pour l'ensemble et l'historique.
+const overviewLib = read('src/lib/overview.ts');
+assert.match(overviewLib, /if \(gesture\.kind === 'withdrawal'\) return 'Imprévu';/);
+assert.match(overviewLib, /return gesture\.parts\.length > 1 \? 'Versement réparti' : 'Versement';/);
+assert.match(screen, /gestureTitle,\s*monthAdded,/);
+assert.doesNotMatch(screen, /function gestureTitle/);
 assert.match(screen, /gesture\.parts\.length > 1 \? `\$\{gesture\.parts\.length\} projets` : gesture\.parts\[0\]\.name/);
 // Tous les montants de l'écran passent par l'œil (`glance`), jamais en clair d'office.
 assert.doesNotMatch(screen, /\bmoney\(/);
@@ -242,4 +246,32 @@ assert.match(newGoal, /tes mensualités font \{money\(globalMonthly\)\} par mois
 assert.match(newGoal, /previewDiagnostic === 'Trop serré'\s*\? "Créer malgré l'écart"\s*: 'Créer le plan'/);
 assert.match(newGoal, /savingsMode === 'free'\s*\? 'Créer le projet'/, 'un projet libre n’a pas de plan à mesurer');
 
-console.log('Tests Mes projets : route, total des avoirs, œil, lignes par projet, états du mois, dernières opérations, chemins, répartition, imprévu, budget au deuxième projet et annulation validés.');
+// --- L'historique tous projets (« Tout voir », annulation geste par geste) ----------
+const history = read('src/app/history.tsx');
+// Deux entrées : « Tout voir » sur l'ensemble, « Tout l'historique » sur la fiche
+// (ouvert sur ce seul projet, avec les autres à portée).
+assert.match(screen, /onPress=\{\(\) => router\.push\('\/history'\)\}/);
+assert.match(screen, /<Text style=\{styles\.link\}>Tout voir ›<\/Text>/);
+assert.match(goal, /onPress=\{\(\) => router\.push\(\{ pathname: '\/history', params: \{ goalId: goal\.id \} \}\)\}[\s\S]{0,160}Tout l'historique ›/);
+assert.match(history, /export default function HistoryScreen\(\)/);
+assert.match(history, /useState<'single' \| 'all'>\(goalId \? 'single' : 'all'\)/);
+assert.match(history, /const gestures = allGestures\(goals, filterGoal\?\.id\);/);
+assert.match(history, /const months = gesturesByMonth\(gestures\);/);
+assert.match(history, /Voir tous les projets ›/);
+// Un toucher ouvre le détail ; l'annulation défait le geste en entier, avec le vrai total d'après.
+assert.match(history, /accessibilityState=\{\{ expanded: open \}\}/);
+assert.match(history, /const undoable = gestureUndoable\(goals, gesture\);/);
+assert.match(history, /Solde réel confirmé depuis : cette opération ne peut plus être annulée\./);
+assert.match(history, /await undoByKey\(undoAsk\.key\);/);
+assert.match(history, /totalWithoutGesture\(goals, undoAsk\.key\)/);
+assert.match(history, /cancelLabel="Conserver"\s+confirmLabel="Annuler la saisie"/);
+assert.match(history, /sera retiré de l'historique\. Les soldes et les rappels retrouveront leur valeur d'avant\. Le total reviendra à/);
+// Écran de lecture : l'œil s'applique, pas de poids ni de serif.
+assert.doesNotMatch(history, /\bmoney\(/);
+assert.doesNotMatch(history, /fontWeight|serif/);
+// L'annulation par clé : un geste réparti en entier, sinon la contribution seule.
+assert.match(actions, /export async function undoByKey\(key: string\): Promise<void>/);
+assert.match(actions, /if \(contributionsOfGesture\(goals, key\)\.length\) \{\s*await undoGesture\(key\);\s*return;\s*\}/);
+assert.match(actions, /if \(goal\) await undoContribution\(goal, key\);/);
+
+console.log('Tests Mes projets : route, total des avoirs, œil, lignes par projet, états du mois, dernières opérations, chemins, répartition, imprévu, budget au deuxième projet, historique complet et annulation validés.');
