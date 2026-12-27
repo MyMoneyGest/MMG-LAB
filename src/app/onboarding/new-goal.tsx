@@ -452,7 +452,14 @@ export default function NewGoalScreen() {
             }}
             keyboardType="decimal-pad"
             // Pour des cadeaux ou une rentrée, « 3 500 » découragerait un petit budget.
-            placeholder={idea ? amountInput(String(currency.smallAmounts[2] * 15)) : '3 500'}
+            // Et en FCFA, « 3 500 » ne dirait rien : c'est environ 5 €.
+            placeholder={
+              idea
+                ? amountInput(String(currency.smallAmounts[2] * 15))
+                : currency.decimals === 0
+                  ? amountInput('150000')
+                  : '3 500'
+            }
             suffix={currency.symbol}
           />
           <Field
@@ -517,7 +524,7 @@ export default function NewGoalScreen() {
                   setError(null);
                 }}
                 keyboardType="decimal-pad"
-                placeholder="200"
+                placeholder={currency.decimals === 0 ? amountInput('15000') : '200'}
                 suffix={currency.symbol}
               />
               {monthsFromMonthly !== null && parsedDate && parsedMonthly ? (
@@ -769,7 +776,8 @@ export default function NewGoalScreen() {
               </View>
             ) : (
               <Text style={styles.capacityHint}>
-                Estime d'abord ta capacité depuis le menu Budget pour obtenir un diagnostic.
+                Estime d'abord ta capacité depuis le menu, dans « Mon budget », pour obtenir un
+                diagnostic.
               </Text>
             )}
 

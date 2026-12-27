@@ -115,7 +115,8 @@ export default function BudgetScreen() {
             setError(null);
           }}
           keyboardType="decimal-pad"
-          placeholder="2 000"
+          // En FCFA, les chiffres de l'euro ne diraient rien : « 2 000 » vaut 3 €.
+          placeholder={currency.decimals === 0 ? amountInput('200000') : '2 000'}
           suffix={currency.symbol}
         />
         <Field
@@ -126,7 +127,7 @@ export default function BudgetScreen() {
             setError(null);
           }}
           keyboardType="decimal-pad"
-          placeholder="900"
+          placeholder={currency.decimals === 0 ? amountInput('90000') : '900'}
           suffix={currency.symbol}
         />
         <Field
@@ -137,7 +138,7 @@ export default function BudgetScreen() {
             setError(null);
           }}
           keyboardType="decimal-pad"
-          placeholder="500"
+          placeholder={currency.decimals === 0 ? amountInput('50000') : '500'}
           suffix={currency.symbol}
         />
         <Button
