@@ -17,6 +17,7 @@ import {
   parseExchangeRateInput,
 } from '@/lib/exchange-rate';
 import { hapticSettingApplied } from '@/lib/haptics';
+import { closeKeyboard } from '@/lib/keyboard';
 import { useStore } from '@/lib/store';
 
 function suggestedCountryCode(savedCountry?: string): string {
@@ -66,10 +67,16 @@ export default function CountryScreen() {
   const conversionTop = useRef(0);
   const [nameEditing, setNameEditing] = useState(false);
   const [nameDraft, setNameDraft] = useState('');
+  const nameInputRef = useRef<TextInput | null>(null);
   const commitName = () => {
     setUserName(nameDraft);
     setNameEditing(false);
   };
+  // Le champ est déjà monté, seulement mis de côté (voir `nameField`) :
+  // `autoFocus` ne joue qu'au montage, on lui donne donc le focus ici.
+  useEffect(() => {
+    if (nameEditing) nameInputRef.current?.focus();
+  }, [nameEditing]);
   const selectedCountry = useMemo(
     () => COUNTRIES.find((country) => country.code === selectedCode) ?? COUNTRIES[0],
     [selectedCode]
@@ -134,7 +141,10 @@ export default function CountryScreen() {
     }
     setSaving(true);
     try {
+      // On ne quitte pas l'écran avec un champ encore actif sous le clavier.
+      const keyboardClosed = closeKeyboard();
       await changeLocale(selectedCountry.code, selectedCountry.currency, conversionRate);
+      await keyboardClosed;
       // Seulement depuis les réglages : au PREMIER LANCEMENT, choisir son pays
       // n'engage aucune donnée du plan — il n'y a pas encore de plan. Vibrer là
       // serait un retour de navigation, exactement ce que la règle écarte.
@@ -149,36 +159,50 @@ export default function CountryScreen() {
     }
   };
 
-  const nameField = nameEditing ? (
-    <TextInput
-      autoFocus
-      selectTextOnFocus
-      value={nameDraft}
-      onChangeText={setNameDraft}
-      onBlur={commitName}
-      onSubmitEditing={commitName}
-      returnKeyType="done"
-      placeholder="Ton prénom"
-      placeholderTextColor={colors.textSecondary}
-      selectionColor={colors.accent}
-      maxLength={24}
-      style={styles.nameInput}
-    />
-  ) : (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={userName ? `Prénom : ${userName}. Modifier` : 'Ajouter ton prénom'}
-      hitSlop={8}
-      onPress={() => {
-        setNameDraft(userName ?? '');
-        setNameEditing(true);
-      }}
-      style={userName ? styles.nameSet : styles.namePill}>
-      <Text style={userName ? styles.nameSetValue : styles.nameValue}>
-        {userName ?? 'Ton prénom'}
-      </Text>
-      {userName ? null : <Text style={styles.namePencil}>✎</Text>}
-    </Pressable>
+  // Le champ reste monté du début à la fin, et se met de côté quand on ne s'en
+  // sert pas. Il disparaissait auparavant à l'instant même où il perdait le
+  // focus, pendant que le clavier se repliait : c'est le geste que montrent les
+  // quatre pannes iPhone du 23/12/2026 (panne non reproduite, geste supprimé).
+  // Sans correction automatique non plus, comme le prénom du menu : un prénom
+  // n'est pas un mot du dictionnaire, et rien ne reste en attente au clavier.
+  const nameField = (
+    <>
+      <TextInput
+        ref={nameInputRef}
+        selectTextOnFocus
+        value={nameDraft}
+        onChangeText={setNameDraft}
+        onBlur={commitName}
+        onSubmitEditing={commitName}
+        returnKeyType="done"
+        autoCapitalize="words"
+        autoCorrect={false}
+        placeholder="Ton prénom"
+        placeholderTextColor={colors.textSecondary}
+        selectionColor={colors.accent}
+        maxLength={24}
+        accessible={nameEditing}
+        importantForAccessibility={nameEditing ? 'auto' : 'no-hide-descendants'}
+        pointerEvents={nameEditing ? 'auto' : 'none'}
+        style={[styles.nameInput, !nameEditing && styles.nameInputAside]}
+      />
+      {nameEditing ? null : (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={userName ? `Prénom : ${userName}. Modifier` : 'Ajouter ton prénom'}
+          hitSlop={8}
+          onPress={() => {
+            setNameDraft(userName ?? '');
+            setNameEditing(true);
+          }}
+          style={userName ? styles.nameSet : styles.namePill}>
+          <Text style={userName ? styles.nameSetValue : styles.nameValue}>
+            {userName ?? 'Ton prénom'}
+          </Text>
+          {userName ? null : <Text style={styles.namePencil}>✎</Text>}
+        </Pressable>
+      )}
+    </>
   );
 
   const conversionBlock = (
@@ -479,6 +503,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     backgroundColor: colors.card,
   },
+  // Hors de la mise en page et invisible, mais toujours là : ni `display: none`
+  // ni retrait, qui déferaient le champ sous le clavier.
+  nameInputAside: { position: 'absolute', width: 1, height: 1, opacity: 0 },
   title: { fontFamily: fonts.serifBold, color: colors.text, fontSize: 30, lineHeight: 36 },
   body: { fontFamily: fonts.sansRegular, color: colors.textSecondary, fontSize: 15, lineHeight: 22, marginTop: 10 },
   // Écran d'accueil (hors réglages) : le pill et le bouton restent ancrés en
