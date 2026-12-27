@@ -101,6 +101,14 @@ export default function LegalScreen() {
           ni à la publicité ni à la revente.
         </Text>
         <Text style={styles.paragraph}>
+          Si une erreur ferme l'app, MMG garde sur ton téléphone une courte note technique : le
+          message de l'erreur, l'endroit du code, l'écran concerné, l'heure et la version du
+          système. Elle part à l'ouverture suivante, reliée au même identifiant d'installation.
+          MMG retire d'abord du message ton prénom, les noms de tes projets, les lieux d'épargne
+          que tu as notés, les montants et tout autre nombre, sauf les codes d'erreur. Si la mesure
+          est coupée, cette note n'est ni envoyée ni conservée.
+        </Text>
+        <Text style={styles.paragraph}>
           La base légale de cette mesure est l'intérêt légitime de MyMoneyGest à vérifier la
           fiabilité du rituel et à améliorer l'app, sans traiter aucune donnée personnelle
           identifiante. Tu peux t'y opposer à tout moment, sans te justifier : coupe

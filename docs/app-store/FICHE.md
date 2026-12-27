@@ -126,8 +126,8 @@ partage de position. Pas de contrôle parental ni de vérification d'âge.
 
 ## 5. Confidentialité de l'app (« App Privacy »)
 
-Réponses tirées de `src/lib/analytics.ts`, `src/lib/actions.ts`, `src/app/_layout.tsx` et
-`src/lib/notifications.ts`.
+Réponses tirées de `src/lib/analytics.ts`, `src/lib/actions.ts`, `src/app/_layout.tsx`,
+`src/lib/notifications.ts` et `src/lib/crash-note.ts`.
 
 **Collectes-tu des données ?** Oui.
 
@@ -135,6 +135,7 @@ Réponses tirées de `src/lib/analytics.ts`, `src/lib/actions.ts`, `src/app/_lay
 |---|---|---|---|---|
 | Usage Data → **Product Interaction** | Ouverture, étape de création, projet créé ou supprimé, versement noté, rappel ouvert ou reporté, coup de pouce affiché, solde confirmé, choix de réajustement | Analytics | **Oui** | Non |
 | Usage Data → **Other Usage Data** | Pays et devise choisis, catégorie, rythme et mode du projet, délai avant démarrage, notifications autorisées ou non, version, système, canal | Analytics | **Oui** | Non |
+| Diagnostics → **Crash Data** | Note d'une panne, envoyée à l'ouverture suivante : message sans montant ni nom, endroit du code, écran, heure, version du système | App Functionality | **Oui** | Non |
 | Identifiers → **Device ID** | Identifiant d'installation aléatoire, créé par MMG, et identifiant technique du projet | Analytics | **Oui** | Non |
 
 **L'interrupteur de l'app ne change pas ces réponses** : la mesure est allumée au départ, donc il faut
@@ -180,7 +181,7 @@ NOTIFICATIONS
 Local notifications only, no push server, no advertising. The monthly reminder arrives on the day and time chosen by the user. Between two reminders, the app may send short optional check-ins (every three days during the first two weeks of a project, then weekly, plus a short greeting at the end-of-year holidays, New Year and back-to-school), always about the user's own projects. The user can change this or keep the monthly reminder only: project screen, "Petits points entre deux rappels".
 
 DATA
-Projects, amounts, budget and first name stay on the device. The app sends usage events (for example "project created", "deposit recorded") linked to a random installation ID, with no amount, no project name and no advertising ID. The user can turn this off at any time: menu, "Confidentialité · CGU", switch "Autoriser la mesure d'usage". Nothing is sent once it is off. There is no tracking and there are no ads. An exchange rate is requested from a public API only when the user changes currency.
+Projects, amounts, budget and first name stay on the device. The app sends usage events (for example "project created", "deposit recorded") linked to a random installation ID, with no amount, no project name and no advertising ID. If an error closes the app, a short technical note (no amount, no name) is sent at the next launch. The user can turn this off at any time: menu, "Confidentialité · CGU", switch "Autoriser la mesure d'usage". Nothing is sent once it is off. There is no tracking and there are no ads. An exchange rate is requested from a public API only when the user changes currency.
 
 MMG is an independent project. Contact: contact@mymoneygest.com
 ```

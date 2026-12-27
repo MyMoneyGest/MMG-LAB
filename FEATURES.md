@@ -475,6 +475,13 @@ Dernière mise à jour : 2026-08-11 (Claude Code).
   volontairement exclus du tracking afin de ne pas fausser la mesure de rétention.
   Un petit point est lui aussi exclu : ni son ouverture ni le lancement de l'app
   qu'elle provoque ne produisent `reminder_opened` ou `app_open`.
+- **Les pannes, depuis le 27/12/2026** (`app_error`, `src/lib/crash-note.ts` et `src/lib/crash-report.ts`).
+  L'app note l'erreur qui la ferme, se ferme comme avant, et transmet la note à l'ouverture suivante :
+  message, fonctions et composants traversés, écran, heure, versions. Le message perd ses nombres, le
+  prénom, les noms de projets et les lieux d'épargne **sur le téléphone**, avant l'envoi. Mesure
+  coupée : ni envoi ni note. Deux chemins sont écoutés, car une erreur d'affichage ne passe pas par le
+  gestionnaire global : `ErrorUtils` pour le reste, `CrashBoundary` pour React. Limites : une panne
+  purement native n'y est pas, et une note qui met plus de 300 ms à s'écrire est abandonnée.
 - **L'entonnoir de création, instrumenté le 19/12/2026.** Entre `app_open` et `goal_created` il
   n'y avait rien : 62 personnes entrées, 23 projets créés, et aucune donnée pour dire où
   partaient les trente-neuf autres — un abandon au pays, un au budget et un devant le

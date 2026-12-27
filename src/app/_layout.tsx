@@ -4,17 +4,19 @@ import {
   PlayfairDisplay_700Bold,
 } from '@expo-google-fonts/playfair-display';
 import { useFonts } from 'expo-font';
-import { Stack, useRouter } from 'expo-router';
+import { Stack, useRouter, useSegments } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 
 import { AppDialog } from '@/components/app-dialog';
+import { CrashBoundary } from '@/components/crash-boundary';
 import { PendingReminderModal } from '@/components/pending-reminder-modal';
 import type { PendingReminderChoice } from '@/components/pending-reminder-modal';
 import { colors } from '@/constants/theme';
 import { flushPendingEvents, track } from '@/lib/analytics';
+import { forwardLastCrash, installCrashRecorder, setCrashScreen } from '@/lib/crash-report';
 import { mergePendingReminders } from '@/lib/notification-model';
 import type { PendingReminder } from '@/lib/notification-model';
 import {
@@ -29,6 +31,8 @@ import { useRestoreReport } from '@/lib/restore-report';
 import { useStore } from '@/lib/store';
 
 SplashScreen.preventAutoHideAsync();
+// Avant le premier écran : une panne au démarrage doit laisser une trace aussi.
+installCrashRecorder();
 
 function waitForStoreHydration(): Promise<void> {
   if (useStore.persist.hasHydrated()) return Promise.resolve();
@@ -45,7 +49,19 @@ function waitForStoreHydration(): Promise<void> {
 }
 
 export default function RootLayout() {
+  return (
+    <CrashBoundary>
+      <RootNavigation />
+    </CrashBoundary>
+  );
+}
+
+function RootNavigation() {
   const router = useRouter();
+  // Forme générale de l'écran (« goal/[id] »), sans identifiant : c'est elle
+  // qu'une note de panne retient.
+  const screen = useSegments().join('/') || 'index';
+  useEffect(() => setCrashScreen(screen), [screen]);
   const [fontsLoaded, fontError] = useFonts({
     'Serif-Bold': PlayfairDisplay_700Bold,
     'Serif-Italic': PlayfairDisplay_400Regular_Italic,
@@ -101,6 +117,7 @@ export default function RootLayout() {
       // ici que le réseau est le plus souvent revenu, et l'appel ne bloque
       // rien : un échec laisse simplement la file en place.
       void flushPendingEvents();
+      void forwardLastCrash();
       await scheduleNudges();
     };
     void refresh();

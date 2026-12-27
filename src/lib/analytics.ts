@@ -25,6 +25,9 @@ export type EventType =
   // de l'EXPOSITION, jamais de l'engagement, et ça doit être exclu de toute mesure
   // d'activité — sinon ouvrir un écran compterait comme revenir dans l'app.
   | 'onboarding_step'
+  // L'app s'est fermée sur une erreur à l'ouverture PRÉCÉDENTE. Un diagnostic,
+  // jamais de l'activité. Ne part que par `sendAppError`.
+  | 'app_error'
   | 'goal_deleted';
 
 /**
@@ -93,8 +96,8 @@ async function send(rows: EventRow[]): Promise<string | null> {
  * jamais en production. Les événements émis pendant ces périodes n'existent
  * nulle part : ils n'étaient ni réessayés, ni conservés.
  *
- * Seul point de sortie de la mesure, avec `flushPendingEvents` : c'est donc ici
- * que l'opposition s'applique. Coupée, rien n'est construit, envoyé ni gardé.
+ * Seul point de sortie de la mesure, avec `flushPendingEvents` et `sendAppError` :
+ * c'est donc ici que l'opposition s'applique. Coupée, rien n'est construit, envoyé ni gardé.
  */
 export function track(
   eventType: EventType,
@@ -106,6 +109,16 @@ export function track(
     if (!error) return;
     useStore.getState().queueEvents([row], error);
   });
+}
+
+/**
+ * Transmet la note d'une panne (`crash-report.ts`). Vrai si elle est partie.
+ * Seule, et sans passer par la file en cas d'échec : c'est la note elle-même qui
+ * attend, sur le téléphone.
+ */
+export async function sendAppError(metadata: Record<string, unknown>): Promise<boolean> {
+  if (!useStore.getState().measureUsage) return false;
+  return (await send([buildRow('app_error', { metadata })])) === null;
 }
 
 /**

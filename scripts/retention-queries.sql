@@ -9,7 +9,7 @@
 --  Rappel des événements enregistrés (table `events`) :
 --    app_open, goal_created, contribution_logged, reminder_opened,
 --    reminder_postponed, balance_confirmed, rebalance_decided, goal_deleted,
---    nudge_shown, onboarding_step.
+--    nudge_shown, onboarding_step, app_error.
 --  ⚠️ nudge_shown = affichage d'un petit point (relance douce). Ce N'EST PAS un
 --     signal d'activité/rétention : ne JAMAIS le compter comme un retour. Les
 --     requêtes de rétention ci-dessous s'appuient sur contribution_logged (dépôt),
@@ -20,6 +20,10 @@
 --     dans l'app. Ne JAMAIS le compter comme un retour — il ne sert qu'à lire
 --     l'entonnoir (§2.b). Déduplication par SESSION, donc un entonnoir se compte
 --     en count(distinct install_id), jamais en count(*).
+--  ⚠️ app_error = l'app s'est fermée sur une erreur, à l'ouverture PRÉCÉDENTE. Un
+--     diagnostic, jamais un signe d'activité. `occurred_at` et `created_at` datent de
+--     l'envoi ; l'heure de la panne est dans `crashedAt`, la version dans
+--     `crashedVersion` (cf. 5.f). À partir du build qui suit le 27/12/2026.
 --  Colonnes utiles : install_id (qui), event_type (quoi), created_at (quand),
 --    platform, app_version, metadata (détails en JSON).
 --  Clés metadata connues :
@@ -44,6 +48,9 @@
 --                           'first_weeks'/'weekly'/'three_days'/'season')
 --    onboarding_step      → step ('country'/'goal_form'/'budget'/'goal_plan')
 --    reminder_opened      → source ('notification'/'in_app'), à partir de la 2.3.0
+--    app_error            → message, stack, components, screen, systemVersion,
+--                           crashedAt, crashedVersion (message nettoyé sur le
+--                           téléphone : ni nombre, ni prénom, ni nom de projet)
 --    app_open, goal_created → notifPermission ('granted'/'denied'/'blocked'/
 --                           'unavailable'), à partir de la 2.3.0
 --
@@ -609,3 +616,22 @@ select chemin,
 from gestes
 group by chemin, nature
 order by gestes desc;
+
+-- 5.f  LES PANNES (à partir du build qui suit le 27/12/2026).
+--      Une ligne par message et par écran, la plus répandue en premier. Lire
+--      « personnes » avant « pannes » : quatre pannes le 23/12/2026 venaient d'un
+--      seul iPhone, pas d'une app qui tombe chez tout le monde.
+--      Les erreurs qui ne passent pas par JavaScript n'y sont pas : elles restent
+--      dans Xcode (Window → Organizer → Crashes) et dans la Play Console.
+select metadata->>'message'                        as message,
+       metadata->>'screen'                         as ecran,
+       metadata->>'crashedVersion'                 as version_app,
+       platform || ' ' || (metadata->>'systemVersion') as systeme,
+       count(*)                                    as pannes,
+       count(distinct install_id)                  as personnes,
+       max(metadata->>'crashedAt')                 as derniere,
+       (array_agg(metadata->'stack' order by metadata->>'crashedAt' desc))[1] as pile
+from events_reels
+where event_type = 'app_error'
+group by 1, 2, 3, 4
+order by personnes desc, pannes desc;
