@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { AppDialog } from '@/components/app-dialog';
 import { AppHeader } from '@/components/app-header';
+import { HeroAmountField } from '@/components/hero-amount-field';
 import { Button, Card, Screen } from '@/components/ui';
 import { colors, fonts, radius, type } from '@/constants/theme';
 import { confirmSplitDeposit, undoGesture } from '@/lib/actions';
@@ -269,21 +270,12 @@ export default function SplitScreen() {
 
       <Card style={styles.amountCard}>
         <Text style={styles.amountLabel}>Montant mis de côté</Text>
-        <View style={styles.amountRow}>
-          <TextInput
-            accessibilityLabel="Montant mis de côté"
-            autoFocus
-            keyboardType="decimal-pad"
-            placeholder="0"
-            placeholderTextColor={colors.textSecondary}
-            selectionColor={colors.accent}
-            selectTextOnFocus
-            value={entered}
-            onChangeText={(text) => setEntered(amountInput(text))}
-            style={styles.amountInput}
-          />
-          <Text style={styles.amountSuffix}>{currency.symbol}</Text>
-        </View>
+        <HeroAmountField
+          label="Montant mis de côté"
+          value={entered}
+          onChangeText={(text) => setEntered(amountInput(text))}
+          suffix={currency.symbol}
+        />
         <View style={styles.chips}>
           {presets.map((amount) => {
             const on = total === amount;
@@ -464,18 +456,6 @@ const styles = StyleSheet.create({
   muted: { color: colors.textSecondary },
   amountCard: { alignItems: 'center', backgroundColor: colors.field },
   amountLabel: { ...type.label, color: colors.textSecondary, marginBottom: 4 },
-  amountRow: { flexDirection: 'row', alignItems: 'baseline', gap: 8, marginBottom: 12 },
-  amountInput: {
-    fontFamily: fonts.sansBold,
-    fontSize: 36,
-    lineHeight: 44,
-    color: colors.text,
-    fontVariant: ['tabular-nums'],
-    minWidth: 64,
-    textAlign: 'center',
-    padding: 0,
-  },
-  amountSuffix: { ...type.heading, color: colors.textSecondary },
   chips: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8 },
   chip: {
     minHeight: 40,

@@ -115,7 +115,17 @@ assert.doesNotMatch(menu + goal, /router\.push\('\/projects'\)/);
 assert.match(split, /export default function SplitScreen\(\)/);
 assert.match(split, /if \(!done && splitCandidates\(goals\)\.length < 2\) return <Redirect href="\/projects" \/>;/);
 // La somme en haut, avec des sommes en un geste dont celle des échéances du mois.
-assert.match(split, /accessibilityLabel="Montant mis de côté"/);
+assert.match(split, /<HeroAmountField\s+label="Montant mis de côté"/);
+// La grande somme prend sa largeur d'un texte, jamais du champ : iOS mesure le
+// champ sur « 3500 », avant l'espace des milliers, et « 3 500 » perdait la
+// moitié de son premier chiffre (28/12/2026). Un seul champ pour les deux écrans.
+const hero = read('src/components/hero-amount-field.tsx');
+assert.match(hero, /style=\{\[styles\.amount, styles\.ruler\]\}>\s*\{value \|\| '0'\}\s*<\/Text>\s*<TextInput/);
+assert.match(hero, /accessible=\{false\}\s*accessibilityElementsHidden\s*importantForAccessibility="no-hide-descendants"/);
+assert.match(hero, /accessibilityLabel=\{label\}/);
+assert.match(hero, /style=\{\[styles\.amount, styles\.input\]\}/);
+assert.match(hero, /input: \{ \.\.\.StyleSheet\.absoluteFill, padding: 0 \}/);
+assert.doesNotMatch(split, /styles\.amountInput/);
 assert.match(split, /const dues = monthDues\(lines\);/);
 assert.match(split, /\.\.\.splitPresets\(currencyCode\),\s*\.\.\.\(dues > 0 \? \[dues\] : \[\]\),\s*\.\.\.\(monthlyAmount \? \[monthlyAmount\] : \[\]\),/);
 assert.match(split, /\.filter\(\(amount\) => amount <= preview\.capacity\)/);
@@ -187,7 +197,8 @@ assert.match(withdraw, /useLocalSearchParams<\{ goalId\?: string \}>\(\)/);
 assert.match(withdraw, /useState<'single' \| 'all'>\(goalId \? 'single' : 'all'\)/);
 assert.match(withdraw, /if \(!done && !candidates\.length\) return <Redirect href="\/" \/>;/);
 assert.match(withdraw, /title="Noter un imprévu"/);
-assert.match(withdraw, /accessibilityLabel="Montant utilisé"/);
+assert.match(withdraw, /<HeroAmountField\s+label="Montant utilisé"/);
+assert.doesNotMatch(withdraw, /styles\.amountInput/);
 assert.match(withdraw, /\['Au prorata', false\],\s*\['Je choisis', true\]/);
 assert.match(withdraw, /<Text style=\{styles\.allHereText\}>Tout ici<\/Text>/);
 assert.match(withdraw, /Prendre aussi sur d'autres projets ›/);
