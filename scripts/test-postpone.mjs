@@ -17,6 +17,7 @@ const {
   cyclesAfterPostpone,
   cyclesAfterReminderDayChange,
   daysBeforeRegularReminder,
+  depositVerdict,
   goalReminderHour,
   nextRegularReminderAfterCurrent,
   nextReminderFromCycles,
@@ -113,6 +114,19 @@ assert.deepEqual(contributionPlan(julyPaidGoal, 'surplus', at(2026, 8, 10, 10)),
 const augustPlan = contributionPlan(julyPaidGoal, 'settle_current', at(2026, 8, 10, 10));
 assert.equal(augustPlan.cycleId, cyclesAfterJulyPayment[1].id);
 assert.equal(augustPlan.forcedDebt, false);
+
+// Ce que l'écran « C'est noté » dit d'un versement. « Même moins que prévu »
+// s'affichait à tout le monde, y compris à qui venait de tout mettre.
+assert.equal(depositVerdict(90, 90, 'cycle'), 'planned');
+assert.equal(depositVerdict(50, 90, 'cycle'), 'less');
+assert.equal(depositVerdict(120, 90, 'cycle'), 'more');
+// Moins d'une unité d'écart, c'est la somme prévue, dans les deux sens.
+assert.equal(depositVerdict(90, 90.33, 'cycle'), 'planned');
+assert.equal(depositVerdict(91, 90.33, 'cycle'), 'planned');
+assert.equal(depositVerdict(89, 90.33, 'cycle'), 'less');
+assert.equal(depositVerdict(67936, 67937, 'cycle'), 'less', 'un franc de moins reste un franc de moins');
+// Un extra s'ajoute au mois : ni moins, ni plus, quel que soit le montant.
+for (const amount of [5, 90, 500]) assert.equal(depositVerdict(amount, 90, 'surplus'), 'extra');
 
 // Les surplus du cycle d'août alimentent le message contextuel, pas le rattrapage de juillet.
 const extrasGoal = {

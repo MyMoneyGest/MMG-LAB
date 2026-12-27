@@ -764,6 +764,21 @@ assert.match(confirmation, /FadeInUp\.delay/);
 assert.match(confirmation, /Objectif atteint/);
 assert.match(confirmation, /ReduceMotion\.System/);
 assert.match(confirmation, /delay\(760\)\.duration\(300\)/);
+// La phrase suit ce qui vient d'être noté, et la somme prévue se lit AVANT
+// d'enregistrer : après, le plan est déjà recalculé.
+assert.match(confirmation, /less: "Même moins que prévu, c'est déjà bien/);
+assert.match(confirmation, /VERDICT_TEXT\[verdict\]/);
+assert.equal(confirmation.match(/Même moins que prévu/g).length, 1, 'une seule phrase dit « moins »');
+{
+  const goalPage = read('src/app/goal/[id].tsx');
+  assert.match(
+    goalPage,
+    /const expected = suggestedAmount\(currentGoal\);\s*const plan = await confirmContribution\(/
+  );
+  assert.match(goalPage, /verdict: depositVerdict\(amount, expected, plan\.allocation\)/);
+}
+// Heure et batterie lisibles sur le fond sombre, et rendues dès la fermeture.
+assert.match(confirmation, /\{visible \? <StatusBar style="light" \/> : null\}/);
 // Retour haptique : à l'apparition de l'écran, et distinct quand l'objectif
 // est atteint. Il ne doit rester qu'à cet endroit — vibrer sur la navigation
 // ordinaire userait l'effet.

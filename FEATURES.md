@@ -212,7 +212,9 @@ Dernière mise à jour : 2026-08-11 (Claude Code).
 ## 6. Confirmation de versement (« moment marquant »)
 
 - **Quoi** : écran sombre plein écran après tout versement — check terracotta, montant,
-  message encourageant (« Même moins que prévu, c'est déjà bien »), prochain rappel + montant,
+  message qui suit ce qui vient d'être noté (moins que prévu, la somme prévue, plus, ou un extra ;
+  `depositVerdict`, « Même moins que prévu, c'est déjà bien » ne s'affiche donc plus à qui a tout
+  mis), heure et batterie en clair, prochain rappel + montant,
   variante « objectif atteint 🎉 ».
 - **Animation** : la confirmation se révèle en une séquence courte — coche, montant et message,
   cycle concerné, prochain rappel, puis bouton. Lorsque la cible est financée, une capsule

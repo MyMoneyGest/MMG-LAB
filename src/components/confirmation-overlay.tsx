@@ -1,3 +1,4 @@
+import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { Modal, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeInUp, ReduceMotion, ZoomIn } from 'react-native-reanimated';
@@ -5,11 +6,20 @@ import Animated, { FadeInUp, ReduceMotion, ZoomIn } from 'react-native-reanimate
 import { colors } from '@/constants/theme';
 import { fitFontSize, formatDate, formatMonth } from '@/lib/format';
 import { hapticContributionLogged, hapticGoalReached } from '@/lib/haptics';
+import type { DepositVerdict } from '@/lib/plan';
 import { useMoney } from '@/lib/use-money';
 import { Button } from './ui';
 
 // Le « moment marquant » : écran sombre réservé à la confirmation d'un
 // versement. Ton non-punitif et encourageant.
+
+/** Chaque phrase dit ce qui vient de se passer, jamais « moins » à qui a tout mis. */
+const VERDICT_TEXT: Record<DepositVerdict, string> = {
+  less: "Même moins que prévu, c'est déjà bien : le plan s'ajuste tout seul.",
+  planned: "C'est la somme prévue : ton plan avance comme convenu.",
+  more: "C'est plus que prévu : le plan s'ajuste tout seul.",
+  extra: "C'est un extra : ton prochain rappel est maintenu.",
+};
 
 export function ConfirmationOverlay({
   visible,
@@ -19,6 +29,7 @@ export function ConfirmationOverlay({
   nextAmount,
   done,
   cycleAnchorAt,
+  verdict = 'planned',
   freeMode,
   onClose,
 }: {
@@ -30,6 +41,8 @@ export function ConfirmationOverlay({
   /** true si l'objectif est atteint avec ce versement */
   done?: boolean;
   cycleAnchorAt?: string;
+  /** ce que le versement représente face à la somme prévue (projet guidé) */
+  verdict?: DepositVerdict;
   freeMode?: boolean;
   onClose: () => void;
 }) {
@@ -47,6 +60,9 @@ export function ConfirmationOverlay({
 
   return (
     <Modal visible={visible} animationType="fade" onRequestClose={onClose}>
+      {/* Heure et batterie en clair sur ce fond sombre. Retiré dès la fermeture,
+          sans attendre la fin du fondu : l'écran d'après est blanc. */}
+      {visible ? <StatusBar style="light" /> : null}
       <View style={styles.container}>
         <Animated.View
           entering={ZoomIn.duration(320).reduceMotion(ReduceMotion.System)}
@@ -76,7 +92,7 @@ export function ConfirmationOverlay({
               ? `« ${goalName} » est financé. Tu viens d'atteindre ton objectif 🎉`
               : freeMode
                 ? `mis de côté pour « ${goalName} ». Ton objectif avance, à ton rythme.`
-                : `mis de côté pour « ${goalName} ». Même moins que prévu, c'est déjà bien : le plan s'ajuste tout seul.`}
+                : `mis de côté pour « ${goalName} ». ${VERDICT_TEXT[verdict]}`}
           </Text>
         </Animated.View>
         {cycleAnchorAt ? (
@@ -177,6 +193,13 @@ const styles = StyleSheet.create({
     marginBottom: 30,
   },
   nextLabel: { fontSize: 13, fontWeight: '700', color: colors.textOnDarkMuted, textTransform: 'uppercase', letterSpacing: 1 },
-  nextValue: { fontSize: 17, fontWeight: '700', color: colors.textOnDark, marginTop: 4 },
+  nextValue: {
+    fontSize: 17,
+    fontWeight: '700',
+    color: colors.textOnDark,
+    marginTop: 4,
+    // Un montant en FCFA passe sur deux lignes : centré comme tout l'écran.
+    textAlign: 'center',
+  },
   cta: { alignSelf: 'stretch', width: '100%' },
 });

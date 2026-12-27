@@ -449,6 +449,27 @@ export function contributionPlan(
   return { allocation: 'surplus', forcedDebt: false };
 }
 
+/** Ce qu'un versement représente par rapport à ce que le plan attendait. */
+export type DepositVerdict = 'less' | 'planned' | 'more' | 'extra';
+
+/**
+ * `expected` se lit AVANT d'enregistrer le versement : après, le plan est déjà
+ * recalculé et la somme prévue a disparu.
+ *
+ * Un extra ne se compare à rien : il s'ajoute au mois au lieu d'en tenir lieu.
+ * Moins d'une unité d'écart compte comme la somme prévue : mettre 90 € quand
+ * le plan dit 90,33 €, c'est avoir fait ce qui était prévu.
+ */
+export function depositVerdict(
+  amount: number,
+  expected: number,
+  allocation: ContributionAllocation
+): DepositVerdict {
+  if (allocation === 'surplus') return 'extra';
+  if (Math.abs(amount - expected) < 1) return 'planned';
+  return amount < expected ? 'less' : 'more';
+}
+
 export function settleReminderCycle(
   cycles: ReminderCycle[],
   cycleIdToSettle: string,

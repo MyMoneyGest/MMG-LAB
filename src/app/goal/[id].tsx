@@ -50,6 +50,7 @@ import {
   buildGlobalRebalanceProposal,
   contributionPlan,
   currentUpcomingCycle,
+  depositVerdict,
   estimatedGlobalBalance,
   goalSavingsMode,
   goalStartsInFuture,
@@ -67,7 +68,7 @@ import {
   suggestedAmount,
   upcomingSchedule,
 } from '@/lib/plan';
-import type { ContributionIntent } from '@/lib/plan';
+import type { ContributionIntent, DepositVerdict } from '@/lib/plan';
 import type { GlobalRebalanceProposal } from '@/lib/plan';
 import { useStore } from '@/lib/store';
 import {
@@ -147,6 +148,7 @@ export default function GoalScreen() {
     nextAmount?: number;
     done: boolean;
     cycleAnchorAt?: string;
+    verdict: DepositVerdict;
   } | null>(null);
   const [pendingContribution, setPendingContribution] = useState<{
     amount: number;
@@ -224,6 +226,7 @@ export default function GoalScreen() {
     const loadingStartedAt = Date.now();
     setActionLoading(true);
     try {
+      const expected = suggestedAmount(currentGoal);
       const plan = await confirmContribution(currentGoal, amount, source, intent);
       const updated = useStore.getState().goals.find((g) => g.id === goal.id);
       await waitForMinimumLoading(loadingStartedAt);
@@ -234,6 +237,7 @@ export default function GoalScreen() {
         nextAmount: updated ? suggestedAmount(updated) : undefined,
         done: updated ? remainingAmount(updated) <= 0 : false,
         cycleAnchorAt: plan.cycleAnchorAt,
+        verdict: depositVerdict(amount, expected, plan.allocation),
       });
     } finally {
       await waitForMinimumLoading(loadingStartedAt);
@@ -996,6 +1000,7 @@ export default function GoalScreen() {
         nextAmount={confirmation?.nextAmount}
         done={confirmation?.done}
         cycleAnchorAt={confirmation?.cycleAnchorAt}
+        verdict={confirmation?.verdict}
         freeMode={freeMode}
         onClose={() => setConfirmation(null)}
       />
