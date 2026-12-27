@@ -35,8 +35,10 @@ export default function CountryScreen() {
   const currentCurrency = useStore((state) => state.currencyCode);
   const budget = useStore((state) => state.budget);
   const goals = useStore((state) => state.goals);
+  const monthlyAmount = useStore((state) => state.monthlyAmount);
   const hasFinancialData = useStore(
-    (state) => Boolean(state.budget) || state.goals.length > 0
+    // « Mon mois » compte aussi : seul, il changeait d'unité sans un mot.
+    (state) => Boolean(state.budget) || Boolean(state.monthlyAmount) || state.goals.length > 0
   );
   // Premier écran du premier lancement, et le seul point du parcours qui se
   // situe AVANT `app_open` (lui attend le pays). Sans cette ligne, quelqu'un qui
@@ -84,7 +86,7 @@ export default function CountryScreen() {
   const changingExistingCurrency =
     settings === '1' && hasFinancialData && selectedCountry.currency !== currentCurrency;
   const parsedRate = parseExchangeRateInput(rateText);
-  const exampleAmount = budget?.income ?? goals[0]?.targetAmount ?? 100;
+  const exampleAmount = budget?.income ?? goals[0]?.targetAmount ?? monthlyAmount ?? 100;
 
   useEffect(() => {
     if (!changingExistingCurrency) {
@@ -230,7 +232,8 @@ export default function CountryScreen() {
                 <View style={styles.conversionOptionCopy}>
                   <Text style={styles.conversionOptionTitle}>Convertir mes montants</Text>
                   <Text style={styles.conversionOptionBody}>
-                    Budget, projets, versements et soldes seront recalculés ensemble.
+                    Budget, projets, mensualités, versements et soldes seront recalculés
+                    ensemble.
                   </Text>
                 </View>
               </Pressable>

@@ -1,9 +1,12 @@
-import { convertMoney } from './currency';
+import { CURRENCIES, convertMoney, normalizeMoney } from './currency';
 import type { CurrencyCode } from './currency';
-import type { BalanceSnapshot, Budget, Goal } from './types';
+import { goalPlannedMonthly, monthsForMonthly, remainingAmount } from './plan';
+import type { BalanceSnapshot, Budget, Goal, PlanFields } from './types';
 
 export interface FinancialData {
   budget?: Budget;
+  /** Mon mois : ce que la personne met de côté chaque mois. */
+  monthlyAmount?: number;
   goals: Goal[];
   balanceSnapshots: BalanceSnapshot[];
 }
@@ -15,15 +18,35 @@ export function convertFinancialData(
   targetCurrency: CurrencyCode
 ): FinancialData {
   const convert = (amount: number) => convertMoney(amount, rate, targetCurrency);
-  return {
-    budget: state.budget
-      ? {
-          income: convert(state.budget.income),
-          fixedCharges: convert(state.budget.fixedCharges),
-          variableExpenses: convert(state.budget.variableExpenses),
-        }
-      : undefined,
-    goals: state.goals.map((goal) => ({
+  /** La plus petite somme de la devise : un franc, un centime. */
+  const unit = Math.pow(10, -CURRENCIES[targetCurrency].decimals);
+  /**
+   * Un montant fixé reste un montant : arrondi à zéro, il ferait passer le
+   * projet au plan par la date, ou effacerait « Mon mois ».
+   */
+  const convertFixed = (amount: number) => (amount > 0 ? Math.max(unit, convert(amount)) : amount);
+
+  /**
+   * La mensualité fixée d'un projet. Arrondie vers le bas, elle ne couvre plus
+   * tout à fait l'objectif dans le même nombre de mois : 1 000 € à 20 € font 50
+   * mois, mais 13 119 FCFA en demandent 51, le dernier pour 7 francs. Une unité
+   * de plus par mois garde la durée choisie.
+   */
+  const convertGoalMonthly = (goal: Goal, converted: Goal): number | undefined => {
+    if (goal.plannedMonthly === undefined) return undefined;
+    const monthly = convertFixed(goal.plannedMonthly);
+    if (goalPlannedMonthly(goal) === null || remainingAmount(goal) <= 0) return monthly;
+    const months = monthsForMonthly(remainingAmount(goal), goal.plannedMonthly);
+    const remaining = remainingAmount(converted);
+    const fuller = normalizeMoney(monthly + unit, targetCurrency);
+    return monthsForMonthly(remaining, monthly) > months &&
+      monthsForMonthly(remaining, fuller) <= months
+      ? fuller
+      : monthly;
+  };
+
+  const convertGoal = (goal: Goal): Goal => {
+    const amounts: Goal = {
       ...goal,
       targetAmount: convert(goal.targetAmount),
       alreadyAvailable: convert(goal.alreadyAvailable),
@@ -33,7 +56,48 @@ export function convertFinancialData(
         ...contribution,
         amount: convert(contribution.amount),
       })),
-    })),
+    };
+    const monthly = convertGoalMonthly(goal, amounts);
+    // Le plan d'avant et le plan posé par un imprévu. Celui qui est encore le
+    // plan du projet garde exactement son montant : l'annulation les compare.
+    const convertPlan = (plan: PlanFields): PlanFields =>
+      plan.plannedMonthly === undefined
+        ? plan
+        : {
+            ...plan,
+            plannedMonthly:
+              plan.plannedMonthly === goal.plannedMonthly
+                ? monthly
+                : convertFixed(plan.plannedMonthly),
+          };
+    return {
+      ...amounts,
+      ...(monthly === undefined ? {} : { plannedMonthly: monthly }),
+      contributions: amounts.contributions.map((contribution) =>
+        contribution.planChange
+          ? {
+              ...contribution,
+              planChange: {
+                before: convertPlan(contribution.planChange.before),
+                after: convertPlan(contribution.planChange.after),
+              },
+            }
+          : contribution
+      ),
+    };
+  };
+
+  return {
+    budget: state.budget
+      ? {
+          income: convert(state.budget.income),
+          fixedCharges: convert(state.budget.fixedCharges),
+          variableExpenses: convert(state.budget.variableExpenses),
+        }
+      : undefined,
+    monthlyAmount:
+      state.monthlyAmount === undefined ? undefined : convertFixed(state.monthlyAmount),
+    goals: state.goals.map(convertGoal),
     balanceSnapshots: state.balanceSnapshots.map((snapshot) => ({
       ...snapshot,
       amount: convert(snapshot.amount),

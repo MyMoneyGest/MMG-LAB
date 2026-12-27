@@ -40,9 +40,12 @@ Dernière mise à jour : 2026-08-11 (Claude Code).
   MMG ne convertit jamais silencieusement les montants existants. Si un changement d'unité
   concerne déjà des données, l'écran propose explicitement **Convertir mes montants** ou
   **Garder les mêmes valeurs**, affiche le taux éditable et un aperçu avant validation. Une
-  conversion recalcule atomiquement budget, projets, versements, soldes confirmés et
-  répartitions, avec l'arrondi de la devise cible ; les rappels sont ensuite reprogrammés à
-  partir de ces nouveaux montants.
+  conversion recalcule atomiquement budget, « Mon mois », projets, mensualités fixées,
+  versements, soldes confirmés et répartitions, avec l'arrondi de la devise cible ; les rappels
+  sont ensuite reprogrammés à partir de ces nouveaux montants. Une mensualité fixée garde la
+  durée du plan : si l'arrondi ajoutait un dernier mois de quelques francs, elle prend une unité
+  de plus. Le plan qu'un imprévu a changé se convertit aussi, pour que son annulation rende le
+  bon montant.
 - **Taux proposé et mode hors ligne** : EUR/XAF/XOF utilisent localement la parité fixe
   `1 EUR = 655,957 FCFA` (XAF et XOF restent distingués). Quand USD intervient, MMG demande
   uniquement le taux EUR/USD de la Banque centrale européenne via l'API sans clé Frankfurter,
