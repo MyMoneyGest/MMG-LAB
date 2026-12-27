@@ -1,6 +1,7 @@
 # Fiche App Store de MMG (français)
 
-Préparée le 25 décembre 2026 pour la version 2.3.x. **Rien n'a été envoyé à Apple.**
+Préparée le 25 décembre 2026, reprise le 28 décembre pour la prochaine version (écran « Mes projets », versement
+réparti, imprévu, « Mon budget »). **Rien n'a été envoyé à Apple.**
 Chaque bloc gris se copie tel quel dans App Store Connect. Les longueurs sont vérifiées par
 `node docs/app-store/verifier-fiche.mjs`. Ce que tu dois trancher est dans [DECISIONS.md](DECISIONS.md).
 
@@ -67,11 +68,17 @@ UN PROJET, UN GESTE PAR MOIS
 • Tes revenus changent d'un mois à l'autre ? Choisis l'épargne libre : un rappel, aucun montant imposé.
 • Tu choisis le jour et l'heure de ton rappel. Pas le bon moment ? Tu le reportes.
 
-TON BUDGET AUSSI
-Indique ce qui rentre, ce qui est fixe et ce qui varie. MMG te dit si l'effort est confortable, juste ou trop serré, en comptant tous tes projets ensemble.
-
 MOINS QUE PRÉVU, ÇA COMPTE
 Note le montant réel. Aucun reproche, aucune pénalité : MMG répartit le reste sur les mois à venir.
+
+UN IMPRÉVU ? NOTE-LE AUSSI
+La machine à laver lâche, et tu prends 80 € dans ce que tu avais de côté. Tu choisis le projet qui les absorbe, les autres ne bougent pas. MMG te montre ce que ça change avant d'enregistrer.
+
+PLUSIEURS PROJETS, UN SEUL COUP D'ŒIL
+Dès le deuxième projet, l'app s'ouvre sur l'ensemble : le total mis de côté, et où en est chacun. Tu as mis 200 € ce mois-ci ? MMG te propose un partage, et tu le changes si tu veux.
+
+TON BUDGET AUSSI
+Indique ce qui rentre, ce qui est fixe et ce qui varie. MMG estime ce que tu peux mettre de côté sans te serrer, et le compare à ce que tes projets demandent chaque mois.
 
 RIEN À CONNECTER
 • Pas de compte à créer.
@@ -86,7 +93,7 @@ MMG n'est ni une banque, ni un service de paiement, ni un conseil en placement. 
 
 Pour améliorer l'app, MMG transmet des données d'usage reliées à un identifiant d'installation aléatoire. Aucun montant ni nom de projet n'est transmis. Tu peux couper cette mesure dans l'app, à tout moment.
 
-L'app est en français. Les montants s'affichent en euro, en franc CFA ou en dollar.
+L'app est en français. Les montants s'affichent en euro, en franc CFA ou en dollar. En franc CFA, MMG arrondit les montants qu'il propose.
 
 MyMoneyGest est un projet indépendant. Une question ? Écris à contact@mymoneygest.com
 ```
@@ -103,7 +110,7 @@ Les mots du nom et du sous-titre n'y sont pas répétés, comme le conseille App
 
 ## 3. Adresses
 
-| Champ | Adresse | État le 25 décembre |
+| Champ | Adresse | État le 28 décembre |
 |---|---|---|
 | Assistance (obligatoire) | `https://mymoneygest.com/#contact` | En ligne, avec contact@mymoneygest.com |
 | Confidentialité (obligatoire) | `https://mymoneygest.com/confidentialite` | En ligne, sans « bêta », relue le 25 décembre |
@@ -112,8 +119,8 @@ Les mots du nom et du sous-titre n'y sont pas répétés, comme le conseille App
 **À changer sur le site avant l'envoi** (Codex publie le site, sur ChatGPT Sites) :
 - ✅ **Les trois pages légales sont en ligne** depuis le 25 décembre : plus de « bêta », l'interrupteur de
   mesure expliqué, l'engagement de Supabase ajouté (Apple le demande, règle 5.1.1(i)). Relues en ligne.
-- **Reste la page d'accueil**, qui dit encore « Sur iPhone, l'accès se fait via TestFlight » et « Bêta via TestFlight ».
-  C'est vrai aujourd'hui. À rendre neutre juste avant l'envoi, puis à remplacer par le lien App Store.
+- **Reste la page d'accueil**, qui dit encore « Sur iPhone, l'accès se fait via TestFlight » (relue le 28 décembre).
+  L'app y mène maintenant toute seule : « Vidéos et guides », dans le menu, ouvre cette page. C'est vrai aujourd'hui. À rendre neutre juste avant l'envoi, puis à remplacer par le lien App Store.
 
 L'examinateur ouvrira ces pages : une app présentée comme une bêta est refusée (règle 2.2).
 
@@ -133,7 +140,7 @@ Réponses tirées de `src/lib/analytics.ts`, `src/lib/actions.ts`, `src/app/_lay
 
 | Type de donnée Apple | Ce que MMG envoie | Finalité | Lié à l'utilisateur | Suivi |
 |---|---|---|---|---|
-| Usage Data → **Product Interaction** | Ouverture, étape de création, projet créé ou supprimé, versement noté, rappel ouvert ou reporté, coup de pouce affiché, solde confirmé, choix de réajustement | Analytics | **Oui** | Non |
+| Usage Data → **Product Interaction** | Ouverture, étape de création, projet créé ou supprimé, versement ou imprévu noté (jamais le montant), rappel ouvert ou reporté, coup de pouce affiché, solde confirmé, choix de réajustement | Analytics | **Oui** | Non |
 | Usage Data → **Other Usage Data** | Pays et devise choisis, catégorie, rythme et mode du projet, délai avant démarrage, notifications autorisées ou non, version, système, canal | Analytics | **Oui** | Non |
 | Diagnostics → **Crash Data** | Note d'une panne, envoyée à l'ouverture suivante : message sans montant ni nom, endroit du code, écran, heure, version du système | App Functionality | **Oui** | Non |
 | Identifiers → **Device ID** | Identifiant d'installation aléatoire, créé par MMG, et identifiant technique du projet | Analytics | **Oui** | Non |
@@ -173,9 +180,10 @@ HOW TO TEST (no account, no login, no demo data needed)
 2. Type a project name and a target amount, keep the default options, tap "Continuer vers le rythme".
 3. Tap "Créer le plan". The notification request appears here. It is optional: the app works if you refuse.
 4. Amounts are hidden by default for privacy. Tap "Afficher les montants" to show them.
-5. Tap "J'ai mis de côté" to record this month's amount, or "+ Ajouter un montant libre" to record a different one. The plan is recalculated.
-6. Tap the "M" button (top right) for the menu: projects, "Budget", "Sauvegarder mes données" (exports a JSON file through the share sheet), "Restaurer une sauvegarde", and "Confidentialité · CGU".
-"Voir un exemple" in the same menu shows a read-only sample project.
+5. Tap "J'ai mis de côté" to record this month's amount, or "+ Ajouter un montant libre" to record a different one. The app may ask whether it counts for this month or is an extra. The plan is recalculated.
+6. Open the menu (top right: "M" or "...") and tap "Nouveau projet" to add a second project. The home screen becomes "Mes projets", with three tabs: "Mes projets", "Historique" and "Mon budget".
+7. There, "Répartir un versement" records one amount shared between projects, and "Noter un imprévu" records money already spent from savings. Both only write figures in the app: nothing is transferred.
+8. The menu also has "Sauvegarder mes données" (exports a JSON file through the share sheet), "Restaurer une sauvegarde", "Confidentialité · CGU", "Voir un exemple" (read-only sample project) and a link to video guides on our website, opened in the browser.
 
 NOTIFICATIONS
 Local notifications only, no push server, no advertising. The monthly reminder arrives on the day and time chosen by the user. Between two reminders, the app may send short optional check-ins (every three days during the first two weeks of a project, then weekly, plus a short greeting at the end-of-year holidays, New Year and back-to-school), always about the user's own projects. The user can change this or keep the monthly reminder only: project screen, "Petits points entre deux rappels".
@@ -190,10 +198,10 @@ MMG is an independent project. Contact: contact@mymoneygest.com
 
 ## 7. Captures
 
-Faites le 25 décembre 2026 dans le simulateur, avec la version 2.3.0 et les corrections de cette
-branche. Prénom, projets et montants sont inventés. Le projet s'appelle « Prochain voyage », sans
-ville ni pays : l'app sert dans plusieurs pays (choix de Patrick). Neuf écrans, dans deux tailles
-acceptées par Apple, en PNG sans transparence :
+Refaites le 28 décembre 2026 dans le simulateur (iOS 26.5), avec le code de la branche `claude/prochaine-version` servi
+sans les outils de développement. Prénom, projets et montants sont inventés, et les calculs sont ceux de l'app. Le projet
+s'appelle « Prochain voyage », sans ville ni pays : l'app sert dans plusieurs pays (choix de Patrick). Dix écrans, le
+maximum d'Apple, dans deux tailles, en PNG sans transparence :
 
 - [captures/iphone-6.9-pouces/](captures/iphone-6.9-pouces/) : 1320 × 2868
 - [captures/iphone-6.3-pouces/](captures/iphone-6.3-pouces/) : 1206 × 2622
@@ -204,17 +212,18 @@ ce sont des propositions, si tu veux un titre au-dessus de chaque écran.
 | Ordre | Écran | Phrase proposée |
 |---|---|---|
 | 1 | 50 € notés au lieu de 90 | Moins que prévu ? C'est noté, on continue. |
-| 2 | Le projet en cours | Tu vois où en est ton projet. |
-| 3 | Ce mois-ci | Un montant, un jour, un geste par mois. |
+| 2 | Mes projets | Tout ce que tu as mis de côté, d'un coup d'œil. |
+| 3 | Le projet en cours | Tu vois où en est ton projet. |
 | 4 | Saisie d'un autre montant | Le mois est serré ? Note le vrai montant. |
 | 5 | Échéancier | Le reste se répartit sur les mois à venir. |
-| 6 | Budget | Combien mettre de côté sans te serrer ? |
-| 7 | Plusieurs projets | Tes projets, chacun à son rythme. |
-| 8 | Création | Donne une date, MMG calcule le montant. |
-| 9 | Le projet terminé | Le voyage ? Tout est de côté. |
+| 6 | Répartir un versement | Une somme, trois projets, un seul geste. |
+| 7 | Noter un imprévu | La machine à laver lâche ? Le voyage ne bouge pas. |
+| 8 | Mon budget | Combien mettre de côté sans te serrer ? |
+| 9 | Création | Donne une date, MMG calcule le montant. |
+| 10 | Le projet terminé | Le voyage ? Tout est de côté. |
 
-Les captures 1 à 5 racontent la même histoire que la description, et la 9 montre ce projet arrivé au bout. Sur la première, l'heure et la
-batterie se lisent mal, car le fond est sombre : c'est l'affichage réel de l'app.
+Les captures 1, 4 et 5 racontent la même histoire que la description, la 7 montre son imprévu de 80 €, et la 10 le projet
+arrivé au bout.
 
 **À refaire** si les textes ou les écrans changent avant l'envoi : une capture doit montrer l'app
 telle qu'elle est livrée (règle 2.3.3).
@@ -227,5 +236,5 @@ telle qu'elle est livrée (règle 2.3.3).
 - **Droits sur le contenu** : pas de contenu de tiers.
 - **Mise en ligne** : choisir « manuellement », pour garder la main sur la date.
 - **Pays** : à toi de choisir la liste. Les textes ne promettent aucun nombre de pays.
-- **Build** : le build 8 contient encore les textes « phase de test » et les défauts corrigés le
-  25 décembre. Il faut donc un nouveau build.
+- **Build** : le build 8 ne contient aucun des écrans de ces captures, et garde les textes « phase de test ».
+  Il faut donc un nouveau build, fait depuis la branche `claude/prochaine-version`.

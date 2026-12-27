@@ -1,9 +1,10 @@
 # Ce que tu dois trancher avant l'App Store
 
-25 décembre 2026. Rien n'est envoyé à Apple. Ma recommandation est en gras à chaque ligne.
+25 décembre 2026, mis à jour le 28 décembre. Rien n'est envoyé à Apple. Ma recommandation est en gras à chaque ligne.
 Les règles citées ont été lues ce jour sur les pages officielles d'Apple. Ce n'est pas un avis juridique.
 **Déjà fait** : décisions 1 et 2 appliquées dans l'app, textes de test retirés, sauvegarde et restauration vérifiées dans le simulateur (pas
-encore sur un vrai iPhone), défauts trouvés corrigés, fiche et captures prêtes.
+encore sur un vrai iPhone), défauts trouvés corrigés. **Fiche et captures
+reprises le 28 décembre** avec les nouveaux écrans.
 
 | # | Décision | Ce qu'il faut savoir | Ma recommandation |
 |---|---|---|---|
@@ -26,5 +27,5 @@ encore sur un vrai iPhone), défauts trouvés corrigés, fiche et captures prêt
 
 **D'abord, les améliorations de l'app** (décision de Patrick, 25 décembre) : pas de build avant.
 
-1. Je lance le build. 2. Tu l'essaies sur ton iPhone, sauvegarde, restauration et interrupteur compris.
+1. Je lance le build. 2. Tu l'essaies sur ton iPhone : sauvegarde, restauration, interrupteur, versement réparti et imprévu compris.
 3. On remplit la fiche. 4. Codex rend l'accueil du site neutre. 5. Tu cliques sur « Envoyer ».
