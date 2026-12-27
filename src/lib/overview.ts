@@ -21,10 +21,18 @@ export function sameMonth(a: Date, b: Date): boolean {
   return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth();
 }
 
-/** Ce qui a été mis de côté sur ce projet pendant le mois de `now` (les retraits ne comptent pas). */
+/**
+ * Ce qui a été mis de côté sur ce projet pendant le mois de `now`. Les retraits
+ * ne comptent pas, ni une somme reprise d'un projet supprimé : elle était déjà
+ * de côté.
+ */
 export function monthDeposits(goal: Goal, now: Date = new Date()): number {
   return goal.contributions.reduce(
-    (sum, c) => sum + (c.type === 'deposit' && sameMonth(new Date(c.date), now) ? c.amount : 0),
+    (sum, c) =>
+      sum +
+      (c.type === 'deposit' && c.carriedFrom === undefined && sameMonth(new Date(c.date), now)
+        ? c.amount
+        : 0),
     0
   );
 }
@@ -173,6 +181,8 @@ export interface Gesture {
   date: string;
   amount: number;
   parts: GesturePart[];
+  /** Le projet supprimé dont vient la somme, quand ce n'est pas un versement. */
+  carriedFrom?: string;
 }
 
 /** Les derniers gestes, tous projets confondus, du plus récent au plus ancien. */
@@ -188,7 +198,14 @@ export function recentGestures(goals: readonly Goal[], limit: number = 3): Gestu
         known.parts.push(part);
         if (new Date(c.date) < new Date(known.date)) known.date = c.date;
       } else {
-        byKey.set(key, { key, kind: c.type, date: c.date, amount: c.amount, parts: [part] });
+        byKey.set(key, {
+          key,
+          kind: c.type,
+          date: c.date,
+          amount: c.amount,
+          parts: [part],
+          ...(c.carriedFrom !== undefined ? { carriedFrom: c.carriedFrom } : {}),
+        });
       }
     }
   }
@@ -197,9 +214,15 @@ export function recentGestures(goals: readonly Goal[], limit: number = 3): Gestu
     .slice(0, Math.max(0, limit));
 }
 
+/** Le titre d'une somme reprise d'un projet supprimé. */
+export function carriedTitle(name: string): string {
+  return `Repris de « ${name} »`;
+}
+
 /** Le titre d'un geste, le même sur l'ensemble et dans l'historique. */
 export function gestureTitle(gesture: Gesture): string {
   if (gesture.kind === 'withdrawal') return 'Imprévu';
+  if (gesture.carriedFrom !== undefined) return carriedTitle(gesture.carriedFrom);
   return gesture.parts.length > 1 ? 'Versement réparti' : 'Versement';
 }
 

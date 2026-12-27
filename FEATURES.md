@@ -413,8 +413,20 @@ Dernière mise à jour : 2026-08-11 (Claude Code).
   au moins 1,2 seconde, puis une bannière « Projet supprimé » confirme le résultat sur le projet
   restant ou sur l'accueil. Les retours du test de notification et l'explication du solde réel
   utilisent la même fenêtre commune ; aucune `Alert` native ne subsiste dans l'interface.
+- **L'argent d'un projet supprimé** (27/12/2026) : quand le projet contient une somme, la même
+  fenêtre pose une question, « Que devient l'argent mis de côté ? », avec trois réponses et
+  aucune cochée d'avance. « J'ai réalisé ce projet » : la somme sort du total, le message
+  d'après dit bravo. « Je le garde pour un autre projet » : la somme entière passe sur le projet
+  choisi (nommé dans la réponse s'il n'y en a qu'un), le total ne change pas. « Ne plus en tenir
+  compte » : la somme sort du total, sans commentaire. Un projet vide se confirme sans question,
+  et le dernier projet n'a que la première et la dernière réponse. La somme reprise s'écrit
+  « Repris de « Vacances » » dans l'historique. Ce n'est pas un versement : elle ne compte ni
+  dans les ajouts du mois, ni dans le montant du prochain rappel, et un rappel en attente reste
+  dû. Un solde réel confirmé est corrigé de la part du projet supprimé. La réponse reste sur le
+  téléphone, la mesure ne sait que la suppression.
 - **Où** : `src/components/menu-modal.tsx`, `src/components/app-dialog.tsx`,
-  `src/components/app-header.tsx`, `src/app/goal/[id].tsx` et `src/app/home.tsx`.
+  `src/components/delete-goal-dialog.tsx`, `src/lib/goal-money.ts`,
+  `src/lib/use-goal-deletion.ts`, `src/components/app-header.tsx` et `src/app/goal/[id].tsx`.
 
 ## 11. Exemple et pages légales
 

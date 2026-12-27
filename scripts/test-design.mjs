@@ -112,8 +112,12 @@ assert.match(pendingFeedback, /export function setPendingFeedback/);
 const goalDeletion = read('src/lib/use-goal-deletion.ts');
 assert.match(goalDeletion, /export function useGoalDeletion/);
 assert.match(goalDeletion, /setPendingFeedback\(\{/);
-assert.match(goalDeletion, /Projet supprimé/);
-assert.match(goalDeletion, /await removeGoal\(deleted\)/);
+assert.match(goalDeletion, /\.\.\.deletionMessage\(deleted\.name, choice\?\.answer\)/);
+assert.match(goalDeletion, /await removeGoal\(deleted, keptOn\?\.id\)/);
+// La fenêtre elle-même n'existe qu'une fois, avec sa question sur l'argent
+// (`test-goal-money.mjs`).
+assert.match(menu, /<DeleteGoalDialog\s+goal=\{goalToDelete\}/);
+assert.match(adjustGoal, /<DeleteGoalDialog\s+goal=\{goalToDelete\}/);
 assert.match(menu, /useGoalDeletion\(\{ navigate: 'replace' \}\)/);
 assert.match(menu, /styles\.deleteAction/);
 assert.match(menu, /accessibilityLabel=\{`Supprimer \$\{g\.name\}`\}/);
@@ -740,8 +744,9 @@ assert.match(menu, /style=\{styles\.actionChevron\}>\{external \? '↗' : '›'\
 assert.doesNotMatch(menu, /styles\.actionRow/);
 assert.doesNotMatch(menu, /Alert\.alert|\bAlert\b/);
 
-assert.match(adjustGoal, /<AppDialog/);
-assert.match(adjustGoal, /loadingLabel="Suppression…"/);
+const deleteDialog = read('src/components/delete-goal-dialog.tsx');
+assert.match(deleteDialog, /<AppDialog/);
+assert.match(deleteDialog, /loadingLabel="Suppression…"/);
 assert.match(adjustGoal, /await waitForMinimumLoading\(loadingStartedAt\)/);
 assert.match(goalDeletion, /feedback: 'deleted'/);
 assert.match(adjustGoal, /Zone sensible/);

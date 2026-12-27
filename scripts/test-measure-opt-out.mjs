@@ -40,6 +40,7 @@ const openApp = async (disk) => {
     '@react-native-async-storage/async-storage': { __esModule: true, default: storage },
     './currency': { DEFAULT_CURRENCY: 'EUR' },
     './currency-conversion': {},
+    './goal-money': {},
   });
   const analytics = load('src/lib/analytics.ts', {
     'expo-constants': { __esModule: true, default: { expoConfig: { version: '2.3.0' } } },

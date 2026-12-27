@@ -180,7 +180,7 @@ assert.match(screen, /\{canWithdraw \? \(\s*<Pressable[\s\S]{0,300}onPress=\{\(\
 // l'objectif soit atteint ou non ; l'historique dit « Imprévu », comme l'ensemble.
 assert.match(goal, /savedTotal\(goal\) > 0 \? \(\s*<Pressable[\s\S]{0,400}router\.push\(\{ pathname: '\/withdraw', params: \{ goalId: goal\.id \} \}\)[\s\S]{0,200}>Noter un imprévu<\/Text>/);
 assert.equal((goal.match(/\{withdrawLink\}/g) ?? []).length, 2);
-assert.match(goal, /c\.type === 'deposit' \? 'Versement' : 'Imprévu'/);
+assert.match(goal, /c\.type === 'deposit'\s+\? 'Versement'\s+: 'Imprévu'/);
 // L'écran, en trois temps : la somme et sa répartition, l'impact, la confirmation.
 assert.match(withdraw, /export default function WithdrawScreen\(\)/);
 assert.match(withdraw, /useLocalSearchParams<\{ goalId\?: string \}>\(\)/);

@@ -36,6 +36,7 @@ import {
 } from '@/lib/actions';
 import type { ContributionSource } from '@/lib/actions';
 import { fitFontSize, formatDate, formatDayMonth, formatReminderDay } from '@/lib/format';
+import { deletionMessage } from '@/lib/goal-money';
 import { hapticSettingApplied } from '@/lib/haptics';
 import { TEST_TOOLS_ENABLED } from '@/lib/test-tools';
 import {
@@ -69,6 +70,7 @@ import {
   upcomingSchedule,
 } from '@/lib/plan';
 import type { ContributionIntent, DepositVerdict } from '@/lib/plan';
+import { carriedTitle } from '@/lib/overview';
 import type { GlobalRebalanceProposal } from '@/lib/plan';
 import { useStore } from '@/lib/store';
 import {
@@ -106,6 +108,7 @@ export default function GoalScreen() {
     feedback: routeFeedback,
     feedbackId,
     feedbackName,
+    feedbackAnswer,
   } = useLocalSearchParams<{
     id: string;
     notificationAction?: 'done' | 'edit' | 'postpone';
@@ -114,6 +117,8 @@ export default function GoalScreen() {
     feedback?: 'created' | 'adjusted' | 'renamed' | 'deleted';
     feedbackId?: string;
     feedbackName?: string;
+    /** Ce que la personne a dit de l'argent du projet supprimé. */
+    feedbackAnswer?: string;
   }>();
   const goal = useStore((s) => s.goals.find((g) => g.id === id));
   const goals = useStore((s) => s.goals);
@@ -203,11 +208,10 @@ export default function GoalScreen() {
               }
             : {
                 key: feedbackId,
-                title: 'Projet supprimé',
-                detail: `« ${feedbackName ?? 'Le projet'} » et son historique ont été supprimés.`,
+                ...deletionMessage(feedbackName ?? 'Le projet', feedbackAnswer, goal?.name),
               }
     );
-  }, [feedbackId, feedbackName, goal?.startDate, routeFeedback]);
+  }, [feedbackAnswer, feedbackId, feedbackName, goal?.name, goal?.startDate, routeFeedback]);
 
   useEffect(() => {
     if (!notificationsSupported) return; // web : pas de rappels, pas de bannière
@@ -831,9 +835,13 @@ export default function GoalScreen() {
               .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
               .map((c) => (
                 <View key={c.id} style={styles.scheduleRow}>
-                  <View>
+                  <View style={styles.historyCopy}>
                     <Text style={styles.scheduleDate}>
-                      {c.type === 'deposit' ? 'Versement' : 'Imprévu'}
+                      {c.carriedFrom !== undefined
+                        ? carriedTitle(c.carriedFrom)
+                        : c.type === 'deposit'
+                          ? 'Versement'
+                          : 'Imprévu'}
                     </Text>
                     <Text style={styles.scheduleNext}>{formatDate(c.date)}</Text>
                   </View>
@@ -1254,6 +1262,7 @@ const styles = StyleSheet.create({
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: colors.border,
   },
+  historyCopy: { flex: 1, paddingRight: 12 },
   scheduleDate: { ...type.bodyStrong, color: colors.text },
   scheduleNext: { ...type.label, color: colors.accent, marginTop: 4 },
   scheduleAmount: { ...type.figure, color: colors.text },

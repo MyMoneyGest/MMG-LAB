@@ -174,7 +174,7 @@ assert.match(
   /if \(reminderKind === 'mid_cycle_nudge'\)[\s\S]*?from: 'mid-cycle-nudge'[\s\S]*?return;/,
 );
 const nudgeAction = actions.match(
-  /export async function changeNudgeRhythm[\s\S]*?\n}\n\nexport async function removeGoal/,
+  /export async function changeNudgeRhythm[\s\S]*?\n}\n\n(?=\/\*\*[\s\S]*?\*\/\nexport async function removeGoal)/,
 )?.[0];
 assert.ok(nudgeAction, 'le choix du rythme des petits points doit exister');
 assert.doesNotMatch(nudgeAction, /track\(/);

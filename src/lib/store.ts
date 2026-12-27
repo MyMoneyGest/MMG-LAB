@@ -6,6 +6,7 @@ import type { EventRow } from './analytics';
 import type { BackupData } from './backup';
 import { CurrencyCode, DEFAULT_CURRENCY } from './currency';
 import { convertFinancialData } from './currency-conversion';
+import { withoutGoal } from './goal-money';
 import {
   Budget,
   BalanceSnapshot,
@@ -104,7 +105,8 @@ interface MMGState {
   setRebalanceReview: (review?: RebalanceReview) => void;
   addGoal: (goal: Goal) => void;
   updateGoal: (id: string, patch: Partial<Goal>) => void;
-  deleteGoal: (id: string) => void;
+  /** `carry` : la somme du projet supprimé, reprise par un autre dans le même temps. */
+  deleteGoal: (id: string, carry?: { goalId: string; contribution: Contribution }) => void;
   logContribution: (
     goalId: string,
     type: ContributionType,
@@ -210,9 +212,9 @@ export const useStore = create<MMGState>()(
           goals: s.goals.map((g) => (g.id === id ? { ...g, ...patch } : g)),
         })),
 
-      deleteGoal: (id) =>
+      deleteGoal: (id, carry) =>
         set((s) => ({
-          goals: s.goals.filter((g) => g.id !== id),
+          ...withoutGoal(s.goals, s.balanceSnapshots ?? [], id, carry),
           lastViewedGoalId: s.lastViewedGoalId === id ? undefined : s.lastViewedGoalId,
         })),
 

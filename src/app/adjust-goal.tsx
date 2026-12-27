@@ -3,9 +3,9 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { ActionLoadingOverlay } from '@/components/action-loading-overlay';
-import { AppDialog } from '@/components/app-dialog';
 import { AppHeader } from '@/components/app-header';
 import { CalendarModal } from '@/components/calendar-modal';
+import { DeleteGoalDialog } from '@/components/delete-goal-dialog';
 import { Button, Card, DatePickerField, Field, Screen } from '@/components/ui';
 import { fonts, colors, radius } from '@/constants/theme';
 import { changeReminderDay } from '@/lib/actions';
@@ -340,7 +340,7 @@ export default function AdjustGoalScreen() {
         <Text style={styles.dangerTitle}>Zone sensible</Text>
         <Text style={styles.dangerBody}>
           Supprimer ce projet efface aussi son historique de versements, sur ce téléphone. Cette
-          action est définitive.
+          action est définitive.{saved > 0 ? " Tu diras d'abord ce que devient l'argent mis de côté." : ''}
         </Text>
         <Button
           label="Supprimer ce projet"
@@ -371,21 +371,12 @@ export default function AdjustGoalScreen() {
         }}
         onClose={() => setCalendarOpen(false)}
       />
-      <AppDialog
-        visible={goalToDelete !== null}
-        eyebrow="Action sensible"
-        title={deleteError ? 'Suppression interrompue' : 'Supprimer ce projet ?'}
-        message={
-          deleteError ??
-          `« ${goal.name} » et tout son historique seront supprimés de ce téléphone. Cette action est définitive.`
-        }
-        tone="danger"
-        cancelLabel="Annuler"
-        confirmLabel={deleteError ? 'Réessayer' : 'Supprimer'}
-        loading={deletePending}
-        loadingLabel="Suppression…"
+      <DeleteGoalDialog
+        goal={goalToDelete}
+        pending={deletePending}
+        error={deleteError}
         onClose={closeDelete}
-        onConfirm={() => void confirmDelete()}
+        onConfirm={(choice) => void confirmDelete(choice)}
       />
     </Screen>
   );

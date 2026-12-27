@@ -2,6 +2,8 @@ import { useRouter } from 'expo-router';
 import { useState } from 'react';
 
 import { removeGoal } from '@/lib/actions';
+import { deletionMessage } from '@/lib/goal-money';
+import type { DeletionChoice } from '@/lib/goal-money';
 import { hapticDestructive } from '@/lib/haptics';
 import { setPendingFeedback } from '@/lib/pending-feedback';
 import { useStore } from '@/lib/store';
@@ -40,11 +42,18 @@ export function useGoalDeletion({
     setGoalToDelete(null);
   };
 
-  const confirmDelete = async () => {
+  /** `choice` : ce que devient l'argent du projet ; absent quand il n'en contient pas. */
+  const confirmDelete = async (choice?: DeletionChoice) => {
     if (!goalToDelete || deletePending) return;
     const deleted = goalToDelete;
     const remaining = goals.filter((candidate) => candidate.id !== deleted.id);
+    // L'argent gardé mène au projet qui le reprend : c'est là qu'il se voit.
+    const keptOn =
+      choice?.answer === 'kept'
+        ? remaining.find((candidate) => candidate.id === choice.goalId)
+        : undefined;
     const destination =
+      keptOn ??
       remaining.find((candidate) => candidate.id === lastViewedGoalId) ?? remaining[0];
     const feedbackId = String(Date.now());
     const loadingStartedAt = Date.now();
@@ -62,11 +71,10 @@ export function useGoalDeletion({
         // navigation ci-dessous (cf. pending-feedback.ts).
         setPendingFeedback({
           key: feedbackId,
-          title: 'Projet supprimé',
-          detail: `« ${deleted.name} » et son historique ont été supprimés.`,
+          ...deletionMessage(deleted.name, choice?.answer),
         });
       }
-      await removeGoal(deleted);
+      await removeGoal(deleted, keptOn?.id);
       setGoalToDelete(null);
       const go = navigate === 'replace' ? router.replace : router.dismissTo;
       if (destination) {
@@ -77,6 +85,7 @@ export function useGoalDeletion({
             feedback: 'deleted',
             feedbackId,
             feedbackName: deleted.name,
+            ...(choice ? { feedbackAnswer: choice.answer } : {}),
           },
         });
       } else {

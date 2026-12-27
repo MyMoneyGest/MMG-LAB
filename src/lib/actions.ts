@@ -17,8 +17,10 @@ import {
   nudgeEnabled,
   remainingAmount,
   reopenCyclesSettledBy,
+  savedTotal,
   settleReminderCycle,
 } from './plan';
+import { carriedContribution } from './goal-money';
 import type { ContributionIntent, ContributionPlan } from './plan';
 import type { GlobalRebalanceProposal } from './plan';
 import {
@@ -576,9 +578,24 @@ export async function changeNudgeRhythm(
   return { ok: true };
 }
 
-export async function removeGoal(goal: Goal): Promise<void> {
+/**
+ * Supprime un projet et son historique. `keepOnGoalId` : la personne garde
+ * l'argent pour cet autre projet, qui reprend la somme entière dans le même
+ * temps ; sans lui, la somme sort du total. La réponse donnée n'est pas
+ * transmise à la mesure, qui ne sait que la suppression.
+ */
+export async function removeGoal(goal: Goal, keepOnGoalId?: string): Promise<void> {
   await cancelGoalReminder(goal);
-  useStore.getState().deleteGoal(goal.id);
+  const state = useStore.getState();
+  const current = state.goals.find((g) => g.id === goal.id) ?? goal;
+  const amount = normalizeMoney(savedTotal(current), state.currencyCode);
+  const carry =
+    keepOnGoalId && amount > 0
+      ? { goalId: keepOnGoalId, contribution: carriedContribution(current, amount) }
+      : undefined;
+  state.deleteGoal(goal.id, carry);
+  // Le projet qui reprend la somme a un plan plus léger : ses rappels suivent.
+  if (carry) await reschedule(carry.goalId);
   await scheduleNudges();
   track('goal_deleted', { goalId: goal.id, metadata: { goalId: goal.id } });
 }

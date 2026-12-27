@@ -78,11 +78,22 @@ export interface Contribution {
    * depuis garde le dernier mot. Facultatif, comme `splitId`.
    */
   planChange?: { before: PlanFields; after: PlanFields };
+  /**
+   * Le nom du projet supprimé dont vient cette somme (27/12/2026). Ce n'est pas
+   * un versement : l'argent était déjà de côté, il a changé de projet. Il compte
+   * dans le solde, jamais dans ce qui a été ajouté ce mois-ci, ni dans le
+   * montant d'un rappel, ni comme un versement récent. Facultatif, comme
+   * `splitId`.
+   */
+  carriedFrom?: string;
 }
 
 export interface BalanceSnapshot {
   id: string;
-  /** Solde réel global déclaré par l'utilisateur. */
+  /**
+   * Solde réel global déclaré par l'utilisateur. La suppression d'un projet en
+   * retire la part de ce projet (`snapshotsWithoutGoal`).
+   */
   amount: number;
   date: string;
   /** Répartition virtuelle appliquée aux projets au moment de la confirmation. */

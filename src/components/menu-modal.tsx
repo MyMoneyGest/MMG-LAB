@@ -19,6 +19,7 @@ import { useStore } from '@/lib/store';
 import { TEST_TOOLS_ENABLED } from '@/lib/test-tools';
 import { useGoalDeletion } from '@/lib/use-goal-deletion';
 import { useMoney } from '@/lib/use-money';
+import { DeleteGoalDialog } from './delete-goal-dialog';
 import { AppDialog } from './app-dialog';
 import { NameModal } from './name-modal';
 import { Button } from './ui';
@@ -443,21 +444,12 @@ export function MenuModal({
         tone="danger"
         onClose={() => setBackupError(null)}
       />
-      <AppDialog
-        visible={goalToDelete !== null}
-        eyebrow="Action sensible"
-        title={deleteError ? 'Suppression interrompue' : 'Supprimer ce projet ?'}
-        message={
-          deleteError ??
-          `« ${goalToDelete?.name ?? ''} » et tout son historique seront supprimés de ce téléphone. Cette action est définitive.`
-        }
-        tone="danger"
-        cancelLabel="Annuler"
-        confirmLabel={deleteError ? 'Réessayer' : 'Supprimer'}
-        loading={deletePending}
-        loadingLabel="Suppression…"
+      <DeleteGoalDialog
+        goal={goalToDelete}
+        pending={deletePending}
+        error={deleteError}
         onClose={closeDelete}
-        onConfirm={() => void confirmDelete()}
+        onConfirm={(choice) => void confirmDelete(choice)}
       />
     </>
   );

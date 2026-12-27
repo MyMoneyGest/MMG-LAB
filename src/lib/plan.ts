@@ -533,6 +533,8 @@ export function surplusForCycle(goal: Goal, cycle: ReminderCycle): number {
   previous.setMonth(previous.getMonth() - 1);
   return goal.contributions.reduce((sum, contribution) => {
     if (contribution.type !== 'deposit' || contribution.allocation !== 'surplus') return sum;
+    // Une somme reprise d'un projet supprimé n'est pas un versement d'avance.
+    if (contribution.carriedFrom !== undefined) return sum;
     const at = new Date(contribution.date);
     return at > previous && at <= anchor ? sum + contribution.amount : sum;
   }, 0);
@@ -652,7 +654,7 @@ export function recentDeposits(
   const currentDay = calendarDayNumber(at);
   return goal.contributions
     .filter((contribution) => {
-      if (contribution.type !== 'deposit') return false;
+      if (contribution.type !== 'deposit' || contribution.carriedFrom !== undefined) return false;
       const difference = currentDay - calendarDayNumber(new Date(contribution.date));
       return difference >= 0 && difference <= withinDays;
     })

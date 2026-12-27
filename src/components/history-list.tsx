@@ -204,6 +204,10 @@ export function undoMessage(
   glance: (amount: number) => string,
   planChanged: boolean = false
 ): string {
+  // Le projet supprimé ne revient pas avec sa somme : on le dit avant.
+  if (gesture.carriedFrom !== undefined) {
+    return `La somme reprise de « ${gesture.carriedFrom} » sortira de « ${gesture.parts[0].name} » et de ton total, qui reviendra à ${glance(totalAfter)}. Le projet supprimé ne reviendra pas.`;
+  }
   const what =
     gesture.kind === 'withdrawal'
       ? 'Cet imprévu'

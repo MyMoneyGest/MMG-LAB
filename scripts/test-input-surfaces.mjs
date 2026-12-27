@@ -52,7 +52,16 @@ for (const file of surfaces) {
     }
   }
 }
-assert.equal(sheets, 13, 'toutes les fenêtres à feuille doivent être contrôlées');
+assert.equal(sheets, 12, 'toutes les fenêtres à feuille doivent être contrôlées');
+// La fenêtre commune n'enferme plus sa carte : son fond est à côté, muet pour
+// VoiceOver, et la carte n'a rien à retenir (27/12/2026, sinon la question
+// qu'elle porte ne défilait pas).
+const appDialogSource = read('src/components/app-dialog.tsx');
+assert.equal((appDialogSource.match(/<Pressable\b/g) ?? []).length, 1);
+assert.match(
+  appDialogSource,
+  /<Pressable\s+accessible=\{false\}\s+style=\{StyleSheet\.absoluteFill\}[\s\S]*?\/>\s*<Animated\.View\s+accessibilityViewIsModal/
+);
 assert.equal(dismissingSheets, 7, 'les sept fenêtres à champ terminent la saisie');
 assert.match(ui, /export const dismissKeyboard = \(\) => Keyboard\.dismiss\(\);/);
 assert.match(ui, /export function Button\([\s\S]*?<Pressable\s+accessibilityRole="button"/);
