@@ -1,4 +1,4 @@
-import { CURRENCIES, DEFAULT_CURRENCY, normalizeMoney } from './currency';
+import { CURRENCIES, DEFAULT_CURRENCY, normalizeMoney, proposalStep } from './currency';
 import type { CurrencyCode } from './currency';
 import {
   CLOSE_CONTRIBUTION_DAYS,
@@ -9,7 +9,7 @@ import {
   savedTotal,
   suggestedAmount,
 } from './plan';
-import { fromUnits, splitWithdrawal, toUnits } from './split';
+import { fromUnits, roundShares, splitWithdrawal, toUnits } from './split';
 import type { Goal, PlanFields } from './types';
 
 // Le pont entre les projets et le moteur pour un IMPRÉVU (lot F, 26/12/2026) :
@@ -152,7 +152,7 @@ export function planChangeFor(
   };
   switch (choice.mode) {
     case 'keep_monthly':
-      return fixedMonthly !== null ? null : toFixed(suggestedAmount(goal, now));
+      return fixedMonthly !== null ? null : toFixed(suggestedAmount(goal, now, currencyCode));
     case 'keep_date':
       return fixedMonthly === null ? null : { targetDate: projectedEndDate(goal, now).toISOString() };
     case 'custom':
@@ -197,7 +197,7 @@ export function withdrawalEffect(
   if (change) {
     const switched = { ...after, targetDate: change.targetDate, plannedMonthly: change.plannedMonthly };
     // Arrondi comme le montant posé : « Garder la mensualité » ne montre pas de flèche.
-    const monthlyBefore = normalizeMoney(monthly ?? suggestedAmount(goal, now), currencyCode);
+    const monthlyBefore = normalizeMoney(monthly ?? suggestedAmount(goal, now, currencyCode), currencyCode);
     if (change.plannedMonthly !== undefined) {
       // Vers le montant fixé : ce montant tient, la date recule.
       return {
@@ -213,7 +213,7 @@ export function withdrawalEffect(
     return {
       kind: 'classic',
       monthlyBefore,
-      monthlyAfter: suggestedAmount(switched, now),
+      monthlyAfter: suggestedAmount(switched, now, currencyCode),
       end: change.targetDate,
       reopened,
     };
@@ -233,8 +233,8 @@ export function withdrawalEffect(
   }
   return {
     kind: 'classic',
-    monthlyBefore: suggestedAmount(goal, now),
-    monthlyAfter: suggestedAmount(after, now),
+    monthlyBefore: suggestedAmount(goal, now, currencyCode),
+    monthlyAfter: suggestedAmount(after, now, currencyCode),
     end: goal.targetDate,
     reopened,
   };
@@ -278,14 +278,23 @@ export function previewWithdrawal(
   else if (candidates.every((c) => c.lock !== null) && lockedUnits < totalUnits) problem = 'unallocated';
   else if (lockedUnits + freeCapacity < totalUnits) problem = 'too_much';
 
-  const parts = problem
+  const exact = problem
     ? null
     : splitWithdrawal(
         totalUnits,
         candidates.map((c) => c.cap),
         candidates.map((c) => c.lock)
       );
-  if (!problem && !parts) problem = 'too_much';
+  if (!problem && !exact) problem = 'too_much';
+  // Des parts rondes dans la devise, à l'unité de la plus petite part calculée.
+  const computed = exact?.filter((part, i) => part > 0 && !candidates[i].locked) ?? [];
+  const parts =
+    exact && computed.length
+      ? roundShares(
+          candidates.map((c, i) => ({ part: exact[i], cap: c.cap, locked: c.locked })),
+          units(proposalStep(money(Math.min(...computed)), currencyCode))
+        )
+      : exact;
   const percents = parts && totalUnits > 0 ? percentsOf(parts) : null;
 
   const lines: WithdrawLine[] = candidates.map((c, i) => {
@@ -300,7 +309,7 @@ export function previewWithdrawal(
       after: money(c.cap - partUnits),
       percent: percents ? percents[i] : 0,
       locked: c.locked,
-      effect: withdrawalEffect(c.goal, part, now),
+      effect: withdrawalEffect(c.goal, part, now, undefined, currencyCode),
     };
   });
 

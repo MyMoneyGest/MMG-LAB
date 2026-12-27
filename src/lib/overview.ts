@@ -8,6 +8,7 @@ import {
   savedTotal,
   suggestedAmount,
 } from './plan';
+import type { CurrencyCode } from './currency';
 import type { Budget, Goal } from './types';
 
 // Ce que l'écran d'ensemble (« Mes projets ») lit, 100 % pur : le total mis de
@@ -49,12 +50,16 @@ export function totalSaved(goals: readonly Goal[]): number {
  * Ce que les projets guidés et démarrés attendent par mois, ensemble. Un projet
  * libre n'attend rien ; un projet atteint ou pas encore démarré non plus.
  */
-export function expectedPerMonth(goals: readonly Goal[], now: Date = new Date()): number {
+export function expectedPerMonth(
+  goals: readonly Goal[],
+  now: Date = new Date(),
+  currencyCode: CurrencyCode
+): number {
   return goals.reduce((sum, goal) => {
     if (remainingAmount(goal) <= 0) return sum;
     if (goalStartsInFuture(goal, now)) return sum;
     if (goalSavingsMode(goal) === 'free') return sum;
-    return sum + suggestedAmount(goal, now);
+    return sum + suggestedAmount(goal, now, currencyCode);
   }, 0);
 }
 
@@ -70,7 +75,11 @@ export type MonthlyRow =
   | { id: string; name: string; kind: 'upcoming'; at: string }
   | { id: string; name: string; kind: 'reached' };
 
-export function monthlyRows(goals: readonly Goal[], now: Date = new Date()): MonthlyRow[] {
+export function monthlyRows(
+  goals: readonly Goal[],
+  now: Date = new Date(),
+  currencyCode: CurrencyCode
+): MonthlyRow[] {
   return goals.map((goal) => {
     const head = { id: goal.id, name: goal.name };
     if (remainingAmount(goal) <= 0) return { ...head, kind: 'reached' };
@@ -78,7 +87,7 @@ export function monthlyRows(goals: readonly Goal[], now: Date = new Date()): Mon
       return { ...head, kind: 'upcoming', at: goal.startDate ?? goal.nextReminderAt };
     }
     if (goalSavingsMode(goal) === 'free') return { ...head, kind: 'free' };
-    return { ...head, kind: 'expected', amount: suggestedAmount(goal, now) };
+    return { ...head, kind: 'expected', amount: suggestedAmount(goal, now, currencyCode) };
   });
 }
 
@@ -98,10 +107,11 @@ export type BudgetLine =
 export function budgetLine(
   goals: readonly Goal[],
   budget: Budget | undefined,
-  now: Date = new Date()
+  now: Date = new Date(),
+  currencyCode: CurrencyCode
 ): BudgetLine | null {
   if (!budget) return null;
-  const expected = expectedPerMonth(goals, now);
+  const expected = expectedPerMonth(goals, now, currencyCode);
   if (expected <= 0) return null;
   const gap = Math.round((prudentCapacity(budget) - expected) * 100) / 100;
   if (gap > 0) return { kind: 'margin', amount: gap };
@@ -125,10 +135,11 @@ export type MonthlyLine =
 export function monthlyLine(
   goals: readonly Goal[],
   monthlyAmount: number | undefined,
-  now: Date = new Date()
+  now: Date = new Date(),
+  currencyCode: CurrencyCode
 ): MonthlyLine | null {
   if (!(monthlyAmount !== undefined && monthlyAmount > 0)) return null;
-  const expected = expectedPerMonth(goals, now);
+  const expected = expectedPerMonth(goals, now, currencyCode);
   if (expected <= 0) return { kind: 'idle', monthly: monthlyAmount };
   const gap = Math.round((monthlyAmount - expected) * 100) / 100;
   if (gap > 0) return { kind: 'margin', monthly: monthlyAmount, amount: gap };
@@ -152,7 +163,11 @@ export type OverviewStatus =
   | { kind: 'planned'; at: string; due: number };
 
 /** L'état d'un projet en une ligne, du plus pressant au plus calme. */
-export function overviewStatus(goal: Goal, now: Date = new Date()): OverviewStatus {
+export function overviewStatus(
+  goal: Goal,
+  now: Date = new Date(),
+  currencyCode: CurrencyCode
+): OverviewStatus {
   if (remainingAmount(goal) <= 0) return { kind: 'reached' };
   if (goalStartsInFuture(goal, now)) {
     return { kind: 'upcoming', at: goal.startDate ?? goal.nextReminderAt };
@@ -161,10 +176,10 @@ export function overviewStatus(goal: Goal, now: Date = new Date()): OverviewStat
   if (goalSavingsMode(goal) === 'free') return { kind: 'free', added };
   const debt = oldestUnsettledDebt(goal, now);
   if (debt) {
-    return { kind: 'pending', at: reminderAtForCycle(debt).toISOString(), due: suggestedAmount(goal, now) };
+    return { kind: 'pending', at: reminderAtForCycle(debt).toISOString(), due: suggestedAmount(goal, now, currencyCode) };
   }
   if (monthNoted(goal, now)) return { kind: 'noted', added };
-  return { kind: 'planned', at: goal.nextReminderAt, due: suggestedAmount(goal, now) };
+  return { kind: 'planned', at: goal.nextReminderAt, due: suggestedAmount(goal, now, currencyCode) };
 }
 
 export interface GesturePart {

@@ -778,7 +778,7 @@ assert.equal(confirmation.match(/Même moins que prévu/g).length, 1, 'une seule
   const goalPage = read('src/app/goal/[id].tsx');
   assert.match(
     goalPage,
-    /const expected = suggestedAmount\(currentGoal\);\s*const plan = await confirmContribution\(/
+    /const expected = suggestedAmount\(currentGoal, undefined, currencyCode\);\s*const plan = await confirmContribution\(/
   );
   assert.match(goalPage, /verdict: depositVerdict\(amount, expected, plan\.allocation\)/);
 }

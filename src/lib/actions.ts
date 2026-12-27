@@ -452,8 +452,8 @@ export async function reconcileGlobalBalance(
   for (const goal of state.goals) await reschedule(goal.id);
   await scheduleNudges();
   const updatedGoals = useStore.getState().goals;
-  const budget = useStore.getState().budget;
-  return budget ? buildGlobalRebalanceProposal(updatedGoals, budget, now) : null;
+  const { budget, currencyCode } = useStore.getState();
+  return budget ? buildGlobalRebalanceProposal(updatedGoals, budget, now, currencyCode) : null;
 }
 
 export function deferGlobalRebalance(

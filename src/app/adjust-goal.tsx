@@ -100,10 +100,10 @@ export default function AdjustGoalScreen() {
     };
   }
 
-  const currentSuggested = suggestedAmount(goal, now);
-  const currentPeak = peakScheduledAmount(goal, now);
-  const nextSuggested = previewGoal ? suggestedAmount(previewGoal, now) : null;
-  const nextPeak = previewGoal ? peakScheduledAmount(previewGoal, now) : null;
+  const currentSuggested = suggestedAmount(goal, now, currencyCode);
+  const currentPeak = peakScheduledAmount(goal, now, currencyCode);
+  const nextSuggested = previewGoal ? suggestedAmount(previewGoal, now, currencyCode) : null;
+  const nextPeak = previewGoal ? peakScheduledAmount(previewGoal, now, currencyCode) : null;
   const cleanName = tidyText(name);
   const nameChanged = cleanName !== goal.name;
   const planChanged =

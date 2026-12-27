@@ -1,4 +1,4 @@
-import { CURRENCIES, convertMoney, normalizeMoney } from './currency';
+import { CURRENCIES, convertMoney, normalizeMoney, proposalStep, roundProposal } from './currency';
 import type { CurrencyCode } from './currency';
 import { goalPlannedMonthly, monthsForMonthly, remainingAmount } from './plan';
 import type { BalanceSnapshot, Budget, Goal, PlanFields } from './types';
@@ -21,16 +21,20 @@ export function convertFinancialData(
   /** La plus petite somme de la devise : un franc, un centime. */
   const unit = Math.pow(10, -CURRENCIES[targetCurrency].decimals);
   /**
-   * Un montant fixé reste un montant : arrondi à zéro, il ferait passer le
-   * projet au plan par la date, ou effacerait « Mon mois ».
+   * Ce que la personne met de côté chaque mois, rond dans la nouvelle devise :
+   * 20 € deviennent 13 500 FCFA et pas 13 119. Vers le haut, pour ne pas
+   * allonger le plan. Jamais zéro : le projet passerait au plan par la date, et
+   * « Mon mois » s'effacerait.
    */
-  const convertFixed = (amount: number) => (amount > 0 ? Math.max(unit, convert(amount)) : amount);
+  const convertFixed = (amount: number) =>
+    amount > 0
+      ? Math.max(unit, roundProposal(convert(amount), targetCurrency, 'up'))
+      : amount;
 
   /**
-   * La mensualité fixée d'un projet. Arrondie vers le bas, elle ne couvre plus
-   * tout à fait l'objectif dans le même nombre de mois : 1 000 € à 20 € font 50
-   * mois, mais 13 119 FCFA en demandent 51, le dernier pour 7 francs. Une unité
-   * de plus par mois garde la durée choisie.
+   * La mensualité fixée d'un projet. Au centime ou au franc près, elle peut ne
+   * plus couvrir l'objectif dans le même nombre de mois, le dernier pour presque
+   * rien. Une unité de plus par mois garde la durée choisie.
    */
   const convertGoalMonthly = (goal: Goal, converted: Goal): number | undefined => {
     if (goal.plannedMonthly === undefined) return undefined;
@@ -38,7 +42,10 @@ export function convertFinancialData(
     if (goalPlannedMonthly(goal) === null || remainingAmount(goal) <= 0) return monthly;
     const months = monthsForMonthly(remainingAmount(goal), goal.plannedMonthly);
     const remaining = remainingAmount(converted);
-    const fuller = normalizeMoney(monthly + unit, targetCurrency);
+    const fuller = normalizeMoney(
+      monthly + proposalStep(monthly, targetCurrency),
+      targetCurrency
+    );
     return monthsForMonthly(remaining, monthly) > months &&
       monthsForMonthly(remaining, fuller) <= months
       ? fuller

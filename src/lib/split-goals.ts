@@ -1,4 +1,4 @@
-import { CURRENCIES, DEFAULT_CURRENCY, normalizeMoney } from './currency';
+import { CURRENCIES, DEFAULT_CURRENCY, normalizeMoney, proposalStep } from './currency';
 import type { CurrencyCode } from './currency';
 import {
   contributionPlan,
@@ -8,7 +8,7 @@ import {
   suggestedAmount,
 } from './plan';
 import type { ContributionIntent } from './plan';
-import { allocate, cycleOutcome, fromUnits, splitDeposit, toUnits } from './split';
+import { allocate, cycleOutcome, fromUnits, roundShares, splitDeposit, toUnits } from './split';
 import type { CycleOutcome, DepositRow } from './split';
 import type { Goal } from './types';
 
@@ -127,7 +127,7 @@ export function previewSplit(
     // Un projet libre n'a pas de mensualité : son plan vaut 0 et le moteur le
     // sert avec ce qui reste. Un projet pas démarré pèse par son plan, mais rien
     // n'est dû : son `outstanding` est 0.
-    const plan = kind === 'free' ? 0 : units(suggestedAmount(goal, now));
+    const plan = kind === 'free' ? 0 : units(suggestedAmount(goal, now, currencyCode));
     const lock = locks[goal.id];
     const row: DepositRow = {
       plan,
@@ -149,8 +149,17 @@ export function previewSplit(
   else if (candidates.every((c) => c.row.lock !== null) && lockedUnits < totalUnits) problem = 'unallocated';
   else if (lockedUnits + freeCapacity < totalUnits) problem = 'too_much';
 
-  const parts = problem ? null : splitDeposit(totalUnits, candidates.map((c) => c.row));
-  if (!problem && !parts) problem = 'too_much';
+  const exact = problem ? null : splitDeposit(totalUnits, candidates.map((c) => c.row));
+  if (!problem && !exact) problem = 'too_much';
+  // Des parts rondes dans la devise, à l'unité de la plus petite part calculée.
+  const computed = exact?.filter((part, i) => part > 0 && !candidates[i].locked) ?? [];
+  const parts =
+    exact && computed.length
+      ? roundShares(
+          candidates.map((c, i) => ({ part: exact[i], cap: c.cap, locked: c.locked, due: c.due })),
+          units(proposalStep(money(Math.min(...computed)), currencyCode))
+        )
+      : exact;
   const percents = parts && totalUnits > 0 ? allocate(10000, parts, parts.map(() => 10000)) : null;
 
   const lines: SplitLine[] = candidates.map((c, i) => {

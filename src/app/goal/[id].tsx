@@ -98,7 +98,7 @@ export default function GoalScreen() {
   // Pas de `money` ici : sur cet écran, TOUT montant s'affiche sans qu'on ait
   // rien touché, donc tout passe par `glance`. Masquer l'anneau en laissant
   // « Objectif mensuel 583,34 € » en gros juste dessous ne protégerait de rien.
-  const { currency, glance, hideAmounts } = useMoney();
+  const { currency, currencyCode, glance, hideAmounts } = useMoney();
   const setHideAmounts = useStore((s) => s.setHideAmounts);
   const {
     id,
@@ -230,7 +230,7 @@ export default function GoalScreen() {
     const loadingStartedAt = Date.now();
     setActionLoading(true);
     try {
-      const expected = suggestedAmount(currentGoal);
+      const expected = suggestedAmount(currentGoal, undefined, currencyCode);
       const plan = await confirmContribution(currentGoal, amount, source, intent);
       const updated = useStore.getState().goals.find((g) => g.id === goal.id);
       await waitForMinimumLoading(loadingStartedAt);
@@ -238,7 +238,7 @@ export default function GoalScreen() {
       setConfirmation({
         amount,
         nextReminderAt: updated?.nextReminderAt,
-        nextAmount: updated ? suggestedAmount(updated) : undefined,
+        nextAmount: updated ? suggestedAmount(updated, undefined, currencyCode) : undefined,
         done: updated ? remainingAmount(updated) <= 0 : false,
         cycleAnchorAt: plan.cycleAnchorAt,
         verdict: depositVerdict(amount, expected, plan.allocation),
@@ -301,7 +301,7 @@ export default function GoalScreen() {
         setModalFromTest(notificationIsTest === '1');
         setAmountModal('deposit');
       } else {
-        const amount = suggestedAmount(goal);
+        const amount = suggestedAmount(goal, undefined, currencyCode);
         confirm(amount, notificationIsTest === '1' ? 'test_notification' : 'one_tap');
       }
     }
@@ -315,13 +315,13 @@ export default function GoalScreen() {
   const saved = savedTotal(goal);
   const remaining = remainingAmount(goal);
   const pct = progressPct(goal);
-  const suggested = suggestedAmount(goal);
+  const suggested = suggestedAmount(goal, undefined, currencyCode);
   const reached = remaining <= 0;
   const pending = hasPendingAction(goal);
   const latestSnapshot = latestBalanceSnapshot(balanceSnapshots);
   const globalBalance = estimatedGlobalBalance(goals, balanceSnapshots);
   const checkBalance = balanceCheckDue(goals, balanceSnapshots);
-  const globalPlan = budget ? buildGlobalRebalanceProposal(goals, budget) : null;
+  const globalPlan = budget ? buildGlobalRebalanceProposal(goals, budget, undefined, currencyCode) : null;
   const capacityExceeded = Boolean(
     globalPlan && globalPlan.currentEffort > globalPlan.capacity
   );
@@ -331,7 +331,7 @@ export default function GoalScreen() {
       (globalPlan.goals.length > 0 || !globalPlan.possible)
   );
   const now = new Date();
-  const schedule = upcomingSchedule(goal, now);
+  const schedule = upcomingSchedule(goal, now, undefined, currencyCode);
   // L'échéance du jour reste en tête tant qu'elle n'est pas notée : elle n'est
   // alors plus « prochaine », c'est la ligne suivante qui l'est.
   const nextRow = schedule.find((row) => row.date > now);

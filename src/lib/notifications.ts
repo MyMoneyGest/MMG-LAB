@@ -270,7 +270,7 @@ export async function scheduleGoalReminders(goal: Goal): Promise<ScheduledGoalRe
           const isPostponed = Boolean(cycle.postponedTo);
           const surplus = isPostponed ? 0 : surplusForCycle(goal, cycle);
           const freeMode = goalSavingsMode(goal) === 'free';
-          const amount = suggestedAmount(goal, when);
+          const amount = suggestedAmount(goal, when, currencyCode);
           const body = freeMode
             ? surplus > 0
               ? `Tu as déjà mis ${formatMoney(surplus, currencyCode)} ce mois-ci pour « ${goal.name} ». Ajoute quelque chose seulement si tu le souhaites.`

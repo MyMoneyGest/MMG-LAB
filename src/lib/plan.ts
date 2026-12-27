@@ -4,6 +4,8 @@
 // un surplus reste volontairement hors cycle. Tout écart avec le conseil est
 // absorbé par le recalcul, jamais par une pénalité ou un blocage.
 
+import { proposalStep, roundProposal } from './currency';
+import type { CurrencyCode } from './currency';
 import {
   Budget,
   BalanceSnapshot,
@@ -197,11 +199,17 @@ export function scheduledMonths(firstReminder: Date, target: Date): number {
  * Répartit un montant en mensualités dont la somme reste exacte au centime.
  * Progressif : poids linéaires de 0,7 à 1,3 ; régressif : ordre inverse.
  * La moyenne des poids vaut toujours 1, donc seul le profil change.
+ *
+ * En francs CFA, chaque mensualité est ronde (`roundSteps`) : 150 000 en onze
+ * mois, c'est 14 000 trois fois puis 13 500, pas 13 636. Les plus hautes d'abord,
+ * si bien que le recalcul d'après un versement redonne la suite annoncée. Le
+ * dernier versement est ce qui reste vraiment : lui seul peut ne pas être rond.
  */
 export function plannedAmounts(
   total: number,
   months: number,
-  rhythm: SavingsRhythm = 'stable'
+  rhythm: SavingsRhythm = 'stable',
+  currencyCode: CurrencyCode | undefined
 ): number[] {
   const count = Math.max(1, Math.round(months));
   const totalCents = Math.max(0, Math.round(total * 100));
@@ -211,16 +219,22 @@ export function plannedAmounts(
     return rhythm === 'progressive' ? progressiveWeight : 2 - progressiveWeight;
   });
   const weightSum = weights.reduce((sum, weight) => sum + weight, 0);
-  const rawCents = weights.map((weight) => (totalCents * weight) / weightSum);
-  const allocatedCents = rawCents.map(Math.floor);
-  const centsToAllocate = totalCents - allocatedCents.reduce((sum, cents) => sum + cents, 0);
-  const remainderOrder = rawCents
+  const unitCents = currencyCode
+    ? Math.round(proposalStep(totalCents / 100 / count, currencyCode) * 100)
+    : 1;
+  const totalUnits = Math.ceil(totalCents / unitCents);
+  const rawUnits = weights.map((weight) => (totalUnits * weight) / weightSum);
+  const allocatedUnits = rawUnits.map(Math.floor);
+  const unitsToAllocate = totalUnits - allocatedUnits.reduce((sum, units) => sum + units, 0);
+  const remainderOrder = rawUnits
     .map((raw, index) => ({ index, fraction: raw - Math.floor(raw) }))
     .sort((a, b) => b.fraction - a.fraction || a.index - b.index);
 
-  for (let i = 0; i < centsToAllocate; i++) {
-    allocatedCents[remainderOrder[i % remainderOrder.length].index] += 1;
+  for (let i = 0; i < unitsToAllocate; i++) {
+    allocatedUnits[remainderOrder[i % remainderOrder.length].index] += 1;
   }
+  const allocatedCents = allocatedUnits.map((units) => units * unitCents);
+  allocatedCents[count - 1] -= totalUnits * unitCents - totalCents;
   return allocatedCents.map((cents) => cents / 100);
 }
 
@@ -728,7 +742,8 @@ export function cyclesAfterReminderDayChange(
 export function upcomingSchedule(
   goal: Goal,
   now: Date = new Date(),
-  maxRows: number = 24
+  maxRows: number = 24,
+  currencyCode: CurrencyCode | undefined
 ): { date: Date; amount: number }[] {
   const remaining = remainingAmount(goal);
   if (remaining <= 0) return [];
@@ -778,7 +793,7 @@ export function upcomingSchedule(
       ? dates.map(() => 0)
       : monthly
         ? fixedMonthlyAmounts(remaining, monthly, dates.length)
-        : plannedAmounts(remaining, dates.length, goal.rhythm ?? 'stable');
+        : plannedAmounts(remaining, dates.length, goal.rhythm ?? 'stable', currencyCode);
   for (let i = 0; i < dates.length && i < maxRows; i++) {
     rows.push({ date: dates[i], amount: amounts[i] });
   }
@@ -796,18 +811,27 @@ export function upcomingSchedule(
  */
 export function projectedEndDate(goal: Goal, now: Date = new Date()): Date {
   if (goalPlannedMonthly(goal) === null) return new Date(goal.targetDate);
-  const schedule = upcomingSchedule(goal, now, 600);
+  // Seules les dates comptent ici, et le montant fixé ne s'arrondit pas.
+  const schedule = upcomingSchedule(goal, now, 600, undefined);
   return schedule.length ? schedule[schedule.length - 1].date : new Date(goal.targetDate);
 }
 
 /** Montant conseillé à la prochaine échéance, selon le rythme choisi. */
-export function suggestedAmount(goal: Goal, now: Date = new Date()): number {
-  return upcomingSchedule(goal, now, 1)[0]?.amount ?? 0;
+export function suggestedAmount(
+  goal: Goal,
+  now: Date = new Date(),
+  currencyCode: CurrencyCode
+): number {
+  return upcomingSchedule(goal, now, 1, currencyCode)[0]?.amount ?? 0;
 }
 
 /** Effort mensuel le plus élevé encore prévu pour un plan. */
-export function peakScheduledAmount(goal: Goal, now: Date = new Date()): number {
-  const schedule = upcomingSchedule(goal, now, 600);
+export function peakScheduledAmount(
+  goal: Goal,
+  now: Date = new Date(),
+  currencyCode: CurrencyCode
+): number {
+  const schedule = upcomingSchedule(goal, now, 600, currencyCode);
   return schedule.length ? Math.max(...schedule.map((row) => row.amount)) : 0;
 }
 
@@ -966,7 +990,8 @@ export interface GlobalRebalanceProposal {
 function targetDateForCapacity(
   goal: Goal,
   monthlyCapacity: number,
-  now: Date
+  now: Date,
+  currencyCode: CurrencyCode | undefined
 ): { date: Date; monthly: number } | null {
   const remaining = remainingAmount(goal);
   if (remaining <= 0) return { date: new Date(goal.targetDate), monthly: 0 };
@@ -980,16 +1005,20 @@ function targetDateForCapacity(
    */
   const planned = goalPlannedMonthly(goal);
   if (planned !== null) {
-    const months = monthsForMonthly(remaining, monthlyCapacity);
+    // Vers le bas : la somme des parts ne doit pas dépasser la capacité.
+    const monthly = currencyCode
+      ? roundProposal(monthlyCapacity, currencyCode, 'down') || monthlyCapacity
+      : monthlyCapacity;
+    const months = monthsForMonthly(remaining, monthly);
     let date = nextReminderAfter(goalScheduleReference(goal, now), goal.reminderDay, goalReminderHour(goal));
     for (let index = 1; index < months; index += 1) {
       date = nextReminderAfter(date, goal.reminderDay, goalReminderHour(goal));
     }
-    return { date, monthly: Math.min(monthlyCapacity, remaining) };
+    return { date, monthly: Math.min(monthly, remaining) };
   }
 
   for (let months = 1; months <= 600; months += 1) {
-    const amounts = plannedAmounts(remaining, months, goal.rhythm ?? 'stable');
+    const amounts = plannedAmounts(remaining, months, goal.rhythm ?? 'stable', currencyCode);
     const peak = Math.max(...amounts);
     if (peak <= monthlyCapacity + 0.01) {
       let date = nextReminderAfter(goalScheduleReference(goal, now), goal.reminderDay, goalReminderHour(goal));
@@ -1006,9 +1035,10 @@ function targetDateForCapacity(
 export function buildGlobalRebalanceProposal(
   goals: Goal[],
   budget: Budget,
-  now: Date = new Date()
+  now: Date = new Date(),
+  currencyCode: CurrencyCode
 ): GlobalRebalanceProposal {
-  return buildRebalanceProposalForCapacity(goals, prudentCapacity(budget), now);
+  return buildRebalanceProposalForCapacity(goals, prudentCapacity(budget), now, currencyCode);
 }
 
 /**
@@ -1020,12 +1050,13 @@ export function buildGlobalRebalanceProposal(
 export function buildRebalanceProposalForCapacity(
   goals: Goal[],
   capacity: number,
-  now: Date = new Date()
+  now: Date = new Date(),
+  currencyCode: CurrencyCode
 ): GlobalRebalanceProposal {
   const active = goals.filter(
     (goal) => remainingAmount(goal) > 0 && goalSavingsMode(goal) === 'guided'
   );
-  const currentAmounts = active.map((goal) => peakScheduledAmount(goal, now));
+  const currentAmounts = active.map((goal) => peakScheduledAmount(goal, now, currencyCode));
   const currentEffort = currentAmounts.reduce((sum, amount) => sum + amount, 0);
   const fallbackWeights = active.map((goal) => remainingAmount(goal));
   const weightSum = currentEffort > 0
@@ -1037,7 +1068,7 @@ export function buildRebalanceProposalForCapacity(
   active.forEach((goal, index) => {
     const weight = currentEffort > 0 ? currentAmounts[index] : fallbackWeights[index];
     const share = weightSum > 0 ? (capacity * weight) / weightSum : 0;
-    const target = targetDateForCapacity(goal, share, now);
+    const target = targetDateForCapacity(goal, share, now, currencyCode);
     if (!target) {
       possible = false;
       return;

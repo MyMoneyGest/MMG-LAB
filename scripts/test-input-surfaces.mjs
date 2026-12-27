@@ -228,7 +228,7 @@ assert.match(rebalanceModal, /Garder mes plans/);
 assert.match(rebalanceModal, /Appliquer/);
 assert.match(rebalanceModal, /conserver ton ancien échéancier/);
 assert.match(rebalanceModal, /loadingLabel="Application…"/);
-assert.match(budgetScreen, /buildGlobalRebalanceProposal\(goals, draft\)/);
+assert.match(budgetScreen, /buildGlobalRebalanceProposal\(goals, draft, undefined, currencyCode\)/);
 assert.match(budgetScreen, /<RebalanceModal/);
 assert.match(budgetScreen, /deferGlobalRebalance\('budget'\)/);
 assert.match(budgetScreen, /pas aux entrées d'un compte ou portefeuille particulier/);

@@ -239,7 +239,8 @@ assert.equal(eff.monthlyBefore, normalizeMoney(suggestedAmount(voyage, now), 'EU
 // Le montant fixé s'écrit dans la devise : en FCFA, pas de centimes (vu dans le simulateur : 138,64).
 const enFcfa = planChangeFor(voyage, 100, { mode: 'keep_monthly' }, now, 'XOF');
 assert.ok(Number.isInteger(enFcfa.plannedMonthly), 'FCFA : un entier');
-assert.equal(enFcfa.plannedMonthly, normalizeMoney(suggestedAmount(voyage, now), 'XOF'));
+assert.equal(enFcfa.plannedMonthly, suggestedAmount(voyage, now, 'XOF'), 'le montant rond déjà affiché');
+assert.equal(enFcfa.plannedMonthly % 50, 0);
 const effFcfa = withdrawalEffect(voyage, 100, now, { mode: 'keep_monthly' }, 'XOF');
 assert.equal(effFcfa.monthlyBefore, effFcfa.monthly, 'arrondi des deux côtés : pas de flèche');
 assert.equal(planChangeFor(voyage, 100, { mode: 'custom', monthly: 0.4 }, now, 'XOF'), null, 'arrondi à zéro : rien');

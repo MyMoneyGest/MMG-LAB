@@ -24,11 +24,11 @@ export function BudgetPage() {
   const goals = useStore((s) => s.goals);
   const budget = useStore((s) => s.budget);
   const monthlyAmount = useStore((s) => s.monthlyAmount);
-  const { glance } = useMoney();
+  const { currencyCode, glance } = useMoney();
 
   const now = new Date();
-  const rows = monthlyRows(goals, now);
-  const expected = expectedPerMonth(goals, now);
+  const rows = monthlyRows(goals, now, currencyCode);
+  const expected = expectedPerMonth(goals, now, currencyCode);
   const capacity = budget ? prudentCapacity(budget) : null;
   // La référence de l'écart : le montant fixé par la personne d'abord (c'est
   // son chiffre), sinon la capacité calculée, comme la ligne de l'ensemble.

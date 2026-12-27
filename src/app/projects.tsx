@@ -80,7 +80,7 @@ export default function ProjectsScreen() {
   const setHideAmounts = useStore((s) => s.setHideAmounts);
   const overviewIntroSeen = useStore((s) => s.overviewIntroSeen);
   const setOverviewIntroSeen = useStore((s) => s.setOverviewIntroSeen);
-  const { glance } = useMoney();
+  const { currencyCode, glance } = useMoney();
   const [tab, setTab] = useState<OverviewTab>('projects');
 
   useEffect(() => useStore.persist.onFinishHydration(() => setHydrated(true)), []);
@@ -103,7 +103,7 @@ export default function ProjectsScreen() {
   // Un imprévu se note dès qu'un projet a quelque chose de côté (lot F).
   const canWithdraw = withdrawCandidates(goals).length > 0;
   const total = totalSaved(goals);
-  const expected = expectedPerMonth(goals, now);
+  const expected = expectedPerMonth(goals, now, currencyCode);
   const added = monthAdded(goals, now);
   const allReached = goals.every((goal) => remainingAmount(goal) <= 0);
   const rhythm =
@@ -115,11 +115,11 @@ export default function ProjectsScreen() {
   const gestures = recentGestures(goals, 3);
   // La ligne budget, sous le bandeau : seulement quand un budget est estimé
   // et qu'un projet attend une mensualité. Elle ouvre l'écran du budget.
-  const budgetStatus = budgetLine(goals, budget, now);
+  const budgetStatus = budgetLine(goals, budget, now, currencyCode);
   // Mon mois (D7) : quand la personne a fixé ce qu'elle met de côté chaque
   // mois, c'est ce chiffre-là que la ligne compare aux projets, à la place de
   // la capacité du budget. Sans montant fixé, une invitation à le fixer.
-  const monthStatus = monthlyLine(goals, monthlyAmount, now);
+  const monthStatus = monthlyLine(goals, monthlyAmount, now, currencyCode);
 
   const overviewPage = (
     <>
@@ -238,7 +238,7 @@ export default function ProjectsScreen() {
 
       {ordered.map((goal) => {
         const saved = savedTotal(goal);
-        const status = statusLine(overviewStatus(goal, now), glance);
+        const status = statusLine(overviewStatus(goal, now, currencyCode), glance);
         const pctLabel = progressText(goal);
         return (
           // La ligne entière est UN bouton pour le lecteur d'écran : son

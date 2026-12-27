@@ -8,6 +8,7 @@ import { scheduleTestReminder } from '@/lib/notifications';
 import { remainingAmount, suggestedAmount } from '@/lib/plan';
 import { useStore } from '@/lib/store';
 import { TEST_TOOLS_ENABLED } from '@/lib/test-tools';
+import { useMoney } from '@/lib/use-money';
 import { AppDialog } from './app-dialog';
 import type { AppDialogTone } from './app-dialog';
 import { MenuModal } from './menu-modal';
@@ -50,6 +51,7 @@ export function AppHeader({
   const goals = useStore((s) => s.goals);
   const lastViewedGoalId = useStore((s) => s.lastViewedGoalId);
   const userName = useStore((s) => s.userName);
+  const { currencyCode } = useMoney();
 
   const preferredGoal =
     goals.find((goal) => goal.id === currentGoalId) ??
@@ -71,7 +73,7 @@ export function AppHeader({
     }
     setTestPending(true);
     try {
-      const result = await scheduleTestReminder(testGoal, suggestedAmount(testGoal));
+      const result = await scheduleTestReminder(testGoal, suggestedAmount(testGoal, undefined, currencyCode));
       if (result.ok) {
         setDialog({
           title: 'Rappel test programmé',

@@ -16,13 +16,13 @@ export function PendingReminderModal({
   reminder: PendingReminder | null;
   onChoice: (choice: PendingReminderChoice) => void;
 }) {
-  const { money } = useMoney();
+  const { currencyCode, money } = useMoney();
   const goal = useStore((state) =>
     reminder ? state.goals.find((candidate) => candidate.id === reminder.goalId) : undefined
   );
 
   if (!reminder || !goal) return null;
-  const amount = suggestedAmount(goal);
+  const amount = suggestedAmount(goal, undefined, currencyCode);
   const freeMode = goalSavingsMode(goal) === 'free';
   return (
     <Modal

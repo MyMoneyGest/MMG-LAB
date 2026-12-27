@@ -120,6 +120,53 @@ export function allocate(
   return null;
 }
 
+/** Une part calculée, avec ce qu'on n'a pas le droit de lui faire. */
+export type RoundableShare = {
+  part: number;
+  cap: number;
+  /** Fixée par la personne : on n'y touche pas. */
+  locked: boolean;
+  /** Ce que l'échéance attend : une part qui la couvre continue de la couvrir. */
+  due?: number;
+};
+
+/**
+ * Rend rondes les parts que l'app propose, par multiples de `unit`, sans changer
+ * leur somme : 24 463 et 110 537 deviennent 24 000 et 111 000. Restent telles
+ * quelles une part fixée, une part qui finit un projet, et une part qui ne
+ * couvrirait plus son échéance. Ce qui ne tombe pas juste (un total qui n'est
+ * pas rond) va à la plus grosse part qui a la place.
+ */
+export function roundShares(shares: readonly RoundableShare[], unit: number): number[] {
+  const parts = shares.map((share) => share.part);
+  if (!(unit > 1)) return parts;
+  const free: { i: number; lost: number }[] = [];
+  let left = 0;
+  shares.forEach(({ part, cap, locked, due = 0 }, i) => {
+    if (locked || part <= 0 || part >= cap) return;
+    const down = part - (part % unit);
+    if (part >= due && down < due) return;
+    parts[i] = down;
+    left += part - down;
+    free.push({ i, lost: part - down });
+  });
+  free.sort((a, b) => b.lost - a.lost || a.i - b.i);
+  const room = (i: number, extra: number) => parts[i] + extra <= shares[i].cap;
+  for (const { i } of free) {
+    if (left < unit) break;
+    if (!room(i, unit)) continue;
+    parts[i] += unit;
+    left -= unit;
+  }
+  if (left > 0) {
+    const target = [...free].sort((a, b) => parts[b.i] - parts[a.i]).find(({ i }) => room(i, left));
+    // Aucune part n'a la place du reste : les parts exactes valent mieux.
+    if (!target) return shares.map((share) => share.part);
+    parts[target.i] += left;
+  }
+  return parts;
+}
+
 /** Un projet vu par le moteur de versement. */
 export type DepositRow = {
   /** Mensualité prévue, 0 pour un projet libre. */

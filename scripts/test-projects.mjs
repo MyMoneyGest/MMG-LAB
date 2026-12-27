@@ -50,7 +50,7 @@ assert.match(screen, /<Text style=\{styles\.heroLabel\}>Total mis de côté<\/Te
 assert.match(screen, /accessibilityLabel=\{hideAmounts \? 'Afficher les montants' : 'Masquer les montants'\}/);
 assert.match(screen, /onPress=\{\(\) => setHideAmounts\(!hideAmounts\)\}/);
 // Ce que les projets attendent par mois, et ce qui a été ajouté ce mois-ci.
-assert.match(screen, /const expected = expectedPerMonth\(goals, now\);/);
+assert.match(screen, /const expected = expectedPerMonth\(goals, now, currencyCode\);/);
 assert.match(screen, /\? `\$\{glance\(expected\)\} prévus par mois`/);
 assert.match(screen, /'Tous tes objectifs sont atteints'/);
 assert.match(screen, /'À ton rythme, sans mensualité'/);
@@ -71,7 +71,7 @@ assert.match(screen, /const pending = goals\s*\.filter\(\(goal\) => hasPendingAc
 assert.match(screen, /const ordered = \[\.\.\.pending, \.\.\.\(active \? \[active, \.\.\.calm\.filter\(\(goal\) => goal\.id !== active\.id\)\] : calm\)\];/);
 // Mis de côté sur objectif, l'état du mois, le petit anneau à la teinte de la fiche.
 assert.match(screen, /<Text style=\{styles\.rowSaved\}>\{glance\(saved\)\}<\/Text> sur \{glance\(goal\.targetAmount\)\}/);
-assert.match(screen, /const status = statusLine\(overviewStatus\(goal, now\), glance\);/);
+assert.match(screen, /const status = statusLine\(overviewStatus\(goal, now, currencyCode\), glance\);/);
 assert.match(screen, /<MiniRing pct=\{progressPct\(goal\)\} text=\{pctLabel\} \/>/);
 assert.match(screen, /const color = progressColor\(target\);/);
 // Les six états, du plus pressant au plus calme, sans mentir sur le rappel.
@@ -272,7 +272,7 @@ assert.match(honest, /\{ targetDate: change\.before\.targetDate, plannedMonthly:
 // bouton qui dit « Créer malgré l'écart » quand ça dépasse. Le diagnostic,
 // lui, reste sur le mois le plus haut.
 const newGoal = read('src/app/onboarding/new-goal.tsx');
-assert.match(newGoal, /const existingMonthly = activeExistingGoals\.reduce\(\(sum, goal\) => sum \+ suggestedAmount\(goal\), 0\);/);
+assert.match(newGoal, /const existingMonthly = activeExistingGoals\.reduce\(\(sum, goal\) => sum \+ suggestedAmount\(goal, undefined, currencyCode\), 0\);/);
 assert.match(newGoal, /const globalMonthly = preview \? existingMonthly \+ preview\.first : existingMonthly;/);
 assert.match(newGoal, /const previewDiagnostic = preview \? diagnostic\(globalPeak, budget\) : null;/);
 assert.match(newGoal, /\{money\(globalMonthly\)\} de mensualités cumulées,\{' '\}\s*\{money\(globalPeak\)\} au mois le plus élevé/);
@@ -319,7 +319,7 @@ assert.match(actions, /if \(goal\) await undoContribution\(goal, key\);/);
 // Seulement quand un budget est estimé et qu'un projet attend une mensualité ;
 // elle ouvre l'écran du budget, comme l'entrée du menu.
 assert.match(screen, /const budget = useStore\(\(s\) => s\.budget\);/);
-assert.match(screen, /const budgetStatus = budgetLine\(goals, budget, now\);/);
+assert.match(screen, /const budgetStatus = budgetLine\(goals, budget, now, currencyCode\);/);
 assert.match(screen, /\{budgetStatus \? \(\s*<Pressable[\s\S]{0,200}onPress=\{\(\) => router\.push\(\{ pathname: '\/onboarding\/budget', params: \{ standalone: '1' \} \}\)\}/);
 assert.match(screen, /accessibilityLabel=\{budgetLineText\(budgetStatus, glance\)\}/, 'le lecteur d’écran lit la phrase, pas le chevron');
 assert.match(screen, /budgetStatus\.kind === 'over' && styles\.budgetLineOver/);
@@ -349,14 +349,14 @@ assert.match(store, /monthlyAmount\?: number;/);
 assert.match(store, /setMonthlyAmount: \(monthlyAmount\) => set\(\{ monthlyAmount \}\)/);
 assert.match(store, /monthlyAmount: data\.monthlyAmount,/);
 assert.match(screen, /const monthlyAmount = useStore\(\(s\) => s\.monthlyAmount\);/);
-assert.match(screen, /const monthStatus = monthlyLine\(goals, monthlyAmount, now\);/);
+assert.match(screen, /const monthStatus = monthlyLine\(goals, monthlyAmount, now, currencyCode\);/);
 assert.match(screen, /\{monthStatus \? \(\s*<Pressable[\s\S]*?onPress=\{\(\) => router\.push\('\/monthly-amount'\)\}/);
 assert.match(screen, /Fixer ce que je mets de côté chaque mois/);
 assert.match(screen, /case 'over':\s*return `Tes projets attendent \$\{glance\(line\.amount\)\} de plus que ton mois de \$\{glance\(line\.monthly\)\}`;/);
 assert.match(split, /useState\(\s*monthlyAmount \? amountInput\(String\(monthlyAmount\)\) : ''\s*\)/);
 assert.match(split, /amount === monthlyAmount \? ' · mon mois' : ''/);
 assert.match(monthly, /Combien mets-tu de côté chaque mois \?/);
-assert.match(monthly, /const next = buildRebalanceProposalForCapacity\(goals, amount, now\);/);
+assert.match(monthly, /const next = buildRebalanceProposalForCapacity\(goals, amount, now, currencyCode\);/);
 assert.match(monthly, /reason="monthly"/);
 assert.match(monthly, /Retirer mon montant mensuel/);
 assert.match(monthly, /setMonthlyAmount\(undefined\);/);
@@ -411,7 +411,7 @@ assert.doesNotMatch(goal, /PagedScreen/);
 assert.match(history, /<HistoryList goalId=\{filterGoal\?\.id\} onShowAll=\{\(\) => setScope\('all'\)\} \/>/);
 // « Mon budget » : une page de lecture ; les deux formulaires s'ouvrent d'ici.
 assert.match(budgetPage, /<AppHeader title="Mon budget" \/>/);
-assert.match(budgetPage, /const rows = monthlyRows\(goals, now\);/);
+assert.match(budgetPage, /const rows = monthlyRows\(goals, now, currencyCode\);/);
 assert.match(budgetPage, /onPress=\{\(\) => router\.push\('\/monthly-amount'\)\}/);
 assert.match(budgetPage, /router\.push\(\{ pathname: '\/onboarding\/budget', params: \{ standalone: '1' \} \}\)/);
 assert.doesNotMatch(budgetPage, /<Field|<TextInput|\bmoney\(|fontWeight/);

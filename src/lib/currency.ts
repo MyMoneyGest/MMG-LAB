@@ -34,6 +34,14 @@ export interface CurrencyDef {
    * parler à quelqu'un qui n'a presque rien à mettre de côté ce jour-là.
    */
   smallAmounts: number[];
+  /**
+   * Unités rondes des montants que l'app PROPOSE, « à partir de tant, par tant »,
+   * de la plus grande à la plus petite. Personne ne met 13 636 francs de côté :
+   * c'est 14 000 ou 13 500 (Patrick, 27/12/2026). Une somme SAISIE n'est jamais
+   * arrondie : un solde de mobile money tombe où il veut. Liste vide : la
+   * précision de la devise.
+   */
+  roundSteps: readonly (readonly [from: number, step: number])[];
 }
 
 export const CURRENCIES: Record<CurrencyCode, CurrencyDef> = {
@@ -45,6 +53,7 @@ export const CURRENCIES: Record<CurrencyCode, CurrencyDef> = {
     hideZeroDecimals: true,
     maxAmount: 10_000_000,
     smallAmounts: [2, 5, 10],
+    roundSteps: [],
     name: 'Euro',
   },
   // FCFA Afrique centrale (Gabon, Cameroun, Congo…). Pas de centimes en usage.
@@ -56,6 +65,16 @@ export const CURRENCIES: Record<CurrencyCode, CurrencyDef> = {
     hideZeroDecimals: true,
     maxAmount: 5_000_000_000,
     smallAmounts: [500, 1000, 2000],
+    roundSteps: [
+      [500_000, 10_000],
+      [100_000, 5_000],
+      [20_000, 1_000],
+      [5_000, 500],
+      [1_000, 100],
+      [100, 50],
+      [50, 25],
+      [10, 5],
+    ],
     name: 'Franc CFA (Afrique centrale)',
   },
   // FCFA Afrique de l'Ouest (Sénégal, Côte d'Ivoire…). Même parité fixe à l'euro.
@@ -67,6 +86,16 @@ export const CURRENCIES: Record<CurrencyCode, CurrencyDef> = {
     hideZeroDecimals: true,
     maxAmount: 5_000_000_000,
     smallAmounts: [500, 1000, 2000],
+    roundSteps: [
+      [500_000, 10_000],
+      [100_000, 5_000],
+      [20_000, 1_000],
+      [5_000, 500],
+      [1_000, 100],
+      [100, 50],
+      [50, 25],
+      [10, 5],
+    ],
     name: "Franc CFA (Afrique de l'Ouest)",
   },
   // Dollar : réglages provisoires (devise « plus tard » selon la roadmap).
@@ -78,6 +107,7 @@ export const CURRENCIES: Record<CurrencyCode, CurrencyDef> = {
     hideZeroDecimals: false,
     maxAmount: 10_000_000,
     smallAmounts: [2, 5, 10],
+    roundSteps: [],
     name: 'Dollar US',
   },
 };
@@ -92,6 +122,27 @@ export function normalizeMoney(
   const def = CURRENCIES[code] ?? CURRENCIES[DEFAULT_CURRENCY];
   const factor = Math.pow(10, def.decimals);
   return Math.round(amount * factor) / factor;
+}
+
+/** L'unité ronde d'un montant proposé de cette taille (cf. `roundSteps`). */
+export function proposalStep(amount: number, code: CurrencyCode = DEFAULT_CURRENCY): number {
+  const def = CURRENCIES[code] ?? CURRENCIES[DEFAULT_CURRENCY];
+  const row = def.roundSteps.find(([from]) => amount >= from);
+  return row ? row[1] : Math.pow(10, -def.decimals);
+}
+
+/** Un montant que l'app propose, rond dans sa devise. Jamais une somme saisie. */
+export function roundProposal(
+  amount: number,
+  code: CurrencyCode,
+  direction: 'up' | 'down' | 'nearest'
+): number {
+  const step = proposalStep(amount, code);
+  // Les flottants : 20 / 0,01 vaut 2000,0000000000002, qui monterait d'un centime.
+  const units = Math.round((amount / step) * 1e6) / 1e6;
+  const whole =
+    direction === 'up' ? Math.ceil(units) : direction === 'down' ? Math.floor(units) : Math.round(units);
+  return normalizeMoney(whole * step, code);
 }
 
 /** Plafond de saisie de la devise (cf. `maxAmount`). */

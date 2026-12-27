@@ -41,7 +41,7 @@ export default function MonthlyAmountScreen() {
   const now = new Date();
   const amount = parseAmountInput(entered, currencyCode);
   const valid = amount !== null && amount > 0;
-  const expected = normalizeMoney(expectedPerMonth(goals, now), currencyCode);
+  const expected = normalizeMoney(expectedPerMonth(goals, now, currencyCode), currencyCode);
   const capacity = budget ? prudentCapacity(budget) : null;
   const presets = [...new Set([...splitPresets(currencyCode), ...(expected > 0 ? [expected] : [])])].sort(
     (a, b) => a - b
@@ -56,7 +56,7 @@ export default function MonthlyAmountScreen() {
     }
     setMonthlyAmount(amount);
     if (gap > 0) {
-      const next = buildRebalanceProposalForCapacity(goals, amount, now);
+      const next = buildRebalanceProposalForCapacity(goals, amount, now, currencyCode);
       if (next.goals.length || !next.possible) {
         setProposal(next);
         return;

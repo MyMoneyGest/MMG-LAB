@@ -153,16 +153,23 @@ const fixed = (extra = {}) => ({
 const toCfa = (goal, monthlyAmount) =>
   convertFinancialData({ goals: [goal], balanceSnapshots: [], monthlyAmount }, RATE, 'XAF');
 const enCfa = toCfa(fixed(), 200);
-assert.equal(enCfa.monthlyAmount, 131191);
-assert.equal(enCfa.goals[0].plannedMonthly, 131191);
-// L'aller-retour rend le montant d'origine.
-const retour = convertFinancialData(enCfa, 1 / RATE, 'EUR');
-assert.equal(retour.monthlyAmount, 200);
-assert.equal(retour.goals[0].plannedMonthly, 200);
+// Ronds en FCFA, vers le haut (Patrick, 27/12/2026) : 131 191 n'est pas une
+// somme que quelqu'un met de côté. L'objectif, lui, se convertit au franc près.
+assert.equal(enCfa.monthlyAmount, 135000);
+assert.equal(enCfa.goals[0].plannedMonthly, 135000);
+assert.equal(enCfa.goals[0].targetAmount, 2295850);
+// Vers l'euro, la précision reste le centime.
+const enEuros = convertFinancialData(
+  { goals: [fixed({ targetAmount: 2000000, plannedMonthly: 65596 })], balanceSnapshots: [], monthlyAmount: 65596 },
+  1 / RATE,
+  'EUR'
+);
+assert.equal(enEuros.monthlyAmount, 100);
+assert.equal(enEuros.goals[0].plannedMonthly, 100);
 
 // L'arrondi n'ajoute pas un dernier mois de quelques francs.
 assert.equal(monthsForMonthly(Math.round(1000 * RATE), Math.round(20 * RATE)), 51, 'le piège existe');
-assert.equal(toCfa(fixed({ targetAmount: 1000, plannedMonthly: 20 })).goals[0].plannedMonthly, 13120);
+assert.equal(toCfa(fixed({ targetAmount: 1000, plannedMonthly: 20 })).goals[0].plannedMonthly, 13500);
 for (const targetAmount of [600, 1000, 1200, 1500, 2000, 3000, 3500, 5000]) {
   for (const plannedMonthly of [20, 25, 30, 40, 50, 75, 100, 125, 150, 200, 250, 300]) {
     for (const alreadyAvailable of [0, 120, 333.33]) {
@@ -173,7 +180,9 @@ for (const targetAmount of [600, 1000, 1200, 1500, 2000, 3000, 3500, 5000]) {
           monthsForMonthly(remainingAmount(before), plannedMonthly),
         `${targetAmount} € à ${plannedMonthly} € : la conversion allonge le plan`
       );
-      assert.ok(Math.abs(after.plannedMonthly - plannedMonthly * RATE) <= 1.5, 'une unité de plus, pas davantage');
+      const exact = plannedMonthly * RATE;
+      assert.ok(after.plannedMonthly >= exact - 1 && after.plannedMonthly <= exact * 1.1, 'ronde, sans exagérer');
+      assert.equal(after.plannedMonthly % 500, 0, 'une somme qui existe en billets et en pièces');
     }
   }
 }
@@ -202,9 +211,9 @@ const change = {
 const imprevu = toCfa(
   fixed({ targetAmount: 1000, alreadyAvailable: 100, plannedMonthly: 20, contributions: [change] })
 ).goals[0];
-assert.equal(imprevu.plannedMonthly, 13120);
+assert.equal(imprevu.plannedMonthly, 13500);
 assert.equal(imprevu.contributions[0].planChange.after.plannedMonthly, imprevu.plannedMonthly);
-assert.equal(imprevu.contributions[0].planChange.before.plannedMonthly, 98394);
+assert.equal(imprevu.contributions[0].planChange.before.plannedMonthly, 99000);
 assert.equal(imprevu.contributions[0].planChange.before.targetDate, change.planChange.before.targetDate);
 // Un plan d'avant sans mensualité (la date bornait) n'en reçoit pas.
 const parDate = toCfa(

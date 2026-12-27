@@ -14,7 +14,7 @@ import { Button, Card, DatePickerField, Field, Screen, StepIndicator } from '@/c
 import { colors, radius, type } from '@/constants/theme';
 import { createGoal } from '@/lib/actions';
 import { trackOnboardingStep } from '@/lib/analytics';
-import { maxAmountFor } from '@/lib/currency';
+import { maxAmountFor, roundProposal } from '@/lib/currency';
 import {
   formatDate,
   formatReminderDay,
@@ -272,9 +272,9 @@ export default function NewGoalScreen() {
     const amounts =
       planMode === 'amount' && parsedMonthly
         ? fixedMonthlyAmounts(remaining, parsedMonthly, months)
-        : plannedAmounts(remaining, months, rhythm);
+        : plannedAmounts(remaining, months, rhythm, currencyCode);
     preview = {
-      average: Math.round((remaining / months) * 100) / 100,
+      average: roundProposal(remaining / months, currencyCode, 'nearest'),
       first: amounts[0],
       last: amounts[amounts.length - 1],
       peak: Math.max(...amounts),
@@ -286,12 +286,12 @@ export default function NewGoalScreen() {
     (goal) => remainingAmount(goal) > 0 && goalSavingsMode(goal) === 'guided'
   );
   const existingEffort = activeExistingGoals
-    .reduce((sum, goal) => sum + peakScheduledAmount(goal), 0);
+    .reduce((sum, goal) => sum + peakScheduledAmount(goal, undefined, currencyCode), 0);
   const globalPeak = preview ? existingEffort + preview.peak : existingEffort;
   // Le cumul des mensualités (lot G, repris de la V02) : ce que les projets
   // demandent dès le prochain rappel, nouveau plan compris. Le diagnostic,
   // lui, reste sur le mois le plus haut : c'est lui qui doit passer.
-  const existingMonthly = activeExistingGoals.reduce((sum, goal) => sum + suggestedAmount(goal), 0);
+  const existingMonthly = activeExistingGoals.reduce((sum, goal) => sum + suggestedAmount(goal, undefined, currencyCode), 0);
   const globalMonthly = preview ? existingMonthly + preview.first : existingMonthly;
   const previewDiagnostic = preview ? diagnostic(globalPeak, budget) : null;
   const remainingAfterExistingGoals = budget
@@ -796,7 +796,7 @@ export default function NewGoalScreen() {
                 {RHYTHMS.map((option) => {
                   const selected = rhythm === option.key;
                   const optionAmounts = preview
-                    ? plannedAmounts(previewRemaining, preview.months, option.key)
+                    ? plannedAmounts(previewRemaining, preview.months, option.key, currencyCode)
                     : [];
                   const optionPeak = optionAmounts.length ? Math.max(...optionAmounts) : 0;
                   return (
@@ -817,7 +817,10 @@ export default function NewGoalScreen() {
                       </View>
                       {preview ? (
                         <Text style={[styles.rhythmAmount, selected && styles.rhythmTextSelected]}>
-                          {money(preview.average)} moy. · pic {money(optionPeak)}
+                          {/* « Le même effort chaque mois » : un seul chiffre, celui du résumé. */}
+                          {option.key === 'stable'
+                            ? `${money(optionPeak)} / mois`
+                            : `${money(preview.average)} moy. · pic ${money(optionPeak)}`}
                         </Text>
                       ) : null}
                       <Text style={[styles.rhythmBody, selected && styles.rhythmBodySelected]}>
@@ -852,8 +855,10 @@ export default function NewGoalScreen() {
                       // est faite.
                       planMode === 'amount' && parsedMonthly
                       ? `${money(parsedMonthly)} / mois`
-                      : rhythm === 'stable' && preview
-                        ? `${money(preview.average)} / mois`
+                      : // Régulier : le montant du premier rappel, celui que la
+                        // fiche affichera juste après.
+                        rhythm === 'stable' && preview
+                        ? `${money(preview.first)} / mois`
                         : preview
                           ? `${money(preview.first)} → ${money(preview.last)}`
                           : 'À calculer'

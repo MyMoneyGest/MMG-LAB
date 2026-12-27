@@ -10,7 +10,7 @@ import { Button, Card, Field, Screen } from '@/components/ui';
 import { colors, fonts, radius } from '@/constants/theme';
 import { changeLocale } from '@/lib/actions';
 import { trackOnboardingStep } from '@/lib/analytics';
-import { COUNTRIES, CURRENCIES, formatMoney } from '@/lib/currency';
+import { COUNTRIES, CURRENCIES, formatMoney, roundProposal } from '@/lib/currency';
 import {
   fetchSuggestedExchangeRate,
   formatExchangeRateInput,
@@ -87,6 +87,8 @@ export default function CountryScreen() {
     settings === '1' && hasFinancialData && selectedCountry.currency !== currentCurrency;
   const parsedRate = parseExchangeRateInput(rateText);
   const exampleAmount = budget?.income ?? goals[0]?.targetAmount ?? monthlyAmount ?? 100;
+  // « Mon mois » se convertit en montant rond : l'aperçu annonce ce qui sera enregistré.
+  const exampleIsMonthly = !budget && goals.length === 0 && Boolean(monthlyAmount);
 
   useEffect(() => {
     if (!changingExistingCurrency) {
@@ -265,7 +267,13 @@ export default function CountryScreen() {
                       <Text style={styles.previewValue}>
                         {formatMoney(exampleAmount, currentCurrency)} →{' '}
                         {formatMoney(
-                          exampleAmount * parsedRate,
+                          exampleIsMonthly
+                            ? roundProposal(
+                                exampleAmount * parsedRate,
+                                selectedCountry.currency,
+                                'up'
+                              )
+                            : exampleAmount * parsedRate,
                           selectedCountry.currency
                         )}
                       </Text>

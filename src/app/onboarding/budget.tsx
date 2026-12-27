@@ -88,7 +88,7 @@ export default function BudgetScreen() {
       else router.push('/onboarding/new-goal');
       return;
     }
-    const proposal = buildGlobalRebalanceProposal(goals, draft);
+    const proposal = buildGlobalRebalanceProposal(goals, draft, undefined, currencyCode);
     if (!proposal.goals.length && proposal.possible) {
       clearGlobalRebalanceReview();
       router.back();

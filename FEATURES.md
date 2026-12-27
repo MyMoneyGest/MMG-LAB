@@ -42,10 +42,17 @@ Dernière mise à jour : 2026-08-11 (Claude Code).
   **Garder les mêmes valeurs**, affiche le taux éditable et un aperçu avant validation. Une
   conversion recalcule atomiquement budget, « Mon mois », projets, mensualités fixées,
   versements, soldes confirmés et répartitions, avec l'arrondi de la devise cible ; les rappels
-  sont ensuite reprogrammés à partir de ces nouveaux montants. Une mensualité fixée garde la
-  durée du plan : si l'arrondi ajoutait un dernier mois de quelques francs, elle prend une unité
-  de plus. Le plan qu'un imprévu a changé se convertit aussi, pour que son annulation rende le
+  sont ensuite reprogrammés à partir de ces nouveaux montants. Une mensualité fixée et
+  « Mon mois » deviennent des montants ronds en FCFA, vers le haut (20 € donnent 13 500 FCFA), et
+  la conversion n'allonge jamais un plan. Le plan qu'un imprévu a changé se convertit aussi, pour que son annulation rende le
   bon montant.
+- **Montants proposés ronds en FCFA** (Patrick, 27/12/2026) : personne ne met 13 636 francs de
+  côté. Tout ce que l'app propose (mensualités, rappels, échéancier, réajustement, plan après un
+  imprévu, parts d'un versement ou d'un imprévu réparti) suit une unité ronde selon la taille : 50 sous 1 000, 100 sous 5 000, 500 sous
+  20 000, 1 000 sous 100 000, 5 000 sous 500 000, 10 000 au-delà (`roundSteps`). 150 000 en onze
+  mois donnent 14 000 trois fois puis 13 500, et le dernier versement est ce qui reste vraiment.
+  Une somme **saisie** (versement, solde, objectif) n'est jamais arrondie : un solde de mobile
+  money tombe où il veut. L'euro et le dollar gardent leurs centimes.
 - **Taux proposé et mode hors ligne** : EUR/XAF/XOF utilisent localement la parité fixe
   `1 EUR = 655,957 FCFA` (XAF et XOF restent distingués). Quand USD intervient, MMG demande
   uniquement le taux EUR/USD de la Banque centrale européenne via l'API sans clé Frankfurter,
