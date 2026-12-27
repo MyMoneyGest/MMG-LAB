@@ -36,6 +36,7 @@ import {
 } from '@/lib/actions';
 import type { ContributionSource } from '@/lib/actions';
 import { fitFontSize, formatDate, formatDayMonth, formatReminderDay } from '@/lib/format';
+import { createdMessage, renamedMessage } from '@/lib/goal-feedback';
 import { deletionMessage } from '@/lib/goal-money';
 import { hapticSettingApplied } from '@/lib/haptics';
 import { TEST_TOOLS_ENABLED } from '@/lib/test-tools';
@@ -184,32 +185,34 @@ export default function GoalScreen() {
   useEffect(() => {
     if (!feedbackId || !routeFeedback || handledFeedbackMessages.has(feedbackId)) return;
     handledFeedbackMessages.add(feedbackId);
-    setFeedbackMessage(
-      routeFeedback === 'created'
-        ? {
+    if (routeFeedback === 'created' || routeFeedback === 'renamed') {
+      // Ces deux phrases parlent de rappels : on lit d'abord si le téléphone peut
+      // en envoyer. Dans le doute, celle qui ne promet rien.
+      const startsOn =
+        goal && goalStartsInFuture(goal) ? formatDate(goal.startDate!) : undefined;
+      void hasNotificationPermission()
+        .catch(() => false)
+        .then((remindersOn) =>
+          setFeedbackMessage({
             key: feedbackId,
-            title: 'Ton projet est prêt',
-            detail:
-              goal && goalStartsInFuture(goal)
-                ? `Il démarrera le ${formatDate(goal.startDate!)}. Aucun rappel ne partira avant.`
-                : 'Le premier rappel a été programmé.',
-          }
-        : routeFeedback === 'adjusted'
-          ? {
+            ...(routeFeedback === 'created'
+              ? createdMessage(remindersOn, startsOn)
+              : renamedMessage(remindersOn)),
+          })
+        );
+      return;
+    }
+    setFeedbackMessage(
+      routeFeedback === 'adjusted'
+        ? {
             key: feedbackId,
             title: 'Plan mis à jour',
             detail: 'Les montants et les prochains rappels ont été recalculés.',
           }
-          : routeFeedback === 'renamed'
-            ? {
-                key: feedbackId,
-                title: 'Nom modifié',
-                detail: 'Tes prochains rappels porteront ce nom.',
-              }
-            : {
-                key: feedbackId,
-                ...deletionMessage(feedbackName ?? 'Le projet', feedbackAnswer, goal?.name),
-              }
+        : {
+            key: feedbackId,
+            ...deletionMessage(feedbackName ?? 'Le projet', feedbackAnswer, goal?.name),
+          }
     );
   }, [feedbackAnswer, feedbackId, feedbackName, goal?.name, goal?.startDate, routeFeedback]);
 

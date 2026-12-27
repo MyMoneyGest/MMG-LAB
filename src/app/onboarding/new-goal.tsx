@@ -959,8 +959,8 @@ export default function NewGoalScreen() {
         title={savingsMode === 'free' ? 'Création de ton projet…' : 'Création de ton plan…'}
         detail={
           savingsMode === 'free'
-            ? 'Préparation de ton objectif et programmation du premier rappel.'
-            : 'Calcul de l’échéancier et programmation du premier rappel.'
+            ? 'Préparation de ton objectif.'
+            : 'Calcul de l’échéancier.'
         }
       />
       <Modal
