@@ -12,6 +12,7 @@ import { useMoney } from '@/lib/use-money';
 import { AppDialog } from './app-dialog';
 import type { AppDialogTone } from './app-dialog';
 import { MenuModal } from './menu-modal';
+import { TipTarget } from './screen-tips';
 
 export function AppHeader({
   showBack,
@@ -51,6 +52,9 @@ export function AppHeader({
   const goals = useStore((s) => s.goals);
   const lastViewedGoalId = useStore((s) => s.lastViewedGoalId);
   const userName = useStore((s) => s.userName);
+  // L'exemple s'ouvre aussi depuis l'accueil, avant le choix du pays : le menu y
+  // mènerait à une création sans devise. Il apparaît une fois le pays choisi.
+  const hasCountry = useStore((s) => Boolean(s.country));
   const { currencyCode } = useMoney();
 
   const preferredGoal =
@@ -126,19 +130,21 @@ export function AppHeader({
               {userName ? `${userName} ✨` : 'Bonjour ✨'}
             </Text>
           </View>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Ouvrir le menu"
-            accessibilityHint={
-              TEST_TOOLS_ENABLED ? 'Maintenir appuyé pour un rappel test' : undefined
-            }
-            delayLongPress={700}
-            disabled={testPending}
-            onPress={() => setMenuOpen(true)}
-            onLongPress={TEST_TOOLS_ENABLED ? testNotification : undefined}
-            style={[styles.greetingBadge, testPending && styles.logoPending]}>
-            <Text style={styles.greetingBadgeLetter}>M</Text>
-          </Pressable>
+          <TipTarget tip="menu">
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Ouvrir le menu"
+              accessibilityHint={
+                TEST_TOOLS_ENABLED ? 'Maintenir appuyé pour un rappel test' : undefined
+              }
+              delayLongPress={700}
+              disabled={testPending}
+              onPress={() => setMenuOpen(true)}
+              onLongPress={TEST_TOOLS_ENABLED ? testNotification : undefined}
+              style={[styles.greetingBadge, testPending && styles.logoPending]}>
+              <Text style={styles.greetingBadgeLetter}>M</Text>
+            </Pressable>
+          </TipTarget>
           <MenuModal
             visible={menuOpen}
             onClose={() => setMenuOpen(false)}
@@ -203,9 +209,15 @@ export function AppHeader({
         </Text>
         {subtitle ? <Text numberOfLines={1} style={styles.subtitle}>{subtitle}</Text> : null}
       </View>
-      <Pressable accessibilityRole="button" accessibilityLabel="Ouvrir le menu" style={styles.iconButton} onPress={() => setMenuOpen(true)}>
-        <Text style={[styles.iconLabel, { letterSpacing: 1, fontSize: 20 }]}>⋯</Text>
-      </Pressable>
+      {hasCountry ? (
+        <TipTarget tip="menu">
+          <Pressable accessibilityRole="button" accessibilityLabel="Ouvrir le menu" style={styles.iconButton} onPress={() => setMenuOpen(true)}>
+            <Text style={[styles.iconLabel, { letterSpacing: 1, fontSize: 20 }]}>⋯</Text>
+          </Pressable>
+        </TipTarget>
+      ) : (
+        <View style={styles.iconPlaceholder} />
+      )}
         <MenuModal visible={menuOpen} onClose={() => setMenuOpen(false)} currentGoalId={currentGoalId} />
       </View>
       <AppDialog

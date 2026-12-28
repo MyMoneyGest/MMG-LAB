@@ -1,4 +1,3 @@
-import { getLocales } from 'expo-localization';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
@@ -19,14 +18,7 @@ import {
 import { hapticSettingApplied } from '@/lib/haptics';
 import { closeKeyboard } from '@/lib/keyboard';
 import { useStore } from '@/lib/store';
-
-function suggestedCountryCode(savedCountry?: string): string {
-  if (savedCountry && COUNTRIES.some((country) => country.code === savedCountry)) {
-    return savedCountry;
-  }
-  const region = getLocales()[0]?.regionCode?.toUpperCase();
-  return COUNTRIES.some((country) => country.code === region) ? region! : 'FR';
-}
+import { suggestedCountryCode } from '@/lib/suggested-country';
 
 export default function CountryScreen() {
   const router = useRouter();
@@ -40,10 +32,10 @@ export default function CountryScreen() {
     // « Mon mois » compte aussi : seul, il changeait d'unité sans un mot.
     (state) => Boolean(state.budget) || Boolean(state.monthlyAmount) || state.goals.length > 0
   );
-  // Premier écran du premier lancement, et le seul point du parcours qui se
-  // situe AVANT `app_open` (lui attend le pays). Sans cette ligne, quelqu'un qui
-  // renonce ici n'apparaît dans aucune mesure. Une visite depuis les réglages
-  // n'est pas un premier pas : elle ne compte pas.
+  // Deuxième écran du premier lancement, après l'accueil, et encore AVANT
+  // `app_open` (lui attend le pays). Sans cette ligne, quelqu'un qui renonce ici
+  // n'apparaît dans aucune mesure. Une visite depuis les réglages n'est pas un
+  // premier pas : elle ne compte pas.
   useEffect(() => {
     if (settings !== '1') trackOnboardingStep('country');
   }, [settings]);

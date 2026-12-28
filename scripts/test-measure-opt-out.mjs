@@ -41,6 +41,7 @@ const openApp = async (disk) => {
     './currency': { DEFAULT_CURRENCY: 'EUR' },
     './currency-conversion': {},
     './goal-money': {},
+    './tips': load('src/lib/tips.ts', {}),
   });
   const analytics = load('src/lib/analytics.ts', {
     'expo-constants': { __esModule: true, default: { expoConfig: { version: '2.3.0' } } },

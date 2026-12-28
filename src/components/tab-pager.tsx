@@ -1,4 +1,4 @@
-import { ReactElement, ReactNode, useEffect, useRef } from 'react';
+import { MutableRefObject, ReactElement, ReactNode, useEffect, useRef } from 'react';
 import {
   KeyboardAvoidingView,
   NativeScrollEvent,
@@ -14,6 +14,7 @@ import { useReducedMotion } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { colors, spacing, type } from '@/constants/theme';
+import { TipTarget } from './screen-tips';
 import { KeyboardSafeScrollView, ScreenFooter } from './ui';
 
 // Les onglets de MMG et le glissement entre eux (Patrick, 26/12/2026 : « il
@@ -79,12 +80,15 @@ export function PagedScreen<K extends string>({
   activeKey,
   onChange,
   pages,
+  firstPageScrollRef,
 }: {
   tabs: readonly TabDef<K>[];
   activeKey: K;
   onChange: (key: K) => void;
   /** Une page par onglet, dans le même ordre. */
   pages: readonly ReactNode[];
+  /** Pour ramener la première page en haut avant d'en présenter les boutons. */
+  firstPageScrollRef?: MutableRefObject<ScrollView | null>;
 }) {
   const { width } = useWindowDimensions();
   const reduceMotion = useReducedMotion();
@@ -133,6 +137,7 @@ export function PagedScreen<K extends string>({
               importantForAccessibility={i === index ? 'auto' : 'no-hide-descendants'}
               style={{ width }}>
               <KeyboardSafeScrollView
+                scrollRef={i === 0 ? firstPageScrollRef : undefined}
                 style={styles.flex}
                 contentContainerStyle={styles.pageContent}
                 contentInsetAdjustmentBehavior="automatic"
@@ -146,7 +151,9 @@ export function PagedScreen<K extends string>({
           ))}
         </ScrollView>
         <ScreenFooter>
-          <TabBar tabs={tabs} activeKey={activeKey} onSelect={onChange} />
+          <TipTarget tip="tabs">
+            <TabBar tabs={tabs} activeKey={activeKey} onSelect={onChange} />
+          </TipTarget>
         </ScreenFooter>
       </KeyboardAvoidingView>
     </SafeAreaView>

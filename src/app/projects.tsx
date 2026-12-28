@@ -1,12 +1,12 @@
 import { Redirect, useRouter } from 'expo-router';
-import { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 
-import { AppDialog } from '@/components/app-dialog';
 import { AppHeader } from '@/components/app-header';
 import { BudgetPage } from '@/components/budget-page';
 import { HistoryList } from '@/components/history-list';
+import { ScreenTips, TipTarget } from '@/components/screen-tips';
 import { ClockIcon, GridIcon, WalletIcon } from '@/components/tab-icons';
 import { PagedScreen } from '@/components/tab-pager';
 import type { TabDef } from '@/components/tab-pager';
@@ -78,12 +78,18 @@ export default function ProjectsScreen() {
   const lastViewedGoalId = useStore((s) => s.lastViewedGoalId);
   const hideAmounts = useStore((s) => s.hideAmounts);
   const setHideAmounts = useStore((s) => s.setHideAmounts);
-  const overviewIntroSeen = useStore((s) => s.overviewIntroSeen);
-  const setOverviewIntroSeen = useStore((s) => s.setOverviewIntroSeen);
+  const seenTips = useStore((s) => s.seenTips);
+  const overviewScroll = useRef<ScrollView | null>(null);
   const { currencyCode, glance } = useMoney();
   const [tab, setTab] = useState<OverviewTab>('projects');
 
   useEffect(() => useStore.persist.onFinishHydration(() => setHydrated(true)), []);
+  // « Revoir les explications » se touche aussi depuis l'historique ou le budget :
+  // les boutons à présenter sont sur la première page, on y revient.
+  const replaying = seenTips?.length === 0;
+  useEffect(() => {
+    if (replaying) setTab('projects');
+  }, [replaying]);
 
   if (!hydrated) return null;
   if (goals.length < 2) return <Redirect href="/" />;
@@ -145,12 +151,13 @@ export default function ProjectsScreen() {
           {added > 0 ? ` · ${glance(added)} ajoutés ce mois-ci` : ''}
         </Text>
         {canSplit ? (
-          <Button
-            variant="light-on-dark"
-            label="Répartir un versement"
-            onPress={() => router.push('/split')}
-            style={styles.heroButton}
-          />
+          <TipTarget tip="split" style={styles.heroButton}>
+            <Button
+              variant="light-on-dark"
+              label="Répartir un versement"
+              onPress={() => router.push('/split')}
+            />
+          </TipTarget>
         ) : single ? (
           <Button
             variant="light-on-dark"
@@ -160,13 +167,15 @@ export default function ProjectsScreen() {
           />
         ) : null}
         {canWithdraw ? (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityHint="Note une dépense prise sur l'argent mis de côté"
-            onPress={() => router.push('/withdraw')}
-            style={({ pressed }) => [styles.heroGhost, pressed && styles.pressed]}>
-            <Text style={styles.heroGhostText}>Noter un imprévu</Text>
-          </Pressable>
+          <TipTarget tip="unexpected" style={styles.heroSecond}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityHint="Note une dépense prise sur l'argent mis de côté"
+              onPress={() => router.push('/withdraw')}
+              style={({ pressed }) => [styles.heroGhost, pressed && styles.pressed]}>
+              <Text style={styles.heroGhostText}>Noter un imprévu</Text>
+            </Pressable>
+          </TipTarget>
         ) : null}
       </View>
 
@@ -314,18 +323,6 @@ export default function ProjectsScreen() {
           </Card>
         </>
       ) : null}
-
-      {/* Le jour du deuxième projet, l'app ne s'ouvre plus sur une fiche : on
-          le dit une fois, ici, plutôt que de laisser chercher « où est passé
-          mon écran ? » (approuvé par Patrick le 26/12/2026). */}
-      <AppDialog
-        visible={!overviewIntroSeen}
-        eyebrow="Mes projets"
-        title="Tes projets, d'un coup d'œil"
-        message="À partir de deux projets, l'app s'ouvre ici : le total mis de côté, chaque projet avec son mois, un seul geste pour répartir un versement entre eux ou noter un imprévu. Touche un projet pour retrouver sa fiche, comme avant."
-        confirmLabel="Compris"
-        onClose={() => setOverviewIntroSeen()}
-      />
     </>
   );
 
@@ -336,13 +333,22 @@ export default function ProjectsScreen() {
     </>
   );
 
+  // Trois étiquettes, la première fois (28/12/2026). Elles remplacent le mot
+  // d'accueil du deuxième projet, qui expliquait quatre choses d'un seul bloc.
   return (
-    <PagedScreen
-      tabs={TABS}
-      activeKey={tab}
-      onChange={setTab}
-      pages={[overviewPage, historyPage, <BudgetPage key="budget" />]}
-    />
+    <ScreenTips
+      screen="projects"
+      ready={tab === 'projects'}
+      available={{ split: canSplit, unexpected: canWithdraw, tabs: true }}
+      scrollRef={overviewScroll}>
+      <PagedScreen
+        tabs={TABS}
+        activeKey={tab}
+        onChange={setTab}
+        firstPageScrollRef={overviewScroll}
+        pages={[overviewPage, historyPage, <BudgetPage key="budget" />]}
+      />
+    </ScreenTips>
   );
 }
 
@@ -465,8 +471,8 @@ const styles = StyleSheet.create({
   heroNote: { ...type.label, color: colors.textOnDark, opacity: 0.9, marginTop: 4 },
   heroButton: { marginTop: 16 },
   // Le second geste du bandeau, en creux : même hauteur qu'un bouton, sans fond.
+  heroSecond: { marginTop: 8 },
   heroGhost: {
-    marginTop: 8,
     minHeight: 48,
     alignItems: 'center',
     justifyContent: 'center',

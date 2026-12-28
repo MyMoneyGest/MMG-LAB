@@ -7,6 +7,8 @@ import type { BackupData } from './backup';
 import { CurrencyCode, DEFAULT_CURRENCY } from './currency';
 import { convertFinancialData } from './currency-conversion';
 import { withoutGoal } from './goal-money';
+import { withSeenTips } from './tips';
+import type { TipKey } from './tips';
 import {
   Budget,
   BalanceSnapshot,
@@ -83,15 +85,17 @@ interface MMGState {
    */
   hideAmounts: boolean;
   /**
-   * Le mot d'accueil de l'écran d'ensemble a été vu. Dès deux projets, l'app
-   * s'ouvre sur cet écran et non plus sur une fiche : on le dit une fois, pas
-   * à chaque ouverture. Réglage de ce téléphone, hors sauvegarde.
+   * Les étiquettes déjà vues (`tips.ts`) : chacune se montre une fois. Absent
+   * chez qui avait l'app avant elles, qui les voit donc une fois aussi. Vide
+   * quand la personne a demandé à les revoir. Réglage de ce téléphone, hors
+   * sauvegarde.
    */
-  overviewIntroSeen?: boolean;
+  seenTips?: TipKey[];
 
   setLocale: (locale: { country?: string; currencyCode: CurrencyCode }) => void;
   setHideAmounts: (hidden: boolean) => void;
-  setOverviewIntroSeen: () => void;
+  markTipsSeen: (tips: readonly TipKey[]) => void;
+  replayTips: () => void;
   setMeasureUsage: (enabled: boolean) => void;
   convertLocale: (locale: {
     country?: string;
@@ -185,9 +189,14 @@ export const useStore = create<MMGState>()(
 
       setMonthlyAmount: (monthlyAmount) => set({ monthlyAmount }),
 
-      setHideAmounts: (hideAmounts) => set({ hideAmounts }),
+      // Qui a déjà touché l'œil sait où il est : son étiquette n'a plus rien à lui
+      // apprendre, et surgirait sinon au moment même où il masque ses montants.
+      setHideAmounts: (hideAmounts) =>
+        set((s) => ({ hideAmounts, seenTips: withSeenTips(s.seenTips, ['amounts']) })),
 
-      setOverviewIntroSeen: () => set({ overviewIntroSeen: true }),
+      markTipsSeen: (tips) => set((s) => ({ seenTips: withSeenTips(s.seenTips, tips) })),
+
+      replayTips: () => set({ seenTips: [] }),
 
       // Couper efface aussi la file : un événement en attente ne doit pas partir
       // après l'opposition, ni ressortir si la mesure est rallumée un jour.

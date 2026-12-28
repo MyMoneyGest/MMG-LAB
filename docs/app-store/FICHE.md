@@ -176,14 +176,14 @@ WHAT IT DOES NOT DO
 This is why the app is submitted by an individual developer: it provides no regulated financial service.
 
 HOW TO TEST (no account, no login, no demo data needed)
-1. Pick a country and currency, then tap "Continuer".
+1. On the welcome screen, tap "Commencer" ("Voir un exemple" shows a read-only sample). Pick a country and currency, then tap "Continuer".
 2. Type a project name and a target amount, keep the default options, tap "Continuer vers le rythme".
 3. Tap "Créer le plan". The notification request appears here. It is optional: the app works if you refuse.
-4. Amounts are hidden by default for privacy. Tap "Afficher les montants" to show them.
+4. Short labels point at the main buttons the first time a screen opens: "Compris" shows the next one, "Passer" closes them all. Amounts are hidden by default for privacy: tap "Afficher les montants" to show them.
 5. Tap "J'ai mis de côté" to record this month's amount, or "+ Ajouter un montant libre" to record a different one. The app may ask whether it counts for this month or is an extra. The plan is recalculated.
 6. Open the menu (top right: "M" or "...") and tap "Nouveau projet" to add a second project. The home screen becomes "Mes projets", with three tabs: "Mes projets", "Historique" and "Mon budget".
 7. There, "Répartir un versement" records one amount shared between projects, and "Noter un imprévu" records money already spent from savings. Both only write figures in the app: nothing is transferred.
-8. The menu also has "Sauvegarder mes données" (exports a JSON file through the share sheet), "Restaurer une sauvegarde", "Confidentialité · CGU", "Voir un exemple" (read-only sample project) and a link to video guides on our website, opened in the browser.
+8. The menu also has "Sauvegarder mes données" (exports a JSON file through the share sheet), "Restaurer une sauvegarde", "Confidentialité · CGU", "Voir un exemple" (read-only sample project), "Revoir les explications" (shows the labels again) and a link to video guides on our website, opened in the browser.
 
 NOTIFICATIONS
 Local notifications only, no push server, no advertising. The monthly reminder arrives on the day and time chosen by the user. Between two reminders, the app may send short optional check-ins (every three days during the first two weeks of a project, then weekly, plus a short greeting at the end-of-year holidays, New Year and back-to-school), always about the user's own projects. The user can change this or keep the monthly reminder only: project screen, "Petits points entre deux rappels".

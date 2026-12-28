@@ -46,7 +46,9 @@
 --    rebalance_decided    → choice ('applied'/'kept'/'deferred')
 --    nudge_shown          → trigger ('mid_cycle'/'inactivity' jusqu'à la 2.3.0, puis
 --                           'first_weeks'/'weekly'/'three_days'/'season')
---    onboarding_step      → step ('country'/'goal_form'/'budget'/'goal_plan')
+--    onboarding_step      → step ('country'/'goal_form'/'budget'/'goal_plan', et
+--                           'welcome', l'écran d'accueil, à partir du build qui
+--                           suit le 28/12/2026)
 --    reminder_opened      → source ('notification'/'in_app'), à partir de la 2.3.0
 --    app_error            → message, stack, components, screen, systemVersion,
 --                           crashedAt, crashedVersion (message nettoyé sur le
@@ -340,7 +342,7 @@ with etapes as (
 )
 select e.rang, e.step as etape,
        count(distinct x.install_id) as personnes
-from (values (1, 'country'), (2, 'goal_form'), (3, 'goal_plan'), (99, 'budget'))
+from (values (0, 'welcome'), (1, 'country'), (2, 'goal_form'), (3, 'goal_plan'), (99, 'budget'))
        as e(rang, step)
 left join etapes x on x.step = e.step
 group by e.rang, e.step

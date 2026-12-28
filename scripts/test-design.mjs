@@ -125,8 +125,9 @@ assert.match(menu, /<AppDialog/);
 assert.match(adjustGoal, /useGoalDeletion\(\{ navigate: 'dismissTo' \}\)/);
 assert.match(adjustGoal, /label="Supprimer ce projet"/);
 
-assert.match(index, /if \(!country\) return <Redirect href="\/onboarding\/country"/);
-assert.match(country, /getLocales\(\)\[0\]\?\.regionCode/);
+assert.match(index, /if \(!country\) return <Redirect href="\/onboarding\/welcome"/);
+assert.match(read('src/lib/suggested-country.ts'), /getLocales\(\)\[0\]\?\.regionCode/);
+assert.match(country, /suggestedCountryCode\(savedCountry\)/);
 assert.match(country, /useState\(false\)/);
 // Le choix du pays est un vrai bottom sheet (CountryPickerModal), plus un accordéon
 // inline : le bouton "Continuer" n'est donc plus jamais poussé par une liste ouverte.
@@ -555,7 +556,7 @@ assert.match(adjustGoal, /<ActionLoadingOverlay/);
 assert.match(adjustGoal, /waitForMinimumLoading\(loadingStartedAt\)/);
 assert.doesNotMatch(adjustGoal, /<StepIndicator|Quel projet veux-tu préparer/);
 
-assert.match(goal, /<Screen footer=\{tabBar\}>/);
+assert.match(goal, /<Screen footer=\{tabBar\} scrollRef=\{scrollRef\}>/);
 assert.match(goal, /schedule\.slice\(0, 2\)/);
 assert.match(goal, /label=\{`J'ai mis de côté ✓ \(\$\{glance\(suggested\)\}\)`\}/);
 assert.match(goal, /label="J'ai mis de côté ✓"/);

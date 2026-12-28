@@ -31,14 +31,9 @@ assert.match(screen, /if \(goals\.length < 2\) return <Redirect href="\/" \/>;/)
 // C'est un accueil : salutation, pas de retour.
 assert.match(screen, /<AppHeader greeting title="Mes projets" \/>/);
 assert.doesNotMatch(screen, /showBack/);
-// Le jour du deuxième projet, un mot, une seule fois, retenu sur ce téléphone.
-assert.match(screen, /<AppDialog\s+visible=\{!overviewIntroSeen\}/);
-assert.match(screen, /title="Tes projets, d'un coup d'œil"/);
-assert.match(screen, /confirmLabel="Compris"\s+onClose=\{\(\) => setOverviewIntroSeen\(\)\}/);
+// Le mot d'accueil du deuxième projet a laissé la place aux étiquettes (test-tips.mjs).
+assert.doesNotMatch(screen, /overviewIntroSeen|<AppDialog/);
 const store = read('src/lib/store.ts');
-assert.match(store, /overviewIntroSeen\?: boolean;/);
-assert.match(store, /setOverviewIntroSeen: \(\) => set\(\{ overviewIntroSeen: true \}\),/);
-assert.doesNotMatch(read('src/lib/backup.ts'), /overviewIntroSeen/, 'réglage de ce téléphone, hors sauvegarde');
 // Et la fiche devient un détail dès deux projets : retour vers l'ensemble,
 // salutation seulement quand elle est l'accueil.
 assert.match(goal, /\{goals\.length >= 2 \? \(\s*<AppHeader showBack fallbackHref="\/projects" currentGoalId=\{goal\.id\} \/>\s*\) : \(\s*<AppHeader greeting currentGoalId=\{goal\.id\} title=\{goal\.name\} \/>\s*\)\}/);
@@ -185,7 +180,7 @@ assert.match(splitAction, /return splitId;/);
 const withdraw = read('src/app/withdraw.tsx');
 // Le bandeau : un second geste, en creux, dès qu'un projet a quelque chose de côté.
 assert.match(screen, /const canWithdraw = withdrawCandidates\(goals\)\.length > 0;/);
-assert.match(screen, /\{canWithdraw \? \(\s*<Pressable[\s\S]{0,300}onPress=\{\(\) => router\.push\('\/withdraw'\)\}[\s\S]{0,200}<Text style=\{styles\.heroGhostText\}>Noter un imprévu<\/Text>/);
+assert.match(screen, /\{canWithdraw \? \(\s*<TipTarget tip="unexpected" style=\{styles\.heroSecond\}>\s*<Pressable[\s\S]{0,300}onPress=\{\(\) => router\.push\('\/withdraw'\)\}[\s\S]{0,200}<Text style=\{styles\.heroGhostText\}>Noter un imprévu<\/Text>/);
 // La fiche : dès un seul projet (D6), l'écran s'ouvre sur ce projet, que
 // l'objectif soit atteint ou non ; l'historique dit « Imprévu », comme l'ensemble.
 assert.match(goal, /savedTotal\(goal\) > 0 \? \(\s*<Pressable[\s\S]{0,400}router\.push\(\{ pathname: '\/withdraw', params: \{ goalId: goal\.id \} \}\)[\s\S]{0,200}>Noter un imprévu<\/Text>/);
@@ -409,14 +404,14 @@ assert.match(
 );
 assert.match(
   screen,
-  /<PagedScreen\s+tabs=\{TABS\}\s+activeKey=\{tab\}\s+onChange=\{setTab\}\s+pages=\{\[overviewPage, historyPage, <BudgetPage key="budget" \/>\]\}/
+  /<PagedScreen\s+tabs=\{TABS\}\s+activeKey=\{tab\}\s+onChange=\{setTab\}\s+firstPageScrollRef=\{overviewScroll\}\s+pages=\{\[overviewPage, historyPage, <BudgetPage key="budget" \/>\]\}/
 );
 assert.doesNotMatch(screen, /<Screen>/, 'l’ensemble est un écran à pages');
 assert.match(screen, /<AppHeader title="Historique" subtitle="Tous les projets" \/>\s*<HistoryList \/>/);
 assert.doesNotMatch(screen, /router\.push\('\/history'\)/, '« Tout voir » mène à l’onglet, pas à un écran empilé');
 // La fiche garde sa barre, partagée, sans pages : trois lectures d'un même projet.
 assert.match(goal, /const tabBar = <TabBar tabs=\{TABS\} activeKey=\{tab\} onSelect=\{setTab\} \/>;/);
-assert.match(goal, /<Screen footer=\{tabBar\}>/);
+assert.match(goal, /<Screen footer=\{tabBar\} scrollRef=\{scrollRef\}>/);
 assert.doesNotMatch(goal, /PagedScreen/);
 // L'écran `/history` reste, pour la fiche.
 assert.match(history, /<HistoryList goalId=\{filterGoal\?\.id\} onShowAll=\{\(\) => setScope\('all'\)\} \/>/);

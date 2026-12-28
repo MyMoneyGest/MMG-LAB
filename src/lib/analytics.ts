@@ -128,7 +128,7 @@ export async function sendAppError(metadata: Record<string, unknown>): Promise<b
  * obligatoire. Le distinguer permet de voir si ce détour ramène les gens ou les
  * perd — on ne peut pas le savoir si on le compte comme les autres.
  */
-export type OnboardingStep = 'country' | 'goal_form' | 'budget' | 'goal_plan';
+export type OnboardingStep = 'welcome' | 'country' | 'goal_form' | 'budget' | 'goal_plan';
 
 /**
  * Une étape franchie, une fois par session.
@@ -141,9 +141,10 @@ export type OnboardingStep = 'country' | 'goal_form' | 'budget' | 'goal_plan';
  *
  * Et il y avait un angle mort au tout début : `app_open` n'est tracé qu'une fois
  * le pays choisi (pour ne pas classer la ligne en « pays inconnu »). Quelqu'un qui
- * renonce sur le premier écran n'existait donc dans AUCUNE mesure. L'étape
- * `country` est la seule chose qui le rende visible — attendre d'avoir son pays
- * pour le compter revenait à ne compter que ceux qui sont restés.
+ * renonce sur le premier écran n'existait donc dans AUCUNE mesure. Les étapes
+ * `welcome` (l'accueil, depuis le 28/12/2026) et `country` sont les seules choses
+ * qui le rendent visible : attendre d'avoir son pays pour le compter revenait à
+ * ne compter que ceux qui sont restés.
  *
  * Dédupliqué pour la session en cours, pas pour l'installation : revenir à
  * l'étape 1 puis repartir ne doit pas gonfler le compte, mais rouvrir l'app le

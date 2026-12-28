@@ -1,6 +1,6 @@
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { ActionLoadingOverlay } from '@/components/action-loading-overlay';
 import { AppDialog } from '@/components/app-dialog';
@@ -19,6 +19,7 @@ import { RebalanceModal } from '@/components/rebalance-modal';
 import { HelpDot } from '@/components/help-dot';
 import { ReminderDayModal } from '@/components/reminder-day-modal';
 import { SavingsLocationModal } from '@/components/savings-location-modal';
+import { ScreenTips, TipTarget } from '@/components/screen-tips';
 import { SmallAmounts } from '@/components/small-amounts';
 import { CalendarIcon, ClockIcon, HomeIcon } from '@/components/tab-icons';
 import { TabBar } from '@/components/tab-pager';
@@ -110,8 +111,11 @@ export default function GoalScreen() {
     feedbackId,
     feedbackName,
     feedbackAnswer,
+    from,
   } = useLocalSearchParams<{
     id: string;
+    /** Présent quand un rappel a ouvert la fiche. */
+    from?: string;
     notificationAction?: 'done' | 'edit' | 'postpone';
     notificationIsTest?: string;
     responseKey?: string;
@@ -164,7 +168,25 @@ export default function GoalScreen() {
     choiceAnchorAt?: string;
     intent: ContributionIntent;
   } | null>(null);
-  const clearFeedback = useCallback(() => setFeedbackMessage(null), []);
+  const scrollRef = useRef<ScrollView | null>(null);
+  // « Revoir les explications » est une demande : elle passe même quand un rappel
+  // a ouvert la fiche, et elle ramène sur l'onglet où sont les boutons présentés.
+  const replaying = useStore((s) => s.seenTips?.length === 0);
+  const [tipsAsked, setTipsAsked] = useState(false);
+  useEffect(() => {
+    if (!replaying) return;
+    setTipsAsked(true);
+    setTab('today');
+  }, [replaying]);
+  // Un message est attendu à l'arrivée (« Ton projet est prêt ») : il pousse la
+  // page vers le bas puis la laisse remonter. Les étiquettes attendent qu'il parte.
+  const [arriving, setArriving] = useState(() =>
+    Boolean(feedbackId && routeFeedback && !handledFeedbackMessages.has(feedbackId))
+  );
+  const clearFeedback = useCallback(() => {
+    setFeedbackMessage(null);
+    setArriving(false);
+  }, []);
   const showFeedback = useCallback((title: string, detail: string) => {
     setFeedbackMessage({ key: String(Date.now()), title, detail });
   }, []);
@@ -452,8 +474,25 @@ export default function GoalScreen() {
   // reste un seul écran, il n'y a pas de pages à faire glisser.
   const tabBar = <TabBar tabs={TABS} activeKey={tab} onSelect={setTab} />;
 
-  return (
-    <Screen footer={tabBar}>
+  // Qui vient d'un rappel a quelque chose à faire : on ne l'arrête pas pour lui
+  // présenter l'écran. Ce sera pour la prochaine ouverture.
+  const tipsReady =
+    !arriving &&
+    (!from || tipsAsked) &&
+    !feedbackMessage &&
+    !actionLoading &&
+    !confirmation &&
+    !pendingContribution &&
+    !amountModal &&
+    !reportOpen &&
+    !balanceOpen &&
+    !rebalanceProposal &&
+    !reminderDayOpen &&
+    !nudgeRhythmOpen &&
+    !savingsLocationOpen;
+
+  const page = (
+    <Screen footer={tabBar} scrollRef={scrollRef}>
       {/* Dès deux projets, l'accueil est l'écran d'ensemble et la fiche
           devient un détail : un retour y ramène. Avec un seul projet, la
           fiche est l'accueil, avec la salutation (Patrick, 26/12/2026). */}
@@ -551,19 +590,21 @@ export default function GoalScreen() {
             sous l'anneau, contre les chiffres qu'il protège, plutôt qu'enfoui
             dans le menu : la personne à qui on vient de tendre son téléphone
             doit pouvoir remasquer d'un geste, sans chercher. */}
-        <Pressable
-          accessibilityRole="switch"
-          accessibilityState={{ checked: hideAmounts }}
-          accessibilityLabel={
-            hideAmounts ? 'Afficher les montants' : 'Masquer les montants'
-          }
-          hitSlop={10}
-          onPress={() => setHideAmounts(!hideAmounts)}
-          style={styles.revealToggle}>
-          <Text style={styles.revealToggleLabel}>
-            {hideAmounts ? '👁 Afficher les montants' : '🙈 Masquer les montants'}
-          </Text>
-        </Pressable>
+        <TipTarget tip="amounts" style={styles.revealTarget}>
+          <Pressable
+            accessibilityRole="switch"
+            accessibilityState={{ checked: hideAmounts }}
+            accessibilityLabel={
+              hideAmounts ? 'Afficher les montants' : 'Masquer les montants'
+            }
+            hitSlop={10}
+            onPress={() => setHideAmounts(!hideAmounts)}
+            style={styles.revealToggle}>
+            <Text style={styles.revealToggleLabel}>
+              {hideAmounts ? '👁 Afficher les montants' : '🙈 Masquer les montants'}
+            </Text>
+          </Pressable>
+        </TipTarget>
 
         <View style={styles.statsRow}>
           <View style={styles.stat}>
@@ -697,15 +738,17 @@ export default function GoalScreen() {
               </View>
               {freeMode ? (
                 <View style={{ gap: 12 }}>
-                  <Button
-                    label="J'ai mis de côté ✓"
-                    onPress={() => {
-                      setModalFromTest(false);
-                      setAmountModal('deposit');
-                    }}
-                    loading={actionLoading}
-                    loadingLabel="Enregistrement…"
-                  />
+                  <TipTarget tip="deposit">
+                    <Button
+                      label="J'ai mis de côté ✓"
+                      onPress={() => {
+                        setModalFromTest(false);
+                        setAmountModal('deposit');
+                      }}
+                      loading={actionLoading}
+                      loadingLabel="Enregistrement…"
+                    />
+                  </TipTarget>
                   <Button
                     label="Reporter"
                     variant="secondary"
@@ -717,12 +760,14 @@ export default function GoalScreen() {
                 </View>
               ) : (
                 <View style={{ gap: 4 }}>
-                  <Button
-                    label={`J'ai mis de côté ✓ (${glance(suggested)})`}
-                    onPress={() => confirm(suggested, 'one_tap')}
-                    loading={actionLoading}
-                    loadingLabel="Enregistrement…"
-                  />
+                  <TipTarget tip="deposit">
+                    <Button
+                      label={`J'ai mis de côté ✓ (${glance(suggested)})`}
+                      onPress={() => confirm(suggested, 'one_tap')}
+                      loading={actionLoading}
+                      loadingLabel="Enregistrement…"
+                    />
+                  </TipTarget>
                   <Pressable
                     accessibilityRole="button"
                     onPress={() => {
@@ -1058,6 +1103,21 @@ export default function GoalScreen() {
       />
     </Screen>
   );
+
+  return (
+    <ScreenTips
+      screen="goal"
+      ready={tipsReady}
+      available={{
+        amounts: hideAmounts,
+        deposit: tab === 'today' && !reached && !waitingToStart,
+        menu: true,
+      }}
+      onTarget={{ amounts: () => setHideAmounts(false) }}
+      scrollRef={scrollRef}>
+      {page}
+    </ScreenTips>
+  );
 }
 
 const styles = StyleSheet.create({
@@ -1130,7 +1190,8 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
   },
   statLabel: { ...type.eyebrow, color: colors.textSecondary },
-  revealToggle: { alignSelf: 'center', paddingVertical: 8, paddingHorizontal: 12 },
+  revealTarget: { alignSelf: 'center' },
+  revealToggle: { paddingVertical: 8, paddingHorizontal: 12 },
   revealToggleLabel: { ...type.labelStrong, color: colors.textSecondary },
   // Un point d'air au-dessus de la hauteur de ligne, sur chaque texte à la fois
   // `adjustsFontSizeToFit` et à hauteur de ligne fixe. Sans lui, un décalage de la

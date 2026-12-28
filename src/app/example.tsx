@@ -5,8 +5,11 @@ import { AppHeader } from '@/components/app-header';
 import { PlanSummaryDark } from '@/components/plan-summary';
 import { Button, Card, Eyebrow, Screen } from '@/components/ui';
 import { fonts, colors } from '@/constants/theme';
-import { CurrencyCode } from '@/lib/currency';
+import { COUNTRIES, formatMoney } from '@/lib/currency';
+import type { CurrencyCode } from '@/lib/currency';
+import { formatDate } from '@/lib/format';
 import { useStore } from '@/lib/store';
+import { suggestedCountryCode } from '@/lib/suggested-country';
 import { useMoney } from '@/lib/use-money';
 
 // Exemple statique de plan, pour montrer la méthode sans rien saisir.
@@ -48,10 +51,21 @@ const EXAMPLE_FIGURES: Record<CurrencyCode, ExampleFigures> = {
 };
 
 export default function ExampleScreen() {
-  const { money, currencyCode } = useMoney();
+  // Depuis l'accueil, aucun pays n'est encore choisi : l'exemple prend la devise
+  // du pays que l'écran suivant va proposer. Des euros montrés à quelqu'un
+  // qui compte en FCFA diraient tout de suite que l'app n'est pas faite pour lui.
+  const { currencyCode: savedCurrency } = useMoney();
+  const country = useStore((s) => s.country);
+  const suggested = COUNTRIES.find((item) => item.code === suggestedCountryCode())?.currency;
+  const currencyCode = country ? savedCurrency : (suggested ?? savedCurrency);
+  const money = (amount: number) => formatMoney(amount, currencyCode);
   const router = useRouter();
   const { from } = useLocalSearchParams<{ from?: string }>();
   const ex = EXAMPLE_FIGURES[currencyCode] ?? EUR_FIGURES;
+  // Cinq mois à partir d'aujourd'hui, à la fin du mois : une date écrite en dur
+  // finissait par être passée (« 31/12/2026 » pour un plan de cinq mois).
+  const today = new Date();
+  const targetDate = new Date(today.getFullYear(), today.getMonth() + 6, 0);
 
   return (
     <Screen>
@@ -68,7 +82,7 @@ export default function ExampleScreen() {
       <PlanSummaryDark
         description="Avoir une marge de sécurité."
         monthly={`${money(ex.monthly)} / mois`}
-        targetDate="31/12/2026"
+        targetDate={formatDate(targetDate)}
         months="5 mois"
         remaining={money(ex.remaining)}
         diagnostic="Confortable"
@@ -79,13 +93,13 @@ export default function ExampleScreen() {
         <Text style={styles.how}>Ensuite, chaque mois :</Text>
         <Text style={styles.step}>1. Un rappel arrive le jour choisi, avec le montant conseillé.</Text>
         <Text style={styles.step}>2. Tu mets cette somme de côté avec ton moyen habituel.</Text>
-        <Text style={styles.step}>3. Un tap pour confirmer — même moins que prévu, c'est déjà bien.</Text>
+        <Text style={styles.step}>3. Un tap pour confirmer. Même moins que prévu, c'est déjà bien.</Text>
         <Text style={styles.step}>4. Le plan se recalcule tout seul, sans pénalité.</Text>
       </Card>
 
-      {/* Depuis le 11/11 cet écran a DEUX portes d'entrée : le menu, et le lien
-          discret sous le formulaire de création. Le bouton doit donc faire deux
-          choses différentes.
+      {/* Cet écran a TROIS portes d'entrée : le menu, le lien discret sous le
+          formulaire de création (11/11) et l'accueil (28/12). Le bouton mène donc
+          à trois endroits différents.
           Venu de la création, on revient en arrière — sinon on empile un second
           formulaire par-dessus le premier, et le bouton « Retour » du téléphone
           renvoie à l'exemple au lieu de sortir. Vérifié à l'écran : `navigate`
@@ -96,7 +110,11 @@ export default function ExampleScreen() {
         label="Créer mon projet"
         onPress={() => {
           if (from === 'new-goal' && router.canGoBack()) router.back();
-          else router.navigate('/onboarding/new-goal');
+          else if (!country) {
+            // Depuis l'accueil : le pays d'abord, et plus rien derrière lui.
+            if (router.canDismiss()) router.dismissAll();
+            router.replace('/onboarding/country');
+          } else router.navigate('/onboarding/new-goal');
         }}
       />
     </Screen>

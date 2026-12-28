@@ -18,7 +18,8 @@ import { AppDialog } from './app-dialog';
  * libellé qu'on peut rendre clair se corrige, il ne se commente pas.
  *
  * Volontairement muette par défaut : rien ne s'ouvre tant que personne ne
- * touche. Un tutoriel qui se lance tout seul est un tutoriel qu'on referme.
+ * touche. Ce qui se présente tout seul, une fois, ce sont les six étiquettes de
+ * `screen-tips.tsx`, et elles seules (Patrick, 28/12/2026).
  */
 export function HelpDot({
   label,

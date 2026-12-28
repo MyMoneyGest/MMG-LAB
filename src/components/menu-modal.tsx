@@ -108,6 +108,7 @@ export function MenuModal({
   const pendingEvents = useStore((s) => s.pendingEvents);
   const lastTrackFailure = useStore((s) => s.lastTrackFailure);
   const setUserName = useStore((s) => s.setUserName);
+  const replayTips = useStore((s) => s.replayTips);
   const [nameModalOpen, setNameModalOpen] = useState(false);
   const { goalToDelete, deletePending, deleteError, askDelete, closeDelete, confirmDelete } =
     useGoalDeletion({ navigate: 'replace' });
@@ -182,6 +183,15 @@ export function MenuModal({
     } catch {
       setBackupError("Impossible d'ouvrir le navigateur. Les vidéos sont sur mymoneygest.com.");
     }
+  };
+
+  // Les étiquettes vivent sur la fiche et sur l'ensemble. Depuis l'un des deux on
+  // y reste, sinon on rejoint l'accueil : l'entrée doit toujours montrer quelque chose.
+  const showTipsAgain = () => {
+    replayTips();
+    if (pathname === '/projects' || pathname.startsWith('/goal/')) return;
+    if (goals.length >= 2) router.dismissTo('/projects');
+    else router.dismissTo({ pathname: '/goal/[id]', params: { id: goals[0].id } });
   };
 
   const confirmRestore = async () => {
@@ -353,6 +363,7 @@ export function MenuModal({
                 )}
                 {action('Mon mois', '/monthly-amount', () => router.push('/monthly-amount'))}
                 {action('Voir un exemple', '/example', () => router.push('/example'))}
+                {goals.length ? action('Revoir les explications', null, showTipsAgain) : null}
                 {action('Vidéos et guides', null, () => void openGuides(), undefined, true)}
                 {action(
                   'Mon prénom',
