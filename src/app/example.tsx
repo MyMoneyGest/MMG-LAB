@@ -14,9 +14,11 @@ import { useMoney } from '@/lib/use-money';
 
 // Exemple statique de plan, pour montrer la méthode sans rien saisir.
 // Les montants sont adaptés à la devise active : des chiffres en euros
-// relabellés en FCFA (« 3 500 FCFA » ≈ 5 €) paraîtraient irréalistes pour un
+// relabellés en FCFA (« 600 FCFA » ≈ 1 €) paraîtraient irréalistes pour un
 // public d'Afrique centrale/de l'Ouest. Chaque jeu reste cohérent :
 // cible − déjà = restant ; mensualité × 5 mois = restant ; mensualité ≤ capacité.
+// Et chaque jeu reste modeste (Patrick, 28/12/2026) : c'est l'un des premiers
+// écrans qu'on ouvre, un effort de 220 000 FCFA par mois y décourageait.
 
 interface ExampleFigures {
   target: number;
@@ -27,20 +29,20 @@ interface ExampleFigures {
 }
 
 const EUR_FIGURES: ExampleFigures = {
-  target: 3500,
-  available: 1600,
-  capacity: 480,
-  monthly: 380,
-  remaining: 1900,
+  target: 600,
+  available: 100,
+  capacity: 130,
+  monthly: 100,
+  remaining: 500,
 };
 
-// FCFA (parité fixe ~655,957/€) : mêmes proportions, chiffres ronds réalistes.
+// FCFA : un effort du même ordre, en chiffres ronds, pas une conversion au centime.
 const FCFA_FIGURES: ExampleFigures = {
-  target: 2000000,
-  available: 900000,
-  capacity: 280000,
-  monthly: 220000,
-  remaining: 1100000,
+  target: 300000,
+  available: 50000,
+  capacity: 65000,
+  monthly: 50000,
+  remaining: 250000,
 };
 
 const EXAMPLE_FIGURES: Record<CurrencyCode, ExampleFigures> = {

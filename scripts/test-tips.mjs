@@ -100,6 +100,14 @@ assert.equal((welcome.match(/<Button/g) ?? []).length, 2, 'un écran, deux bouto
 const example = read('src/app/example.tsx');
 assert.match(example, /const currencyCode = country \? savedCurrency : \(suggested \?\? savedCurrency\);/);
 assert.match(example, /else if \(!country\) \{[\s\S]{0,200}router\.replace\('\/onboarding\/country'\);/);
+// Ses chiffres tombent juste, et ne découragent pas un petit budget.
+for (const [name, ceiling] of [['EUR_FIGURES', 100], ['FCFA_FIGURES', 50000]]) {
+  const block = example.match(new RegExp(`const ${name}: ExampleFigures = \\{([^}]*)\\}`))[1];
+  const f = Object.fromEntries([...block.matchAll(/(\w+): (\d+)/g)].map(([, k, v]) => [k, Number(v)]));
+  assert.equal(f.target - f.available, f.remaining, name);
+  assert.equal(f.monthly * 5, f.remaining, name);
+  assert.ok(f.monthly <= f.capacity && f.monthly <= ceiling, name);
+}
 assert.doesNotMatch(example, /targetDate="/, 'une date écrite en dur finit par être passée');
 assert.match(header, /\{hasCountry \? \(\s*<TipTarget tip="menu">/);
 assert.match(read('scripts/retention-queries.sql'), /\(0, 'welcome'\), \(1, 'country'\)/);
