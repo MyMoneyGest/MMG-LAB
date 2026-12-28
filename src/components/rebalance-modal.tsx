@@ -2,11 +2,15 @@ import { useEffect, useState } from 'react';
 import { Modal, StyleSheet, Text, View } from 'react-native';
 
 import { fonts, colors, radius } from '@/constants/theme';
-import { formatDate } from '@/lib/format';
 import type { GlobalRebalanceProposal } from '@/lib/plan';
+import { rebalanceText } from '@/lib/rebalance-text';
+import type { RebalanceWindowReason } from '@/lib/rebalance-text';
 import { useMoney } from '@/lib/use-money';
 import { Button, KeyboardSafeScrollView } from './ui';
 
+const capitalized = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+
+// Les mots sont dans `rebalance-text.ts`, testés situation par situation.
 export function RebalanceModal({
   proposal,
   reason,
@@ -14,8 +18,7 @@ export function RebalanceModal({
   onKeep,
 }: {
   proposal: GlobalRebalanceProposal | null;
-  /** `monthly` : la capacité est le montant que la personne met de côté chaque mois (Mon mois, D7). */
-  reason: 'budget' | 'balance' | 'review' | 'monthly';
+  reason: RebalanceWindowReason;
   onApply: () => Promise<void> | void;
   onKeep: () => void;
 }) {
@@ -23,7 +26,7 @@ export function RebalanceModal({
   const [saving, setSaving] = useState(false);
   useEffect(() => setSaving(false), [proposal]);
   if (!proposal) return null;
-  const excessive = proposal.currentEffort > proposal.capacity;
+  const text = rebalanceText(proposal, reason, money);
 
   const apply = async () => {
     setSaving(true);
@@ -41,53 +44,20 @@ export function RebalanceModal({
           <KeyboardSafeScrollView
             contentContainerStyle={styles.content}
             showsVerticalScrollIndicator={false}>
-            <Text style={styles.eyebrow}>Réajustement proposé</Text>
-            <Text style={styles.title}>
-              {proposal.possible
-                ? excessive
-                  ? reason === 'monthly'
-                    ? 'Tes plans dépassent ton mois'
-                    : 'Tes plans dépassent ta capacité actuelle'
-                  : 'Ta situation permet un nouvel échéancier'
-                : 'Aucun échéancier réaliste pour le moment'}
-            </Text>
-            <Text style={styles.body}>
-              {reason === 'budget'
-                ? 'Ton nouveau budget est enregistré.'
-                : reason === 'balance'
-                  ? 'Ton solde réel est enregistré et les enveloppes sont recalées.'
-                  : reason === 'monthly'
-                    ? 'Ton montant mensuel est enregistré.'
-                    : 'Tu avais choisi de conserver ton ancien échéancier.'}{' '}
-              Effort cumulé au mois le plus exigeant : {money(proposal.currentEffort)}.{' '}
-              {reason === 'monthly'
-                ? `Ton mois : ${money(proposal.capacity)}.`
-                : `Capacité prudente globale : ${money(proposal.capacity)}.`}
-            </Text>
-            {!proposal.possible ? (
-              <View style={styles.warning}>
-                <Text style={styles.warningText}>
-                  {reason === 'monthly'
-                    ? 'Aucun échéancier ne tient dans ce montant. Garde tes plans pour l’instant, puis ajuste ton mois, tes objectifs ou leurs échéances.'
-                    : 'MMG ne peut pas proposer d’épargner plus que ton reste disponible. Garde tes plans pour l’instant, puis ajuste ton budget, tes objectifs ou leurs échéances.'}
-                </Text>
-              </View>
-            ) : (
+            <Text style={styles.eyebrow}>{text.eyebrow}</Text>
+            <Text style={styles.title}>{text.title}</Text>
+            <Text style={styles.body}>{text.body}</Text>
+            {text.rows.length ? (
               <View style={styles.list}>
-                {proposal.goals.map((goal) => (
-                  <View key={goal.goalId} style={styles.row}>
-                    <Text style={styles.goalName}>{goal.goalName}</Text>
-                    <Text style={styles.change}>
-                      Cible {formatDate(goal.currentTargetDate)} →{' '}
-                      {formatDate(goal.proposedTargetDate)}
-                    </Text>
-                    <Text style={styles.monthly}>
-                      Environ {money(goal.proposedMonthly)} au prochain rappel
-                    </Text>
+                {text.rows.map((row) => (
+                  <View key={row.id} accessible style={styles.row}>
+                    <Text style={styles.goalName}>{row.name}</Text>
+                    <Text style={styles.change}>{row.dates}</Text>
+                    <Text style={styles.monthly}>{capitalized(row.monthly)}</Text>
                   </View>
                 ))}
               </View>
-            )}
+            ) : null}
             <View style={styles.buttons}>
               <Button
                 label="Garder mes plans"
@@ -96,7 +66,7 @@ export function RebalanceModal({
                 disabled={saving}
                 style={{ flex: 1 }}
               />
-              {proposal.possible ? (
+              {text.canApply ? (
                 <Button
                   label="Appliquer"
                   onPress={() => void apply()}
@@ -129,10 +99,8 @@ const styles = StyleSheet.create({
     letterSpacing: 1.1,
     textTransform: 'uppercase',
   },
-  title: { fontFamily: fonts.serifBold, color: colors.text, fontSize: 23, },
-  body: { color: colors.textSecondary, fontSize: 14, lineHeight: 20 },
-  warning: { backgroundColor: colors.banner, borderRadius: radius.field, padding: 12 },
-  warningText: { color: colors.text, fontSize: 14, lineHeight: 20, fontWeight: '700' },
+  title: { fontFamily: fonts.serifBold, color: colors.text, fontSize: 23 },
+  body: { color: colors.text, fontSize: 16, lineHeight: 23 },
   list: { gap: 8 },
   row: { backgroundColor: colors.cardSoft, borderRadius: radius.field, padding: 12 },
   goalName: { color: colors.text, fontSize: 15, fontWeight: '800' },

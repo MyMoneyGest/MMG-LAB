@@ -68,6 +68,12 @@ export function formatDate(date: Date | string): string {
   return `${d.getDate()} ${capitalize(MONTHS[d.getMonth()])} ${d.getFullYear()}`;
 }
 
+/** Dans une phrase : « 1er février 2028 », sans majuscule au mois. */
+export function formatLongDate(date: Date | string): string {
+  const d = typeof date === 'string' ? new Date(date) : date;
+  return `${formatReminderDay(d.getDate())} ${MONTHS[d.getMonth()]} ${d.getFullYear()}`;
+}
+
 /** Forme courte, pour les pastilles : « 10 Jan ». */
 export function formatDayMonth(date: Date | string): string {
   const d = typeof date === 'string' ? new Date(date) : date;

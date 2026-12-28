@@ -350,12 +350,17 @@ Dernière mise à jour : 2026-08-11 (Claude Code).
   `src/components/note-modal.tsx`). Pas de note sur un versement : la raison, c'est le projet.
 - **Réajustement volontaire** : après un nouveau solde, MMG recalcule les restes à financer et
   propose des dates cibles compatibles avec la capacité globale. L'utilisateur choisit
-  explicitement **Garder mes plans** ou **Appliquer**.
+  explicitement **Garder mes plans** ou **Appliquer**. La fenêtre « On ajuste ton rythme ? » parle
+  sans vocabulaire de banque : ce qu'il faudrait par mois pour garder la date, ce qui serait plus
+  confortable d'après le budget, et la date qui va avec. Un seul projet tient dans la phrase,
+  plusieurs ont une ligne chacun. Si le budget permet d'aller plus vite, elle le dit sans y
+  pousser ; si rien n'est à changer ou si aucune date ne tient, il ne reste que **Garder mes
+  plans** (`src/lib/rebalance-text.ts`, `npm run test:rebalance-text`).
 - **Où** : `src/components/amount-modal.tsx`, `src/components/balance-modal.tsx`,
   `src/components/rebalance-modal.tsx`, `src/components/recent-contribution-sheet.tsx`,
   `src/components/contribution-choice-sheet.tsx`, `src/lib/plan.ts` (`recentDeposits`,
   `contributionPlan`, `settleReminderCycle`, `estimatedGlobalBalance`,
-  `allocateGlobalBalance`, `buildGlobalRebalanceProposal`), `src/lib/actions.ts`.
+  `buildGlobalRebalanceProposal`), `src/lib/balance.ts`, `src/lib/actions.ts`.
 
 ## 9. Notifications locales + deep link (boucle de rétention)
 

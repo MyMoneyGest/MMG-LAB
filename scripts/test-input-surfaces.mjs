@@ -240,7 +240,8 @@ assert.match(budgetScreen, /if \(fixedCharges !== null\) setFixed\(/);
 assert.match(budgetScreen, /if \(variableExpenses !== null\) setVariable\(/);
 assert.match(rebalanceModal, /Garder mes plans/);
 assert.match(rebalanceModal, /Appliquer/);
-assert.match(rebalanceModal, /conserver ton ancien échéancier/);
+// Les phrases de cette fenêtre sont testées dans test-rebalance-text.mjs.
+assert.match(rebalanceModal, /rebalanceText\(proposal, reason, money\)/);
 assert.match(rebalanceModal, /loadingLabel="Application…"/);
 assert.match(budgetScreen, /buildGlobalRebalanceProposal\(goals, draft, undefined, currencyCode\)/);
 assert.match(budgetScreen, /<RebalanceModal/);

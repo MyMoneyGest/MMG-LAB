@@ -955,6 +955,8 @@ export interface GoalRebalanceProposal {
   proposedTargetDate: string;
   currentMonthly: number;
   proposedMonthly: number;
+  /** Montant fixé par la personne, mensualités égales, ou qui changent en route. */
+  rhythm: 'fixed' | 'stable' | 'varying';
 }
 
 export interface GlobalRebalanceProposal {
@@ -962,6 +964,8 @@ export interface GlobalRebalanceProposal {
   currentEffort: number;
   direction: 'accelerate' | 'relax';
   possible: boolean;
+  /** Les projets en cours, y compris ceux pour qui aucune date ne tient. */
+  projectCount: number;
   goals: GoalRebalanceProposal[];
 }
 
@@ -1058,6 +1062,12 @@ export function buildRebalanceProposalForCapacity(
       proposedTargetDate: target.date.toISOString(),
       currentMonthly: currentAmounts[index],
       proposedMonthly: target.monthly,
+      rhythm:
+        goalPlannedMonthly(goal) !== null
+          ? 'fixed'
+          : (goal.rhythm ?? 'stable') === 'stable'
+            ? 'stable'
+            : 'varying',
     });
   });
 
@@ -1066,6 +1076,7 @@ export function buildRebalanceProposalForCapacity(
     currentEffort: Math.round(currentEffort * 100) / 100,
     direction: capacity >= currentEffort ? 'accelerate' : 'relax',
     possible,
+    projectCount: active.length,
     goals: goalsProposal,
   };
 }
