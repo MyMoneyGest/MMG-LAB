@@ -67,6 +67,9 @@
     "test:split-goals": "node scripts/test-split-goals.mjs",
     "test:undo": "node scripts/test-undo.mjs",
     "test:withdraw-goals": "node scripts/test-withdraw-goals.mjs",
+    "test:gesture-note": "node scripts/test-gesture-note.mjs",
+    "test:withdraw-notice": "node scripts/test-withdraw-notice.mjs",
+    "test:small-amounts": "node scripts/test-small-amounts.mjs",
     "test": "for f in scripts/test-*.mjs; do node \"$f\" || exit 1; done"
   },
   "private": true

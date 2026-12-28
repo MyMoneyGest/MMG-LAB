@@ -101,7 +101,7 @@ assert.equal(maxAmountFor('JPY'), 10_000_000);
 assert.ok(2_000_000 < maxAmountFor('XAF')); // 2 M FCFA, l'exemple de l'app
 assert.ok(3_500 < maxAmountFor('EUR'));
 
-// Petites sommes en un geste : trois par devise, croissantes, et assez basses pour
+// Petites sommes sans repère (les échelons sont dans test-small-amounts) : trois par devise, croissantes, et assez basses pour
 // ne gêner personne (environ dix euros au plus, 2 000 FCFA valant trois euros).
 for (const [code, def] of Object.entries(CURRENCIES)) {
   assert.equal(def.smallAmounts.length, 3, code);

@@ -198,6 +198,8 @@ export interface Gesture {
   parts: GesturePart[];
   /** Le projet supprimé dont vient la somme, quand ce n'est pas un versement. */
   carriedFrom?: string;
+  /** La petite note d'un imprévu, quand la personne en a laissé une. */
+  note?: string;
 }
 
 /** Les derniers gestes, tous projets confondus, du plus récent au plus ancien. */
@@ -220,6 +222,7 @@ export function recentGestures(goals: readonly Goal[], limit: number = 3): Gestu
           amount: c.amount,
           parts: [part],
           ...(c.carriedFrom !== undefined ? { carriedFrom: c.carriedFrom } : {}),
+          ...(c.type === 'withdrawal' && c.note ? { note: c.note } : {}),
         });
       }
     }

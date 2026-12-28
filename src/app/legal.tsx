@@ -43,8 +43,8 @@ export default function LegalScreen() {
         <Text style={styles.title}>Données conservées sur ton téléphone</Text>
         <Text style={styles.paragraph}>
           Ton budget global, les noms et montants de tes projets, le support d'épargne que tu peux
-          indiquer, le solde réel que tu confirmes, sa répartition en enveloppes virtuelles et
-          l'historique de tes versements sont stockés localement sur ton téléphone. Les anciens
+          indiquer, le solde réel que tu confirmes, sa répartition en enveloppes virtuelles,
+          l'historique de tes versements et les petites notes de tes imprévus sont stockés localement sur ton téléphone. Les anciens
           retraits éventuellement enregistrés restent lisibles dans leur historique. Ces
           informations financières ne sont pas envoyées à Supabase et MMG ne collecte aucune
           donnée bancaire.
@@ -105,7 +105,7 @@ export default function LegalScreen() {
           message de l'erreur, l'endroit du code, l'écran concerné, l'heure et la version du
           système. Elle part à l'ouverture suivante, reliée au même identifiant d'installation.
           MMG retire d'abord du message ton prénom, les noms de tes projets, les lieux d'épargne
-          que tu as notés, les montants et tout autre nombre, sauf les codes d'erreur. Si la mesure
+          que tu as notés, les notes de tes imprévus, les montants et tout autre nombre, sauf les codes d'erreur. Si la mesure
           est coupée, cette note n'est ni envoyée ni conservée.
         </Text>
         <Text style={styles.paragraph}>

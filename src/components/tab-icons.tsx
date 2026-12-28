@@ -125,6 +125,20 @@ export function BoltIcon({ color }: { color: string }) {
   );
 }
 
+/** Un crayon : ici, on peut écrire. */
+export function PencilIcon({ color }: { color: string }) {
+  return (
+    <Svg width={ACTION_SIZE} height={ACTION_SIZE} viewBox="0 0 24 24" fill="none">
+      <Path
+        d="M4.5 19.5l1-4.2L16.2 4.6a1.8 1.8 0 0 1 2.5 0l.7.7a1.8 1.8 0 0 1 0 2.5L8.7 18.5z"
+        stroke={color}
+        strokeWidth={ACTION_STROKE}
+        strokeLinejoin="round"
+      />
+    </Svg>
+  );
+}
+
 export function ClockIcon({ color }: { color: string }) {
   return (
     <Svg width={SIZE} height={SIZE} viewBox="0 0 24 24" fill="none">

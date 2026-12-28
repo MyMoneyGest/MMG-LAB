@@ -38,7 +38,15 @@ export function setCrashScreen(screen: string): void {
 /** Tout ce que la personne a écrit elle-même et que l'app garde. */
 function personalWords(): (string | undefined)[] {
   const { userName, goals } = useStore.getState();
-  return [userName, ...goals.flatMap((goal) => [goal.name, goal.savingsLocation])];
+  return [
+    userName,
+    ...goals.flatMap((goal) => [
+      goal.name,
+      goal.savingsLocation,
+      // La note d'un imprévu, et le nom d'un projet supprimé dont la somme a été reprise.
+      ...(goal.contributions ?? []).flatMap((c) => [c.note, c.carriedFrom]),
+    ]),
+  ];
 }
 
 async function writeNote(error: unknown, componentStack?: string | null): Promise<void> {

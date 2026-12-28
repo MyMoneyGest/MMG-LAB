@@ -67,7 +67,7 @@ assert.match(screen, /const ordered = \[\.\.\.pending, \.\.\.\(active \? \[activ
 // Mis de côté sur objectif, l'état du mois, le petit anneau à la teinte de la fiche.
 assert.match(screen, /<Text style=\{styles\.rowSaved\}>\{glance\(saved\)\}<\/Text> sur \{glance\(goal\.targetAmount\)\}/);
 assert.match(screen, /const status = statusLine\(overviewStatus\(goal, now, currencyCode\), glance\);/);
-assert.match(screen, /<MiniRing\s+pct=\{progressPct\(goal\)\}\s+text=\{pctLabel\}\s+refill=\{refill\}\s+paused=\{!ringsVisible\}/);
+assert.match(screen, /<MiniRing\s+pct=\{withdrawNotice\?\.rings\[goal\.id\]\?\.pct \?\? progressPct\(goal\)\}\s+text=\{withdrawNotice\?\.rings\[goal\.id\]\?\.text \?\? pctLabel\}\s+refill=\{refill\}\s+paused=\{!ringsVisible\}/);
 assert.match(screen, /const color = progressColor\(target\);/);
 // Les six états, du plus pressant au plus calme, sans mentir sur le rappel.
 assert.match(screen, /text: '✓ Objectif atteint', tone: colors\.success/);
@@ -217,7 +217,7 @@ assert.match(withdraw, /par mois · \$\{end\}\$\{back\(effect\.reopened\)\}/);
 assert.match(withdraw, /Date cible dépassée · /);
 assert.match(withdraw, /« Annuler cette opération » rendra le plan d'avant\./);
 // Puis la confirmation, et l'inverse du geste (lot C).
-assert.match(withdraw, /await confirmSplitWithdrawal\(\s*impactRows\.map\(\(row\) => \(\{\s*goalId: row\.line\.goalId,\s*amount: row\.line\.part,\s*\.\.\.\(row\.plan \? \{ plan: row\.plan \} : \{\}\),\s*\}\)\)\s*\)/);
+assert.match(withdraw, /await confirmSplitWithdrawal\(\s*impactRows\.map\(\(row\) => \(\{\s*goalId: row\.line\.goalId,\s*amount: row\.line\.part,\s*\.\.\.\(row\.plan \? \{ plan: row\.plan \} : \{\}\),\s*\}\)\),\s*note\s*\)/);
 assert.match(withdraw, /title="Imprévu enregistré"/);
 assert.match(withdraw, /Solde après cet imprévu · \{money\(row\.after\)\}/);
 assert.match(withdraw, /<Text style=\{styles\.undoLinkText\}>Annuler cette opération<\/Text>/);

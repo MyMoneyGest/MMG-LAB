@@ -48,7 +48,7 @@ assert.match(goal, /const showRing = \(\) => scrollRef\.current\?\.scrollTo\(\{ 
 assert.match(goal, /onLeave=\{showRing\}/);
 assert.match(closing, /setGain\(\{ amount: confirmation\.amount, from: ringBefore\.pct \}\)/);
 assert.match(goal, /if \(!noted\) setRingBefore\(null\)/, "un versement qui échoue ne bloque pas l'anneau");
-assert.match(goal, /text: ringBefore \|\| hideAmounts \? undefined : `\+ /, "montants masqués : le gain ne s'écrit pas");
+assert.match(goal, /text:\s*heldRing \|\| hideAmounts\s*\? undefined\s*: `\$\{gain\.amount < 0 \? '−' : '\+'\} /, "montants masqués : le gain ne s'écrit pas");
 assert.match(read('src/components/ui.tsx'), /target > from && target < 100/, 'la part ajoutée, jamais une part retirée');
 assert.match(read('src/components/ring-progress.ts'), /&& !reduced/, 'réduire les animations : rien ne se rejoue');
 

@@ -86,6 +86,13 @@ export interface Contribution {
    * `splitId`.
    */
   carriedFrom?: string;
+  /**
+   * La petite note d'un imprévu, en texte libre (28/12/2026). Toutes les parts
+   * d'un même geste la portent. Elle reste sur le téléphone et dans la
+   * sauvegarde : jamais dans la mesure, les notifications ou une note de panne.
+   * Facultatif, comme `splitId`.
+   */
+  note?: string;
 }
 
 export interface BalanceSnapshot {

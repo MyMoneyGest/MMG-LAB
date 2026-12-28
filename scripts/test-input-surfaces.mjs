@@ -52,7 +52,7 @@ for (const file of surfaces) {
     }
   }
 }
-assert.equal(sheets, 12, 'toutes les fenêtres à feuille doivent être contrôlées');
+assert.equal(sheets, 13, 'toutes les fenêtres à feuille doivent être contrôlées');
 // La fenêtre commune n'enferme plus sa carte : son fond est à côté, muet pour
 // VoiceOver, et la carte n'a rien à retenir (27/12/2026, sinon la question
 // qu'elle porte ne défilait pas).
@@ -62,7 +62,7 @@ assert.match(
   appDialogSource,
   /<Pressable\s+accessible=\{false\}\s+style=\{StyleSheet\.absoluteFill\}[\s\S]*?\/>\s*<Animated\.View\s+accessibilityViewIsModal/
 );
-assert.equal(dismissingSheets, 7, 'les sept fenêtres à champ terminent la saisie');
+assert.equal(dismissingSheets, 8, 'les huit fenêtres à champ terminent la saisie');
 assert.match(ui, /export const dismissKeyboard = \(\) => Keyboard\.dismiss\(\);/);
 assert.match(ui, /export function Button\([\s\S]*?<Pressable\s+accessibilityRole="button"/);
 
@@ -90,7 +90,13 @@ assert.match(
   ui,
   /<View\s+pointerEvents="none"\s+accessibilityElementsHidden\s+importantForAccessibility="no-hide-descendants"\s+style=\{styles\.fieldPlaceholderWrap\}>/,
 );
-assert.match(ui, /<Text style=\{\[styles\.fieldInput, styles\.fieldPlaceholder, style\]\} numberOfLines=\{1\}>/);
+assert.match(
+  ui,
+  /<Text\s+style=\{\[\s*styles\.fieldInput,\s*styles\.fieldPlaceholder,[\s\S]{0,140}?style,\s*\]\}\s+numberOfLines=\{1\}>/
+);
+// Un mot libre : crayon et exemple léger, décalés ensemble pour que le texte tapé prenne sa place.
+assert.match(ui, /style=\{\[styles\.fieldInput, freeText && styles\.fieldInputFree, style\]\}/);
+assert.match(ui, /<View pointerEvents="none" style=\{styles\.fieldPencil\}>\s*<PencilIcon/);
 // Le nom d'un projet est nettoyé comme le prénom : sans blanc autour, un seul
 // espace entre les mots, même collé avec des sauts de ligne.
 assert.match(newGoal, /name: tidyText\(name\)/);

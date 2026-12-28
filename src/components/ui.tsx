@@ -38,6 +38,7 @@ import Svg, { Circle } from 'react-native-svg';
 import { colors, fonts, progressColor, radius, spacing } from '@/constants/theme';
 import { fitFontSize, formatDate } from '@/lib/format';
 import { useRingProgress } from './ring-progress';
+import { PencilIcon } from './tab-icons';
 
 const KeyboardScrollContext = createContext<(target: number) => void>(() => {});
 const KEYBOARD_FIELD_GAP = 64;
@@ -272,6 +273,8 @@ export function Field({
   onFocus,
   style,
   placeholder,
+  freeText = false,
+  wrapStyle,
   ...inputProps
 }: TextInputProps & {
   label?: string;
@@ -279,6 +282,13 @@ export function Field({
   labelAccessory?: ReactNode;
   suffix?: string;
   error?: string | null;
+  /**
+   * Un mot libre et facultatif : un crayon et un exemple léger, pour qu'on voie
+   * qu'on peut écrire et que rien n'est encore écrit (Patrick, 28/12/2026).
+   */
+  freeText?: boolean;
+  /** Le cadre du champ, par exemple en blanc quand la carte est déjà teintée. */
+  wrapStyle?: StyleProp<ViewStyle>;
 }) {
   const [focused, setFocused] = useState(false);
   const revealFocusedField = useContext(KeyboardScrollContext);
@@ -303,6 +313,7 @@ export function Field({
       <View
         style={[
           styles.fieldWrap,
+          wrapStyle,
           focused && styles.fieldWrapFocused,
           Boolean(error) && styles.fieldWrapError,
         ]}>
@@ -310,7 +321,7 @@ export function Field({
           placeholder={inputProps.value === undefined ? placeholder : undefined}
           placeholderTextColor={colors.textSecondary}
           selectionColor={colors.accent}
-          style={[styles.fieldInput, style]}
+          style={[styles.fieldInput, freeText && styles.fieldInputFree, style]}
           onFocus={(event) => {
             setFocused(true);
             revealFocusedField(event.nativeEvent.target);
@@ -330,9 +341,23 @@ export function Field({
             accessibilityElementsHidden
             importantForAccessibility="no-hide-descendants"
             style={styles.fieldPlaceholderWrap}>
-            <Text style={[styles.fieldInput, styles.fieldPlaceholder, style]} numberOfLines={1}>
+            <Text
+              style={[
+                styles.fieldInput,
+                styles.fieldPlaceholder,
+                freeText && styles.fieldInputFree,
+                freeText && styles.fieldPlaceholderFree,
+                style,
+              ]}
+              numberOfLines={1}>
               {placeholder}
             </Text>
+          </View>
+        ) : null}
+        {freeText ? (
+          // Posé sur le champ, hors toucher : le crayon aussi ouvre le clavier.
+          <View pointerEvents="none" style={styles.fieldPencil}>
+            <PencilIcon color={colors.accent} />
           </View>
         ) : null}
         {suffix ? <Text style={styles.fieldSuffix}>{suffix}</Text> : null}
@@ -411,7 +436,8 @@ export function ProgressRing({
   /**
    * Juste après un versement : « + 100 € » prend un instant la place du libellé, et la
    * part ajoutée depuis `from` se dessine en vert. De 33 à 38 %, l'avancée seule passait
-   * inaperçue.
+   * inaperçue. Après un imprévu, le même mouvement dans l'autre sens, sans vert ni rouge :
+   * « le but n'est pas de culpabiliser » (Patrick, 28/12/2026).
    */
   gain?: { from: number; text?: string };
   /** cf. useDailyRefill */
@@ -472,6 +498,9 @@ export function ProgressRing({
     strokeDashoffset: circumference - (Math.min(progress.value, from) / 100) * circumference,
   }));
 
+  // La part retirée : un rosé posé sous l'anneau, qu'il découvre en reculant.
+  const animatedLeftProps = useAnimatedProps(() => ({ opacity: cover.value * 0.45 }));
+
   return (
     <View style={[styles.ringContainer, { width: size, height: size }]}>
       <Svg width={size} height={size}>
@@ -483,6 +512,21 @@ export function ProgressRing({
           strokeWidth={strokeWidth}
           fill="none"
         />
+        {target < from ? (
+          <AnimatedCircle
+            cx={size / 2}
+            cy={size / 2}
+            r={radiusPx}
+            stroke={colors.cardSoftBorder}
+            strokeWidth={strokeWidth}
+            fill="none"
+            strokeDasharray={circumference}
+            strokeDashoffset={circumference * (1 - from / 100)}
+            animatedProps={animatedLeftProps}
+            strokeLinecap="round"
+            transform={`rotate(-90 ${size / 2} ${size / 2})`}
+          />
+        ) : null}
         <AnimatedCircle
           cx={size / 2}
           cy={size / 2}
@@ -545,7 +589,7 @@ export function ProgressRing({
           entering={RING_TEXT_IN}
           numberOfLines={1}
           maxFontSizeMultiplier={scale}
-          style={[styles.ringAmountLabel, gain?.text ? styles.ringGain : null]}>
+          style={[styles.ringAmountLabel, gain?.text ? (gain.from > target ? styles.ringLeft : styles.ringGain) : null]}>
           {gain?.text ?? amountLabel}
         </Animated.Text>
         <Animated.Text
@@ -669,6 +713,9 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   fieldPlaceholder: { flex: 0, color: colors.textSecondary },
+  fieldInputFree: { paddingLeft: 24 },
+  fieldPlaceholderFree: { fontFamily: fonts.sansRegular },
+  fieldPencil: { position: 'absolute', left: 12, top: 0, bottom: 0, justifyContent: 'center' },
   fieldSuffix: { fontSize: 13, fontWeight: '800', color: colors.textSecondary, marginLeft: 8 },
   fieldError: { color: colors.accent, fontSize: 13, marginTop: 5, fontWeight: '600' },
   dateTrigger: { justifyContent: 'space-between', paddingVertical: 12 },
@@ -697,6 +744,7 @@ const styles = StyleSheet.create({
     fontVariant: ['tabular-nums'],
   },
   ringGain: { fontFamily: fonts.sansBold, color: colors.success },
+  ringLeft: { fontFamily: fonts.sansBold, color: colors.textSecondary },
   ringAmountLabel: {
     fontFamily: fonts.sansRegular,
     fontSize: 12,

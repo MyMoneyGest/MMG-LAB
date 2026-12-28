@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { colors, type } from '@/constants/theme';
-import { undoByKey } from '@/lib/actions';
+import { setWithdrawalNote, undoByKey } from '@/lib/actions';
 import { formatDate, formatMonth } from '@/lib/format';
 import {
   allGestures,
@@ -16,6 +16,7 @@ import type { Gesture } from '@/lib/overview';
 import { useStore } from '@/lib/store';
 import { useMoney } from '@/lib/use-money';
 import { AppDialog } from './app-dialog';
+import { NoteModal } from './note-modal';
 import { Card } from './ui';
 
 // L'historique tous projets confondus (« Tout voir » de la maquette V02) :
@@ -29,6 +30,10 @@ import { Card } from './ui';
 // Un geste absorbé par un solde réel confirmé depuis ne s'annule plus :
 // le solde l'ignore déjà, l'annuler ne changerait rien et ferait mentir
 // l'historique. La ligne le dit, sans lien.
+//
+// Un imprévu porte une petite note facultative (28/12/2026), qui s'ajoute, se
+// change ou se retire d'ici, y compris sur ceux d'avant : sur le moment, on n'a
+// pas toujours envie d'écrire.
 //
 // La liste vit ici pour servir deux endroits : l'onglet « Historique » de
 // l'écran d'ensemble et l'écran `/history`, que la fiche ouvre sur ce seul
@@ -49,6 +54,7 @@ export function HistoryList({
   const [openKey, setOpenKey] = useState<string | null>(null);
   const [undoAsk, setUndoAsk] = useState<Gesture | null>(null);
   const [undoing, setUndoing] = useState(false);
+  const [noteFor, setNoteFor] = useState<Gesture | null>(null);
 
   const filterGoal = goalId ? (goals.find((goal) => goal.id === goalId) ?? null) : null;
   const gestures = allGestures(goals, filterGoal?.id);
@@ -90,6 +96,9 @@ export function HistoryList({
       ) : (
         <Text style={styles.hint}>
           Du plus récent au plus ancien. Touche une opération pour voir son détail ou l'annuler.
+          {gestures.some((gesture) => gesture.kind === 'withdrawal')
+            ? ' Sur un imprévu, tu peux aussi laisser une petite note.'
+            : ''}
         </Text>
       )}
 
@@ -110,13 +119,18 @@ export function HistoryList({
                   <Pressable
                     accessibilityRole="button"
                     accessibilityState={{ expanded: open }}
-                    accessibilityLabel={`${gestureTitle(gesture)}, ${formatDate(gesture.date)}, ${who}, ${out ? 'moins' : 'plus'} ${glance(gesture.amount)}`}
+                    accessibilityLabel={`${gestureTitle(gesture)}${gesture.note ? `, ${gesture.note}` : ''}, ${formatDate(gesture.date)}, ${who}, ${out ? 'moins' : 'plus'} ${glance(gesture.amount)}`}
                     accessibilityHint={open ? 'Replie le détail' : 'Ouvre le détail'}
                     onPress={() => setOpenKey(open ? null : gesture.key)}
                     style={({ pressed }) => [styles.opRow, pressed && styles.pressed]}>
                     <View style={[styles.opDot, { backgroundColor: color }]} />
                     <View style={styles.opCopy}>
                       <Text style={styles.opTitle}>{gestureTitle(gesture)}</Text>
+                      {gesture.note ? (
+                        <Text numberOfLines={open ? undefined : 1} style={styles.opNote}>
+                          {gesture.note}
+                        </Text>
+                      ) : null}
                       <Text numberOfLines={1} style={styles.opSub}>
                         {formatDate(gesture.date)} · {who}
                       </Text>
@@ -141,6 +155,17 @@ export function HistoryList({
                             </View>
                           ))
                         : null}
+                      {out ? (
+                        <Pressable
+                          accessibilityRole="button"
+                          hitSlop={8}
+                          onPress={() => setNoteFor(gesture)}
+                          style={({ pressed }) => [styles.undoLink, pressed && styles.pressed]}>
+                          <Text style={styles.undoLinkText}>
+                            {gesture.note ? 'Modifier la note' : 'Ajouter une note'}
+                          </Text>
+                        </Pressable>
+                      ) : null}
                       {undoable ? (
                         <Pressable
                           accessibilityRole="button"
@@ -163,6 +188,15 @@ export function HistoryList({
         </View>
       ))}
 
+      <NoteModal
+        visible={noteFor !== null}
+        currentNote={noteFor?.note}
+        onConfirm={(text) => {
+          if (noteFor) setWithdrawalNote(noteFor.key, text);
+          setNoteFor(null);
+        }}
+        onClose={() => setNoteFor(null)}
+      />
       <AppDialog
         visible={undoAsk !== null}
         tone="danger"
@@ -234,6 +268,7 @@ const styles = StyleSheet.create({
   opCopy: { flex: 1, gap: 2 },
   opTitle: { ...type.bodyStrong, color: colors.text },
   opSub: { ...type.label, color: colors.textSecondary },
+  opNote: { ...type.label, color: colors.text },
   opAmount: { ...type.bodyStrong, fontVariant: ['tabular-nums'] },
   detail: { paddingLeft: 22, paddingBottom: 12, gap: 6 },
   part: { flexDirection: 'row', justifyContent: 'space-between', gap: 12 },

@@ -57,6 +57,21 @@ const base = {
 const deposit = (id, amount, date, extra = {}) => ({ id, type: 'deposit', amount, date: date.toISOString(), ...extra });
 const withdrawal = (id, amount, date) => ({ id, type: 'withdrawal', amount, date: date.toISOString() });
 
+// La note d'un imprévu suit le geste, une fois pour toutes ses parts (28/12/2026).
+{
+  const part = (id, name) => ({
+    ...base,
+    id,
+    name,
+    contributions: [{ ...withdrawal(`w-${id}`, 20, now), splitId: 'event-1', note: 'Santé' }],
+  });
+  const [gesture] = recentGestures([part('a', 'A'), part('b', 'B')]);
+  assert.equal(gesture.note, 'Santé');
+  assert.equal(gesture.parts.length, 2);
+  const plain = { ...base, id: 'c', name: 'C', contributions: [withdrawal('w', 20, now)] };
+  assert.equal('note' in recentGestures([plain])[0], false);
+}
+
 const voiture = {
   ...base,
   id: 'voiture',

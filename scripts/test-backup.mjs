@@ -3,12 +3,16 @@ import fs from 'node:fs';
 import path from 'node:path';
 import ts from 'typescript';
 
-const source = fs.readFileSync(path.join(process.cwd(), 'src/lib/backup.ts'), 'utf8');
-const compiled = ts.transpileModule(source, {
-  compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
-}).outputText;
-const loaded = { exports: {} };
-new Function('exports', 'module', 'require', compiled)(loaded.exports, loaded, () => ({}));
+function load(file) {
+  const compiled = ts.transpileModule(fs.readFileSync(path.join(process.cwd(), file), 'utf8'), {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+  }).outputText;
+  const mod = { exports: {} };
+  const req = (spec) => (spec === './gesture-note' ? load('src/lib/gesture-note.ts').exports : {});
+  new Function('exports', 'module', 'require', compiled)(mod.exports, mod, req);
+  return mod;
+}
+const loaded = load('src/lib/backup.ts');
 
 const {
   BACKUP_FORMAT,
@@ -133,6 +137,7 @@ const imprevu = {
   amount: 30,
   date: '2026-12-26T10:00:00.000Z',
   splitId: 'split-2026-12-26-b',
+  note: 'Réparation du téléphone',
 };
 const avecGestes = buildBackup(
   { ...data, goals: [{ ...goal, contributions: [...goal.contributions, partagee, imprevu] }] },
@@ -148,6 +153,8 @@ assert.equal(part.allocation, 'surplus');
 assert.equal(retrait.type, 'withdrawal');
 assert.equal(retrait.amount, 30);
 assert.equal(retrait.splitId, 'split-2026-12-26-b');
+assert.equal(retrait.note, 'Réparation du téléphone', 'la note voyage avec la sauvegarde');
+assert.equal('note' in part, false);
 
 // --- Nom de fichier ---------------------------------------------------------
 // Daté à la minute : deux sauvegardes du même jour ne s'écrasent pas.

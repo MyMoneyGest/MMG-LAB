@@ -178,13 +178,8 @@ const nudgeAction = actions.match(
 )?.[0];
 assert.ok(nudgeAction, 'le choix du rythme des petits points doit exister');
 assert.doesNotMatch(nudgeAction, /track\(/);
-// Une petite somme est un versement comme un autre pour la mesure, sans son montant.
-const smallAmount = actions.match(/export async function logSmallAmount[\s\S]*?\n}/)?.[0];
-assert.ok(smallAmount);
-assert.match(smallAmount, /metadata: \{ type: 'deposit', goalId: goal\.id, source: 'small_amount' \}/);
-// Toujours un surplus : deux euros ne doivent jamais solder un mois en attente.
-assert.match(smallAmount, /'surplus'\s*\)/);
-assert.doesNotMatch(smallAmount, /settleReminderCycle|contributionPlan|cycleId/);
+// Une petite somme est un versement comme un autre pour la mesure : même chemin, sa source à elle.
+assert.match(goalScreen, /amount === pickedAmount\s*\? 'small_amount'\s*: 'custom_amount'/);
 // notifications.ts ne trace QUE l'affichage d'un petit point, et jamais un signal
 // de rétention (app_open / reminder_opened restent dans _layout).
 assert.match(notifications, /track\('nudge_shown'/);

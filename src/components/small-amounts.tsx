@@ -1,48 +1,26 @@
-import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { colors, radius, type } from '@/constants/theme';
-import { logSmallAmount, undoSmallAmount } from '@/lib/actions';
-import { remainingAmount } from '@/lib/plan';
-import { useStore } from '@/lib/store';
-import type { Goal } from '@/lib/types';
 import { useMoney } from '@/lib/use-money';
 
-const UNDO_MS = 8000;
-
 /**
- * Noter une petite somme en un geste, pour que chaque visite serve à quelque
- * chose. Aucune question, aucun écran : on touche, c'est noté, et un « Annuler »
- * reste là quelques secondes. La réponse s'affiche ici même et non en haut de
- * page, où la personne ne regarde pas.
+ * Trois petites sommes à portée de doigt, pour que chaque visite serve à quelque
+ * chose. Un toucher ne note rien : il ouvre la fenêtre du montant, déjà remplie, puis
+ * tout se passe comme pour un autre versement (Patrick, 28/12/2026 : « si tu cliques
+ * par erreur, ça te modifie ton plan », « le parcours doit être pareil »).
  */
-export function SmallAmounts({ goal, title }: { goal: Goal; title?: string }) {
-  const { currency, money } = useMoney();
-  const [saving, setSaving] = useState(false);
-  const [last, setLast] = useState<{ id: string; amount: number } | null>(null);
-
-  useEffect(() => {
-    if (!last) return;
-    const timer = setTimeout(() => setLast(null), UNDO_MS);
-    return () => clearTimeout(timer);
-  }, [last]);
-
-  // La somme qui finit le projet passe par le grand bouton : atteindre son
-  // objectif mérite son écran, pas une ligne discrète.
-  const amounts = currency.smallAmounts.filter((amount) => amount < remainingAmount(goal));
-
-  const run = async (work: (current: Goal) => Promise<void>) => {
-    const current = useStore.getState().goals.find((candidate) => candidate.id === goal.id);
-    if (saving || !current) return;
-    setSaving(true);
-    try {
-      await work(current);
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  if (!amounts.length && !last) return null;
+export function SmallAmounts({
+  amounts,
+  title,
+  onPick,
+}: {
+  /** Déjà à la mesure du projet (cf. `smallAmountsFor`). */
+  amounts: readonly number[];
+  title?: string;
+  onPick: (amount: number) => void;
+}) {
+  const { money } = useMoney();
+  if (!amounts.length) return null;
 
   return (
     <View style={styles.box}>
@@ -53,37 +31,12 @@ export function SmallAmounts({ goal, title }: { goal: Goal; title?: string }) {
             key={amount}
             accessibilityRole="button"
             accessibilityLabel={`Noter ${money(amount)} mis de côté`}
-            accessibilityState={{ disabled: saving }}
-            disabled={saving}
-            onPress={() =>
-              void run(async (current) => {
-                const contribution = await logSmallAmount(current, amount);
-                setLast({ id: contribution.id, amount });
-              })
-            }
+            onPress={() => onPick(amount)}
             style={({ pressed }) => [styles.chip, pressed && styles.chipPressed]}>
             <Text style={styles.chipText}>+ {money(amount)}</Text>
           </Pressable>
         ))}
       </View>
-      {last ? (
-        <View accessibilityLiveRegion="polite" style={styles.done}>
-          <Text style={styles.doneText}>✓ {money(last.amount)} notés</Text>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={`Annuler les ${money(last.amount)} notés`}
-            disabled={saving}
-            hitSlop={10}
-            onPress={() =>
-              void run(async (current) => {
-                await undoSmallAmount(current, last.id);
-                setLast(null);
-              })
-            }>
-            <Text style={styles.undo}>Annuler</Text>
-          </Pressable>
-        </View>
-      ) : null}
     </View>
   );
 }
@@ -105,14 +58,4 @@ const styles = StyleSheet.create({
   },
   chipPressed: { opacity: 0.6 },
   chipText: { ...type.bodyStrong, color: colors.accent },
-  done: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 12,
-  },
-  // Pas en vert : à cette taille, `success` ne se lit pas assez (contraste 2,8).
-  doneText: { ...type.labelStrong, color: colors.text },
-  undo: { ...type.labelStrong, color: colors.accent, textDecorationLine: 'underline' },
 });

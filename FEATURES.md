@@ -328,6 +328,16 @@ Dernière mise à jour : 2026-08-11 (Claude Code).
   part confirmée de l'estimation produite par les versements plus récents. Un snapshot devient
   la nouvelle base : l'ancien historique n'est pas recompté. La création ou suppression d'une
   enveloppe après ce snapshot ne modifie pas artificiellement le total global.
+- **Retour après un imprévu** (Patrick, 28/12/2026) : une petite fenêtre « C'est noté » dit que ça
+  arrive et comment le projet continue (montant par mois, mois d'arrivée). Une seule fois, et jamais
+  pour un imprévu annulé entre-temps. Une fois lue, la page est sur l'anneau, qui recule avec « − 50 € »
+  comme il avance après un versement ; sans rouge, le but n'est pas de culpabiliser.
+- **Note d'un imprévu** (Patrick, 28/12/2026) : sous le montant, « C'était pour quoi ? », facultatif,
+  60 caractères. Elle se lit sous « Imprévu » dans les dernières opérations, l'historique complet et
+  l'historique du projet ; en touchant l'imprévu dans l'historique complet, elle s'ajoute, se change ou
+  se retire, y compris sur les anciens. Elle reste sur le téléphone et dans la sauvegarde : jamais dans
+  la mesure ni les notifications, et retirée d'une note de panne (`src/lib/gesture-note.ts`,
+  `src/components/note-modal.tsx`). Pas de note sur un versement : la raison, c'est le projet.
 - **Réajustement volontaire** : après un nouveau solde, MMG recalcule les restes à financer et
   propose des dates cibles compatibles avec la capacité globale. L'utilisateur choisit
   explicitement **Garder mes plans** ou **Appliquer**.
@@ -415,10 +425,13 @@ Dernière mise à jour : 2026-08-11 (Claude Code).
     des messages en double pourraient partir sans que personne ne sache les annuler.
   - **Mesure (`nudge_shown`)** : tracé avec son déclencheur (`first_weeks`, `weekly`, `three_days`, `season`),
     **jamais compté comme rétention** (cf. `retention-queries.sql`).
-- **Petite somme en un geste** (`small-amounts.tsx`, 25/12/2026) : trois pastilles sur la fiche, 2, 5
-  et 10 en euros ou dollars, 500, 1 000 et 2 000 en FCFA. On touche, c'est noté, « Annuler » reste
-  huit secondes. **Toujours un supplément** : deux euros ne soldent jamais un mois en attente. Une
-  pastille qui finirait le projet n'est pas proposée, atteindre son objectif passe par le grand bouton.
+- **Petites sommes** (`small-amounts.tsx`, 25/12/2026, revues le 28/12/2026) : trois pastilles sur la
+  fiche, à la mesure de ce qui est prévu par mois. Des échelons fixes (`smallAmountTiers`) : pour
+  66,59 €, 10, 20 et 30 € ; pour 600 €, 100, 200 et 300 € ; pour 40 000 FCFA, 5 000, 10 000 et 15 000.
+  En épargne libre, la moyenne mise par mois sert de repère ; sans aucun versement, 2, 5 et 10 €
+  (500, 1 000 et 2 000 FCFA). Un toucher ne note rien : il ouvre la fenêtre du montant déjà remplie,
+  puis le parcours est celui d'« Autre montant », jusqu'à « C'est noté ». Une petite somme ne solde
+  jamais un mois en attente. Une pastille qui finirait le projet n'est pas proposée.
 - **Ouverture normale de l'app** : si un rappel est encore dans le tiroir Android, MMG le retire
   puis affiche une fenêtre compacte au-dessus de l'écran courant avec **Fait**, **Modifier**,
   **Reporter** et **Fermer pour le moment**. Plusieurs rappels sont mis en file sans doublon.

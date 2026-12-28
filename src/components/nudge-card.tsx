@@ -1,7 +1,7 @@
 import { StyleSheet, Text, View } from 'react-native';
 
 import { colors, radius, type } from '@/constants/theme';
-import type { Goal, NudgeStep } from '@/lib/types';
+import type { NudgeStep } from '@/lib/types';
 import { SmallAmounts } from './small-amounts';
 import { Button } from './ui';
 
@@ -48,14 +48,18 @@ const COPY: Record<CardStep, { title: string; body: string; action?: string }> =
  * chercher quoi faire.
  */
 export function NudgeCard({
-  goal,
+  amounts,
   step,
   onAction,
+  onPick,
   onDismiss,
 }: {
-  goal: Goal;
+  /** Les petites sommes de ce projet. */
+  amounts: readonly number[];
   step: CardStep;
   onAction: () => void;
+  /** Une petite somme touchée : la fiche ouvre la fenêtre du montant. */
+  onPick: (amount: number) => void;
   onDismiss: () => void;
 }) {
   const { title, body, action } = COPY[step];
@@ -64,7 +68,7 @@ export function NudgeCard({
       <Text style={styles.eyebrow}>Petit point</Text>
       <Text style={styles.title}>{title}</Text>
       <Text style={styles.body}>{body}</Text>
-      {action ? null : <SmallAmounts goal={goal} />}
+      {action ? null : <SmallAmounts amounts={amounts} onPick={onPick} />}
       <View style={styles.buttons}>
         {action ? <Button label={action} onPress={onAction} /> : null}
         <Button label={action ? 'Plus tard' : 'Fermer'} variant="secondary" onPress={onDismiss} />

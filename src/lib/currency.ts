@@ -30,10 +30,17 @@ export interface CurrencyDef {
    */
   maxAmount: number;
   /**
-   * Petites sommes proposées en un geste. Volontairement basses : elles doivent
-   * parler à quelqu'un qui n'a presque rien à mettre de côté ce jour-là.
+   * Petites sommes proposées tant qu'on ne sait rien du rythme de la personne ;
+   * ensuite, `smallAmountsFor` les met à sa mesure. Volontairement basses : elles
+   * doivent parler à quelqu'un qui n'a presque rien à mettre de côté ce jour-là.
    */
   smallAmounts: number[];
+  /**
+   * Les échelons des petites sommes, du plus haut au plus bas : « à partir de tant
+   * prévu par mois, on propose ces trois-là » (Patrick, 28/12/2026 : pas 2 € à qui met
+   * 600 € par mois). La troisième ne dépasse jamais la moitié du mois, sauf tout en bas.
+   */
+  smallAmountTiers: readonly (readonly [fromMonthly: number, amounts: readonly number[]])[];
   /**
    * Unités rondes des montants que l'app PROPOSE, « à partir de tant, par tant »,
    * de la plus grande à la plus petite. Personne ne met 13 636 francs de côté :
@@ -44,6 +51,27 @@ export interface CurrencyDef {
   roundSteps: readonly (readonly [from: number, step: number])[];
 }
 
+const EURO_SIZED_TIERS: CurrencyDef['smallAmountTiers'] = [
+  [1_200, [200, 400, 600]],
+  [600, [100, 200, 300]],
+  [300, [50, 100, 150]],
+  [120, [20, 40, 60]],
+  [60, [10, 20, 30]],
+  [30, [5, 10, 15]],
+  [0, [1, 2, 5]],
+];
+
+const FCFA_TIERS: CurrencyDef['smallAmountTiers'] = [
+  [600_000, [100_000, 200_000, 300_000]],
+  [300_000, [50_000, 100_000, 150_000]],
+  [150_000, [25_000, 50_000, 75_000]],
+  [60_000, [10_000, 20_000, 30_000]],
+  [30_000, [5_000, 10_000, 15_000]],
+  [15_000, [2_000, 4_000, 6_000]],
+  [5_000, [500, 1_000, 2_000]],
+  [0, [200, 500, 1_000]],
+];
+
 export const CURRENCIES: Record<CurrencyCode, CurrencyDef> = {
   EUR: {
     code: 'EUR',
@@ -53,6 +81,7 @@ export const CURRENCIES: Record<CurrencyCode, CurrencyDef> = {
     hideZeroDecimals: true,
     maxAmount: 10_000_000,
     smallAmounts: [2, 5, 10],
+    smallAmountTiers: EURO_SIZED_TIERS,
     roundSteps: [],
     name: 'Euro',
   },
@@ -65,6 +94,7 @@ export const CURRENCIES: Record<CurrencyCode, CurrencyDef> = {
     hideZeroDecimals: true,
     maxAmount: 5_000_000_000,
     smallAmounts: [500, 1000, 2000],
+    smallAmountTiers: FCFA_TIERS,
     roundSteps: [
       [500_000, 10_000],
       [100_000, 5_000],
@@ -86,6 +116,7 @@ export const CURRENCIES: Record<CurrencyCode, CurrencyDef> = {
     hideZeroDecimals: true,
     maxAmount: 5_000_000_000,
     smallAmounts: [500, 1000, 2000],
+    smallAmountTiers: FCFA_TIERS,
     roundSteps: [
       [500_000, 10_000],
       [100_000, 5_000],
@@ -107,6 +138,7 @@ export const CURRENCIES: Record<CurrencyCode, CurrencyDef> = {
     hideZeroDecimals: false,
     maxAmount: 10_000_000,
     smallAmounts: [2, 5, 10],
+    smallAmountTiers: EURO_SIZED_TIERS,
     roundSteps: [],
     name: 'Dollar US',
   },

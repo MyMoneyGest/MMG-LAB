@@ -128,7 +128,6 @@ assert.deepEqual(contributionsOfGesture([voiture], ''), []);
 // --- Le chemin d'orchestration (forme de la source) -------------------------
 const actions = read('src/lib/actions.ts');
 const store = read('src/lib/store.ts');
-const smallAmounts = read('src/components/small-amounts.tsx');
 
 // Un seul chemin pour effacer un versement, et il rouvre les cycles.
 const honest = actions.match(/async function removeContributionsHonestly[\s\S]*?\n}/)?.[0];
@@ -156,10 +155,7 @@ const single = actions.match(/export async function undoContribution\([\s\S]*?\n
 assert.ok(single, 'undoContribution doit exister');
 assert.match(single, /removeContributionsHonestly\(goal\.id, \[contributionId\]\)/);
 
-// L'annulation d'une petite somme emprunte le même chemin, sans exception.
-const small = actions.match(/export async function undoSmallAmount[\s\S]*?\n}/)?.[0];
-assert.ok(small);
-assert.match(small, /await undoContribution\(goal, contributionId\)/);
-assert.match(smallAmounts, /undoSmallAmount\(current, last\.id\)/, 'les pastilles appellent toujours undoSmallAmount');
+// Une petite somme est un versement comme un autre : elle s'annule depuis l'historique, par le même chemin.
+assert.doesNotMatch(actions, /undoSmallAmount|logSmallAmount/, 'plus de raccourci à part pour les petites sommes');
 
 console.log('Tests annulation : cycles rouverts, dette de retour, report gardé, parts d’un geste et chemin unique validés.');

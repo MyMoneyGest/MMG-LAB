@@ -23,6 +23,7 @@ import { ReminderDayModal } from '@/components/reminder-day-modal';
 import { SavingsLocationModal } from '@/components/savings-location-modal';
 import { ScreenTips, TipTarget } from '@/components/screen-tips';
 import { SmallAmounts } from '@/components/small-amounts';
+import { WithdrawNoticeDialog } from '@/components/withdraw-notice';
 import {
   BoltIcon,
   CalendarIcon,
@@ -92,7 +93,9 @@ import {
 import { CATEGORY_EMOJI } from '@/lib/types';
 import type { Contribution, NudgeRhythm } from '@/lib/types';
 import type { RebalanceReason } from '@/lib/types';
+import { asksSmallAmount, smallAmountsFor } from '@/lib/small-amounts';
 import { useMoney } from '@/lib/use-money';
+import { useWithdrawNotice } from '@/lib/withdraw-notice';
 
 type Tab = 'today' | 'schedule' | 'history';
 
@@ -148,6 +151,13 @@ export default function GoalScreen() {
 
   const [tab, setTab] = useState<Tab>('today');
   const [amountModal, setAmountModal] = useState<'deposit' | null>(null);
+  /** La petite somme touchée, déjà écrite dans la fenêtre. Absente : la fenêtre s'ouvre vide. */
+  const [pickedAmount, setPickedAmount] = useState<number | undefined>(undefined);
+  const openAmount = ({ picked, test = false }: { picked?: number; test?: boolean } = {}) => {
+    setModalFromTest(test);
+    setPickedAmount(picked);
+    setAmountModal('deposit');
+  };
   const [balanceOpen, setBalanceOpen] = useState(false);
   const [rebalanceProposal, setRebalanceProposal] =
     useState<GlobalRebalanceProposal | null>(null);
@@ -195,6 +205,11 @@ export default function GoalScreen() {
   }, [gain, ringBefore]);
   /** « C'est noté » couvre encore tout : la page remonte sans que ça se voie. */
   const showRing = () => scrollRef.current?.scrollTo({ y: 0, animated: false });
+  // Un imprévu vient d'être noté : même chose, l'écran de l'imprévu couvre encore la fiche.
+  const withdrawNotice = useWithdrawNotice((state) => state.notice);
+  useEffect(() => {
+    if (withdrawNotice?.rings[id]) showRing();
+  }, [withdrawNotice, id]);
   const closeConfirmation = () => {
     if (confirmation && ringBefore) setGain({ amount: confirmation.amount, from: ringBefore.pct });
     else setRingBefore(null);
@@ -308,8 +323,18 @@ export default function GoalScreen() {
     });
     setActionLoading(true);
     try {
+      // Une petite somme ne solde jamais un mois en attente : son rappel reste dû.
+      const counted =
+        source === 'small_amount' && contributionPlan(currentGoal).forcedDebt
+          ? 'keep_surplus'
+          : intent;
       const expected = suggestedAmount(currentGoal, undefined, currencyCode);
-      const plan = await confirmContribution(currentGoal, amount, source, intent);
+      const plan = await confirmContribution(currentGoal, amount, source, counted);
+      // La carte du petit point demandait cette somme : c'est fait.
+      const nudge = useStore.getState().openNudge;
+      if (source === 'small_amount' && nudge?.goalId === goal.id && asksSmallAmount(nudge.step)) {
+        setOpenNudge(undefined);
+      }
       const updated = useStore.getState().goals.find((g) => g.id === goal.id);
       await waitForMinimumLoading(loadingStartedAt);
       setActionLoading(false);
@@ -371,15 +396,13 @@ export default function GoalScreen() {
     setTab('today');
 
     if (notificationAction === 'edit') {
-      setModalFromTest(notificationIsTest === '1');
-      setAmountModal('deposit');
+      openAmount({ test: notificationIsTest === '1' });
     } else if (notificationAction === 'postpone') {
       setModalFromTest(notificationIsTest === '1');
       setReportOpen(true);
     } else {
       if (goalSavingsMode(goal) === 'free') {
-        setModalFromTest(notificationIsTest === '1');
-        setAmountModal('deposit');
+        openAmount({ test: notificationIsTest === '1' });
       } else {
         const amount = suggestedAmount(goal, undefined, currencyCode);
         confirm(amount, notificationIsTest === '1' ? 'test_notification' : 'one_tap');
@@ -402,6 +425,7 @@ export default function GoalScreen() {
     !nudgeRhythmOpen &&
     !savingsLocationOpen &&
     !ringBefore &&
+    !withdrawNotice &&
     gain === null;
   const focused = useIsFocused();
   // Avec un seul projet, la fiche est l'accueil : c'est elle qui se remplit chaque jour.
@@ -415,6 +439,8 @@ export default function GoalScreen() {
   const saved = savedTotal(goal);
   const remaining = remainingAmount(goal);
   const pct = progressPct(goal);
+  /** Le niveau d'avant, gardé tant que quelque chose recouvre l'anneau. */
+  const heldRing = ringBefore ?? withdrawNotice?.rings[goal.id];
   const suggested = suggestedAmount(goal, undefined, currencyCode);
   const reached = remaining <= 0;
   const pending = hasPendingAction(goal);
@@ -471,10 +497,10 @@ export default function GoalScreen() {
     !(openNudge.step === 'budget' && budget)
       ? openNudge.step
       : null;
-  const smallAmountCard =
-    nudgeStep === 'first_amount' || nudgeStep === 'small_amount' || nudgeStep === 'new_year';
+  const smallAmounts = smallAmountsFor(goal, now, currencyCode);
+  const smallAmountCard = nudgeStep !== null && asksSmallAmount(nudgeStep);
   // Tout près du but, plus aucune pastille ne convient : la carte n'aurait rien à toucher.
-  const emptyCard = smallAmountCard && remaining <= currency.smallAmounts[0];
+  const emptyCard = smallAmountCard && !smallAmounts.length;
   // Aperçu d'un petit point : sans effet (aucune action, jamais dans la mesure), pour voir en
   // quelques secondes ce que la personne recevra.
   const previewMidCycleNudge = async () => {
@@ -520,8 +546,7 @@ export default function GoalScreen() {
             spoken: 'Noter un autre montant',
             Icon: PlusIcon,
             onPress: () => {
-              setModalFromTest(false);
-              setAmountModal('deposit');
+              openAmount();
             },
           },
         ]),
@@ -662,7 +687,7 @@ export default function GoalScreen() {
 
       {nudgeStep && !emptyCard ? (
         <NudgeCard
-          goal={goal}
+          amounts={smallAmounts}
           step={nudgeStep}
           onAction={() => {
             if (nudgeStep === 'where') setSavingsLocationOpen(true);
@@ -674,6 +699,7 @@ export default function GoalScreen() {
               router.push({ pathname: '/onboarding/new-goal', params: { idea: nudgeStep } });
             }
           }}
+          onPick={(picked) => openAmount({ picked })}
           onDismiss={() => setOpenNudge(undefined)}
         />
       ) : null}
@@ -693,14 +719,17 @@ export default function GoalScreen() {
             (fitFontSize interne gère les gros montants FCFA sans déborder). Les
             trois repères chiffrés sont regroupés en dessous. */}
         <ProgressRing
-          pct={ringBefore?.pct ?? pct}
-          pctText={ringBefore?.text ?? progressText(goal)}
-          amount={glance(ringBefore?.saved ?? saved)}
+          pct={heldRing?.pct ?? pct}
+          pctText={heldRing?.text ?? progressText(goal)}
+          amount={glance(heldRing?.saved ?? saved)}
           gain={
             gain
               ? {
                   from: gain.from,
-                  text: ringBefore || hideAmounts ? undefined : `+ ${glance(gain.amount)}`,
+                  text:
+                    heldRing || hideAmounts
+                      ? undefined
+                      : `${gain.amount < 0 ? '−' : '+'} ${glance(Math.abs(gain.amount))}`,
                 }
               : undefined
           }
@@ -865,8 +894,7 @@ export default function GoalScreen() {
                   <Button
                     label="J'ai mis de côté ✓"
                     onPress={() => {
-                      setModalFromTest(false);
-                      setAmountModal('deposit');
+                      openAmount();
                     }}
                     loading={actionLoading}
                     loadingLabel="Enregistrement…"
@@ -885,7 +913,11 @@ export default function GoalScreen() {
               <ActionTiles actions={otherActions} />
               {/* Déjà proposé tout en haut quand un petit point vient de le demander. */}
               {smallAmountCard ? null : (
-                <SmallAmounts goal={goal} title="Une petite somme de côté ?" />
+                <SmallAmounts
+                  amounts={smallAmounts}
+                  title="Une petite somme de côté ?"
+                  onPick={(picked) => openAmount({ picked })}
+                />
               )}
               {checkBalance ? (
                 <View style={styles.balanceCheckCard}>
@@ -986,6 +1018,9 @@ export default function GoalScreen() {
                           ? 'Versement'
                           : 'Imprévu'}
                     </Text>
+                    {c.type === 'withdrawal' && c.note ? (
+                      <Text style={styles.historyNote}>{c.note}</Text>
+                    ) : null}
                     <Text style={styles.scheduleNext}>{formatDate(c.date)}</Text>
                   </View>
                   <Text
@@ -1013,7 +1048,10 @@ export default function GoalScreen() {
 
       <AmountModal
         visible={amountModal === 'deposit'}
-        title={freeMode ? 'Combien as-tu mis de côté ?' : 'Montant différent'}
+        title={
+          freeMode || pickedAmount !== undefined ? 'Combien as-tu mis de côté ?' : 'Montant différent'
+        }
+        initialAmount={pickedAmount}
         subtitle={
           freeMode
             ? 'Chaque montant compte. Ton objectif avance sans mensualité imposée.'
@@ -1021,7 +1059,12 @@ export default function GoalScreen() {
         }
         confirmLabel="Valider"
         onConfirm={(amount) => {
-          const source = modalFromTest ? 'test_notification' : 'custom_amount';
+          // Changée dans la fenêtre, la petite somme devient un autre montant.
+          const source = modalFromTest
+            ? 'test_notification'
+            : amount === pickedAmount
+              ? 'small_amount'
+              : 'custom_amount';
           setModalFromTest(false);
           confirm(amount, source);
         }}
@@ -1132,6 +1175,12 @@ export default function GoalScreen() {
         onDone={() => {
           setModalFromTest(false);
           setReportOpen(false);
+        }}
+      />
+      <WithdrawNoticeDialog
+        onRead={(notice) => {
+          const before = notice.rings[goal.id];
+          if (before) setGain({ amount: -before.part, from: before.pct });
         }}
       />
       <ConfirmationOverlay
@@ -1418,6 +1467,7 @@ const styles = StyleSheet.create({
     borderBottomColor: colors.border,
   },
   historyCopy: { flex: 1, paddingRight: 12 },
+  historyNote: { ...type.label, color: colors.textSecondary, marginTop: 4 },
   scheduleDate: { ...type.bodyStrong, color: colors.text },
   scheduleNext: { ...type.label, color: colors.accent, marginTop: 4 },
   scheduleAmount: { ...type.figure, color: colors.text },

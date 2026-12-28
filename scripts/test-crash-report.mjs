@@ -104,7 +104,13 @@ const startApp = ({ disk = new Map(), measureUsage = true, slowDisk = false, onl
   let state = {
     measureUsage,
     userName: 'Bo',
-    goals: [{ name: 'Vacances', savingsLocation: 'Livret bleu' }],
+    goals: [
+      {
+        name: 'Vacances',
+        savingsLocation: 'Livret bleu',
+        contributions: [{ note: 'Radio du genou' }, { carriedFrom: 'Mariage' }],
+      },
+    ],
   };
   const listeners = [];
   const useStore = {
@@ -212,6 +218,13 @@ app = startApp({ disk: new Map([[KEY, JSON.stringify({ message: 'Error: Bo', sta
 await app.forwardLastCrash();
 assert.equal(app.sent[0].message, 'Error: …');
 
+// La note d'un imprévu et le nom d'un projet supprimé partent comme le reste (28/12/2026).
+app = startApp({
+  disk: new Map([[KEY, JSON.stringify({ message: 'Error: Radio du genou, Mariage', stack: [] })]]),
+});
+await app.forwardLastCrash();
+assert.equal(app.sent[0].message, 'Error: …, …');
+
 // Une note illisible est jetée sans bruit.
 app = startApp({ disk: new Map([[KEY, '{cassé']]) });
 await app.forwardLastCrash();
@@ -302,7 +315,7 @@ assert.doesNotMatch(sendSource, /queueEvents/, 'une ligne refusée ne doit pas b
 // ce qui arrive quand la mesure est coupée.
 const legal = read('src/app/legal.tsx');
 assert.match(legal, /Si une erreur ferme l'app, MMG garde sur ton téléphone une courte note technique/);
-assert.match(legal, /ton prénom, les noms de tes projets, les lieux d'épargne\s+que tu as notés, les montants et tout autre nombre, sauf les codes d'erreur/);
+assert.match(legal, /ton prénom, les noms de tes projets, les lieux d'épargne\s+que tu as notés, les notes de tes imprévus, les montants et tout autre nombre, sauf les codes d'erreur/);
 assert.match(legal, /Si la mesure\s+est coupée, cette note n'est ni envoyée ni conservée/);
 
 // ── 5. Le champ du prénom, premier suspect des pannes du 23/12/2026 ─────────

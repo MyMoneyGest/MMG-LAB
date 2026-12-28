@@ -20,6 +20,7 @@ import {
   savedTotal,
   settleReminderCycle,
 } from './plan';
+import { noteWithdrawal } from './gesture-note';
 import { carriedContribution } from './goal-money';
 import type { ContributionIntent, ContributionPlan } from './plan';
 import type { GlobalRebalanceProposal } from './plan';
@@ -217,30 +218,6 @@ export async function confirmSplitDeposit(parts: readonly SplitPart[]): Promise<
 }
 
 /**
- * Note une petite somme en un geste, sans aucune question.
- *
- * Toujours un surplus, même si un rappel passé n'est pas encore noté : par
- * `confirmContribution`, deux euros solderaient tout le mois en attente. Ici le
- * rappel du mois reste dû, et le plan compte simplement un peu plus d'argent.
- */
-export async function logSmallAmount(goal: Goal, amount: number): Promise<Contribution> {
-  const state = useStore.getState();
-  const contribution = state.logContribution(
-    goal.id,
-    'deposit',
-    normalizeMoney(amount, state.currencyCode),
-    'surplus'
-  );
-  await syncGoalReminders(goal.id);
-  await scheduleNudges();
-  track('contribution_logged', {
-    goalId: goal.id,
-    metadata: { type: 'deposit', goalId: goal.id, source: 'small_amount' },
-  });
-  return contribution;
-}
-
-/**
  * Retire des versements d'un projet et défait ce qu'ils avaient changé : les
  * cycles qu'ils avaient soldés se rouvrent, puis les rappels sont reprogrammés
  * depuis cet état. C'est le seul chemin pour effacer un versement : passer par
@@ -322,11 +299,6 @@ export async function undoByKey(key: string): Promise<void> {
   if (goal) await undoContribution(goal, key);
 }
 
-/** Annule une petite somme touchée par erreur : l'historique n'en garde rien. */
-export async function undoSmallAmount(goal: Goal, contributionId: string): Promise<void> {
-  await undoContribution(goal, contributionId);
-}
-
 /**
  * Écrit un imprévu sur un projet et reprogramme ses rappels : un projet atteint
  * redevient actif dès que le reste à atteindre est positif. Les petits points,
@@ -402,9 +374,12 @@ export interface WithdrawPart {
  * servi, toutes avec le même identifiant de geste, pour que l'historique les
  * montre ensemble, l'annulation les retire ensemble (`undoGesture`) et la
  * mesure compte un geste. Les parts à zéro ne laissent aucune trace. Rend
- * l'identifiant, pour « Annuler ».
+ * l'identifiant, pour « Annuler ». `note` : la petite note de la personne.
  */
-export async function confirmSplitWithdrawal(parts: readonly WithdrawPart[]): Promise<string> {
+export async function confirmSplitWithdrawal(
+  parts: readonly WithdrawPart[],
+  note?: string
+): Promise<string> {
   const splitId = `event-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
   for (const part of parts) {
     if (!(part.amount > 0)) continue;
@@ -412,8 +387,22 @@ export async function confirmSplitWithdrawal(parts: readonly WithdrawPart[]): Pr
     if (!goal) continue;
     await recordWithdrawal(goal, part.amount, splitId, part.plan);
   }
+  if (note) setWithdrawalNote(splitId, note);
   await scheduleNudges();
   return splitId;
+}
+
+/**
+ * Pose, change ou retire (texte vide) la note d'un imprévu, sur toutes ses
+ * parts. Volontairement sans mesure : ni le texte, ni même le fait d'en écrire
+ * une ne quitte le téléphone.
+ */
+export function setWithdrawalNote(key: string, text: string | undefined): void {
+  const state = useStore.getState();
+  for (const goal of state.goals) {
+    if (!goal.contributions.some((c) => (c.splitId ?? c.id) === key)) continue;
+    state.updateGoal(goal.id, { contributions: noteWithdrawal(goal, key, text).contributions });
+  }
 }
 
 /** Confirme le solde réel global et recale les enveloppes virtuelles. */

@@ -654,7 +654,7 @@ assert.match(read('src/components/tab-icons.tsx'), /export function HomeIcon/);
 // Masquage des montants (chantier liv-solde-masque). `glance` masque, `money`
 // ne masque pas : la distinction est le cœur de la fonctionnalité, et les trois
 // montants lisibles sans rien toucher doivent passer par `glance`.
-assert.match(goal, /pctText=\{ringBefore\?\.text \?\? progressText\(goal\)\}\s+amount=\{glance\(ringBefore\?\.saved \?\? saved\)\}/);
+assert.match(goal, /pctText=\{heldRing\?\.text \?\? progressText\(goal\)\}\s+amount=\{glance\(heldRing\?\.saved \?\? saved\)\}/);
 assert.match(goal, /\{glance\(goal\.targetAmount\)\}/);
 assert.match(goal, /\{glance\(remaining\)\}/);
 assert.match(menu, /\{glance\(remainingAmount\(g\)\)\} restants/);
@@ -700,12 +700,11 @@ assert.match(read('src/app/onboarding/budget.tsx'), /setBudget\(draft\);[\s\S]{0
 assert.match(goal, /setOpenNudge\(undefined\);\s*router\.push\(\{ pathname: '\/onboarding\/new-goal', params: \{ idea: nudgeStep \} \}\)/);
 assert.match(newGoal, /holidays: \{ category: 'other', name: "Cadeaux de fin d'année"/);
 assert.match(newGoal, /back_to_school: \{ category: 'school'/);
-// Une petite somme se note sans question, et s'annule tout de suite après.
+// Une petite somme touchée ne note rien : elle suit le chemin d'« Autre montant »
+// (Patrick, 28/12 : « le parcours doit être pareil »). Le détail est dans test-small-amounts.
 const smallAmounts = read('src/components/small-amounts.tsx');
-assert.match(smallAmounts, /logSmallAmount\(current, amount\)/);
-assert.match(smallAmounts, /undoSmallAmount\(current, last\.id\)/);
-assert.match(smallAmounts, /amount < remainingAmount\(goal\)/);
-assert.doesNotMatch(smallAmounts, /haptic/i, "ce geste s'annule : il ne vibre pas (cf. haptics.ts)");
+assert.match(smallAmounts, /onPress=\{\(\) => onPick\(amount\)\}/);
+assert.doesNotMatch(smallAmounts, /@\/lib\/actions|haptic/i);
 // Actif par défaut depuis la 2.3.0 : la fiche et TOUTE lecture passent par
 // nudgeEnabled(), seul endroit qui sache que `undefined` vaut OUI. Lire le champ
 // directement retomberait en silence sur l'ancien défaut, puisque `undefined` est

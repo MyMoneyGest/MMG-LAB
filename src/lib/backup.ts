@@ -21,6 +21,7 @@ import type {
   ReminderCycle,
 } from './types';
 import type { CurrencyCode } from './currency';
+import { readNotes } from './gesture-note';
 
 /** Marqueur de format. Sert à refuser poliment un fichier qui n'est pas une sauvegarde MMG. */
 export const BACKUP_FORMAT = 'mmg-backup';
@@ -254,7 +255,7 @@ export function parseBackup(text: string): BackupParseResult {
           data.monthlyAmount > 0
             ? data.monthlyAmount
             : undefined,
-        goals: (data.goals as Goal[]).map(stripDeviceIds),
+        goals: (data.goals as Goal[]).map((goal) => readNotes(stripDeviceIds(goal))),
         balanceSnapshots: Array.isArray(data.balanceSnapshots)
           ? (data.balanceSnapshots as BalanceSnapshot[])
           : [],

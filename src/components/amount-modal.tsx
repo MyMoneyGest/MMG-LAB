@@ -19,6 +19,7 @@ export function AmountModal({
   subtitle,
   confirmLabel,
   maxAmount,
+  initialAmount,
   onConfirm,
   onClose,
 }: {
@@ -28,6 +29,8 @@ export function AmountModal({
   confirmLabel: string;
   /** Plafond (ex : retrait limité à ce qui est déjà de côté) */
   maxAmount?: number;
+  /** Une somme déjà choisie : elle est écrite, et le clavier attend qu'on veuille la changer. */
+  initialAmount?: number;
   onConfirm: (amount: number) => void;
   onClose: () => void;
 }) {
@@ -37,7 +40,7 @@ export function AmountModal({
 
   useEffect(() => {
     if (visible) {
-      setValue('');
+      setValue(initialAmount === undefined ? '' : amountInput(String(initialAmount)));
       setError(null);
     }
   }, [visible]);
@@ -81,7 +84,7 @@ export function AmountModal({
                 keyboardType="decimal-pad"
                 placeholder="0"
                 suffix={currency.symbol}
-                autoFocus
+                autoFocus={initialAmount === undefined}
                 error={error}
               />
               <View style={styles.buttons}>

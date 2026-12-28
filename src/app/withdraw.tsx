@@ -5,11 +5,12 @@ import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { AppDialog } from '@/components/app-dialog';
 import { AppHeader } from '@/components/app-header';
 import { HeroAmountField } from '@/components/hero-amount-field';
-import { Button, Card, Screen } from '@/components/ui';
+import { Button, Card, Field, Screen } from '@/components/ui';
 import { colors, fonts, radius, type } from '@/constants/theme';
 import { confirmSplitWithdrawal, undoGesture } from '@/lib/actions';
 import { formatDate, formatMonth, parseAmountInput } from '@/lib/format';
-import { remainingAmount, savedTotal } from '@/lib/plan';
+import { NOTE_LABEL, NOTE_MAX, NOTE_PLACEHOLDER, cleanNote } from '@/lib/gesture-note';
+import { progressPct, progressText, remainingAmount, savedTotal } from '@/lib/plan';
 import { useStore } from '@/lib/store';
 import type { GoalCategory } from '@/lib/types';
 import { useMoney } from '@/lib/use-money';
@@ -26,6 +27,7 @@ import {
   withdrawalEffect,
 } from '@/lib/withdraw-goals';
 import type { WithdrawChoice, WithdrawEffect, WithdrawLine } from '@/lib/withdraw-goals';
+import { useWithdrawNotice, withdrawNoticeMessage } from '@/lib/withdraw-notice';
 
 // Noter un imprévu (lot F, 26/12/2026) : une dépense déjà faite, prise sur
 // l'argent mis de côté. Même forme que « Répartir un versement » (la V02
@@ -50,6 +52,7 @@ type Done = {
   totalAfter: number;
   /** Un réglage a changé le régime d'un projet : l'annulation le rendra aussi. */
   planChanged: boolean;
+  note?: string;
 };
 
 export default function WithdrawScreen() {
@@ -62,6 +65,8 @@ export default function WithdrawScreen() {
   const [scope, setScope] = useState<'single' | 'all'>(goalId ? 'single' : 'all');
   const [step, setStep] = useState<'amount' | 'impact'>('amount');
   const [entered, setEntered] = useState('');
+  /** La petite note, facultative : elle ne bloque jamais la suite. */
+  const [note, setNote] = useState('');
   const [custom, setCustom] = useState(false);
   /** Parts fixées en mode « Je choisis », telles que tapées. */
   const [locks, setLocks] = useState<Record<string, string>>({});
@@ -150,6 +155,7 @@ export default function WithdrawScreen() {
           <Text style={styles.doneSub}>
             {formatDate(done.date)} · {done.rows.length} {done.rows.length > 1 ? 'projets' : 'projet'}
           </Text>
+          {done.note ? <Text style={styles.doneNote}>{done.note}</Text> : null}
         </View>
         <Card>
           {done.rows.map((row, index) => (
@@ -272,7 +278,8 @@ export default function WithdrawScreen() {
           goalId: row.line.goalId,
           amount: row.line.part,
           ...(row.plan ? { plan: row.plan } : {}),
-        }))
+        })),
+        note
       );
       const after = useStore.getState().goals;
       const savedAfter = (id: string) => {
@@ -293,6 +300,26 @@ export default function WithdrawScreen() {
         })),
         totalAfter: after.reduce((sum, goal) => sum + savedTotal(goal), 0),
         planChanged: impactRows.some((row) => row.plan !== null),
+        note: cleanNote(note),
+      });
+      // Lu au retour sur le projet, quel que soit le chemin pris pour y revenir.
+      useWithdrawNotice.getState().show({
+        splitId,
+        message: withdrawNoticeMessage(
+          impactRows.map(({ line, effect }) => ({ name: line.name, effect })),
+          preview.total,
+          money
+        ),
+        // `goals` est encore l'état d'avant : c'est de là que les anneaux reculeront.
+        rings: Object.fromEntries(
+          impactRows.map(({ line }) => {
+            const goal = goals.find((g) => g.id === line.goalId)!;
+            return [
+              goal.id,
+              { pct: progressPct(goal), text: progressText(goal), saved: savedTotal(goal), part: line.part },
+            ];
+          })
+        ),
       });
     } finally {
       setSaving(false);
@@ -450,6 +477,21 @@ export default function WithdrawScreen() {
               </Pressable>
             );
           })}
+        </View>
+        <View style={styles.noteField}>
+          <Field
+            label={NOTE_LABEL}
+            labelAccessory={<Text style={styles.optional}>Facultatif</Text>}
+            accessibilityLabel={`${NOTE_LABEL} Facultatif`}
+            value={note}
+            onChangeText={setNote}
+            placeholder={NOTE_PLACEHOLDER}
+            autoCapitalize="sentences"
+            maxLength={NOTE_MAX}
+            returnKeyType="done"
+            freeText
+            wrapStyle={styles.noteWrap}
+          />
         </View>
       </Card>
 
@@ -664,6 +706,10 @@ const styles = StyleSheet.create({
   amountCard: { alignItems: 'center', backgroundColor: colors.field },
   amountLabel: { ...type.label, color: colors.textSecondary, marginBottom: 4 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8 },
+  noteField: { alignSelf: 'stretch', marginTop: 20 },
+  // La carte est beige : le champ est blanc, sinon il s'y fond et on ne voit pas qu'on peut écrire.
+  noteWrap: { backgroundColor: colors.card },
+  optional: { ...type.caption, color: colors.textSecondary },
   chip: {
     minHeight: 40,
     justifyContent: 'center',
@@ -807,6 +853,7 @@ const styles = StyleSheet.create({
   impactAmount: { ...type.figure, color: colors.text },
   doneAmount: { ...type.figure, color: colors.accent },
   doneSub: { ...type.label, color: colors.textSecondary },
+  doneNote: { ...type.body, color: colors.text, textAlign: 'center', marginTop: 4 },
   donePart: { ...type.bodyStrong, color: colors.accent, fontVariant: ['tabular-nums'] },
   statusBox: {
     backgroundColor: colors.field,

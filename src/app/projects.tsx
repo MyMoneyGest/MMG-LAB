@@ -13,6 +13,7 @@ import { ClockIcon, GridIcon, WalletIcon } from '@/components/tab-icons';
 import { PagedScreen } from '@/components/tab-pager';
 import type { TabDef } from '@/components/tab-pager';
 import { Button, Card } from '@/components/ui';
+import { WithdrawNoticeDialog } from '@/components/withdraw-notice';
 import { colors, fonts, progressColor, radius, type } from '@/constants/theme';
 import { formatDate, formatDayMonth } from '@/lib/format';
 import {
@@ -33,6 +34,7 @@ import { CATEGORY_EMOJI } from '@/lib/types';
 import type { GoalCategory } from '@/lib/types';
 import { useMoney } from '@/lib/use-money';
 import { withdrawCandidates } from '@/lib/withdraw-goals';
+import { useWithdrawNotice } from '@/lib/withdraw-notice';
 
 // L'écran d'ensemble : tous les projets d'un coup d'œil. Forme reprise de la
 // maquette V02 de ChatGPT, sur décision de Patrick du 26/12/2026 : « je
@@ -84,6 +86,7 @@ export default function ProjectsScreen() {
   const overviewScroll = useRef<ScrollView | null>(null);
   const { currencyCode, glance } = useMoney();
   const [tab, setTab] = useState<OverviewTab>('projects');
+  const withdrawNotice = useWithdrawNotice((state) => state.notice);
 
   useEffect(() => useStore.persist.onFinishHydration(() => setHydrated(true)), []);
   // « Revoir les explications » se touche aussi depuis l'historique ou le budget :
@@ -284,8 +287,8 @@ export default function ProjectsScreen() {
                 </Text>
               </View>
               <MiniRing
-                pct={progressPct(goal)}
-                text={pctLabel}
+                pct={withdrawNotice?.rings[goal.id]?.pct ?? progressPct(goal)}
+                text={withdrawNotice?.rings[goal.id]?.text ?? pctLabel}
                 refill={refill}
                 paused={!ringsVisible}
               />
@@ -316,11 +319,16 @@ export default function ProjectsScreen() {
                 <View
                   key={gesture.key}
                   accessible
-                  accessibilityLabel={`${gestureTitle(gesture)}, ${formatDate(gesture.date)}, ${who}, ${out ? 'moins' : 'plus'} ${glance(gesture.amount)}`}
+                  accessibilityLabel={`${gestureTitle(gesture)}${gesture.note ? `, ${gesture.note}` : ''}, ${formatDate(gesture.date)}, ${who}, ${out ? 'moins' : 'plus'} ${glance(gesture.amount)}`}
                   style={[styles.op, index === 0 && styles.opFirst]}>
                   <View style={[styles.opDot, { backgroundColor: out ? colors.accent : colors.success }]} />
                   <View style={styles.rowCopy}>
                     <Text style={styles.opTitle}>{gestureTitle(gesture)}</Text>
+                    {gesture.note ? (
+                      <Text numberOfLines={1} style={styles.opNote}>
+                        {gesture.note}
+                      </Text>
+                    ) : null}
                     <Text numberOfLines={1} style={styles.opSub}>
                       {formatDate(gesture.date)} · {who}
                     </Text>
@@ -350,7 +358,7 @@ export default function ProjectsScreen() {
   return (
     <ScreenTips
       screen="projects"
-      ready={tab === 'projects'}
+      ready={tab === 'projects' && !withdrawNotice}
       available={{ split: canSplit, unexpected: canWithdraw, tabs: true }}
       scrollRef={overviewScroll}>
       <PagedScreen
@@ -360,6 +368,7 @@ export default function ProjectsScreen() {
         firstPageScrollRef={overviewScroll}
         pages={[overviewPage, historyPage, <BudgetPage key="budget" />]}
       />
+      <WithdrawNoticeDialog />
     </ScreenTips>
   );
 }
@@ -569,5 +578,6 @@ const styles = StyleSheet.create({
   opDot: { width: 10, height: 10, borderRadius: 5 },
   opTitle: { ...type.bodyStrong, color: colors.text },
   opSub: { ...type.label, color: colors.textSecondary },
+  opNote: { ...type.label, color: colors.text },
   opAmount: { ...type.bodyStrong, fontVariant: ['tabular-nums'] },
 });
