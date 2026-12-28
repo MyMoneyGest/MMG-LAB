@@ -14,6 +14,7 @@ import { AppDialog } from '@/components/app-dialog';
 import { CrashBoundary } from '@/components/crash-boundary';
 import { PendingReminderModal } from '@/components/pending-reminder-modal';
 import type { PendingReminderChoice } from '@/components/pending-reminder-modal';
+import { AccountNotice } from '@/components/account-notice';
 import { StorageNotices, StorageProblemScreen } from '@/components/storage-notice';
 import { colors } from '@/constants/theme';
 import { flushPendingEvents, track } from '@/lib/analytics';
@@ -29,6 +30,7 @@ import {
   scheduleNudges,
   takePresentedReminders,
 } from '@/lib/notifications';
+import { startAccountSync } from '@/lib/account-sync';
 import { reminderNoticeId } from '@/lib/notices';
 import { renewReminders } from '@/lib/reminder-sync';
 import { useRestoreReport } from '@/lib/restore-report';
@@ -80,6 +82,8 @@ function RootNavigation() {
   const restoreReport = useRestoreReport((state) => state.message);
   const clearRestoreReport = useRestoreReport((state) => state.clear);
   const appOpenTracked = useRef(false);
+  // Sans compte, cet effet n'envoie rien et n'ouvre aucune connexion.
+  useEffect(() => startAccountSync(), []);
   const [pendingReminders, setPendingReminders] = useState<PendingReminder[]>([]);
   const enqueueReminders = useCallback((reminders: PendingReminder[]) => {
     setPendingReminders((current) => mergePendingReminders(current, reminders));
@@ -326,6 +330,7 @@ function RootNavigation() {
         tone="success"
         onClose={clearRestoreReport}
       />
+      <AccountNotice />
       <StorageNotices />
     </>
   );

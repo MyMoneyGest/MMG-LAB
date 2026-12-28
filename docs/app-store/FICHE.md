@@ -81,17 +81,17 @@ TON BUDGET AUSSI
 Indique ce qui rentre, ce qui est fixe et ce qui varie. MMG estime ce que tu peux mettre de côté sans te serrer, et le compare à ce que tes projets demandent chaque mois.
 
 RIEN À CONNECTER
-• Pas de compte à créer.
+• Pas de compte obligatoire.
 • Pas de banque à relier.
 • Pas de publicité.
-• Tes projets, tes montants et ton budget restent sur ton téléphone.
+• Sans compte, tes projets, tes montants et ton budget restent sur ton téléphone.
 • Les montants sont masqués au départ. Tu les affiches d'un geste.
-• Tu changes de téléphone ? Enregistre un fichier de sauvegarde, puis restaure-le.
+• Tu changes de téléphone ? Avec un compte, tout revient : une adresse e-mail, un lien, pas de mot de passe. Un fichier de sauvegarde marche aussi.
 
 CE QUE MMG N'EST PAS
 MMG n'est ni une banque, ni un service de paiement, ni un conseil en placement. L'app ne détient pas ton argent et ne le déplace jamais. Les montants proposés sont des estimations, calculées à partir de ce que tu saisis.
 
-Pour améliorer l'app, MMG transmet des données d'usage reliées à un identifiant d'installation aléatoire. Aucun montant ni nom de projet n'est transmis. Tu peux couper cette mesure dans l'app, à tout moment.
+Pour améliorer l'app, MMG transmet des données d'usage reliées à un identifiant d'installation aléatoire. Elles ne contiennent aucun montant ni nom de projet. Tu peux couper cette mesure dans l'app, à tout moment.
 
 L'app est en français. Les montants s'affichent en euro, en franc CFA ou en dollar. En franc CFA, MMG arrondit les montants qu'il propose.
 
@@ -143,6 +143,11 @@ Réponses tirées de `src/lib/analytics.ts`, `src/lib/actions.ts`, `src/app/_lay
 | Usage Data → **Product Interaction** | Ouverture, étape de création, projet créé ou supprimé, versement ou imprévu noté (jamais le montant), rappel ouvert ou reporté, coup de pouce affiché, solde confirmé, choix de réajustement | Analytics | **Oui** | Non |
 | Usage Data → **Other Usage Data** | Pays et devise choisis, catégorie, rythme et mode du projet, délai avant démarrage, notifications autorisées ou non, version, système, canal | Analytics | **Oui** | Non |
 | Diagnostics → **Crash Data** | Note d'une panne, envoyée à l'ouverture suivante : message sans montant ni nom, endroit du code, écran, heure, version du système | App Functionality | **Oui** | Non |
+| Contact Info → **Email Address** | Seulement avec un compte : l'adresse saisie | App Functionality | **Oui** | Non |
+| Contact Info → **Name** | Seulement avec un compte : le prénom, s'il est indiqué | App Functionality | **Oui** | Non |
+| Financial Info → **Other Financial Info** | Seulement avec un compte : budget, montants, versements et soldes, tels qu'ils sont notés dans l'app | App Functionality | **Oui** | Non |
+| User Content → **Other User Content** | Seulement avec un compte : noms des projets et petites notes | App Functionality | **Oui** | Non |
+| Identifiers → **User ID** | Seulement avec un compte : son numéro | App Functionality | **Oui** | Non |
 | Identifiers → **Device ID** | Identifiant d'installation aléatoire, créé par MMG, et identifiant technique du projet | Analytics | **Oui** | Non |
 
 **L'interrupteur de l'app ne change pas ces réponses** : la mesure est allumée au départ, donc il faut
@@ -155,8 +160,10 @@ dit que ces données ne sont pas anonymes. Répondre « non lié » serait risqu
 **Pourquoi « pas de suivi ».** Pas de publicité, pas de revente, pas de croisement avec d'autres
 apps. MMG n'utilise pas l'identifiant publicitaire. Aucune demande d'autorisation de suivi à afficher.
 
-**À ne pas cocher** : nom, e-mail, position, contacts, achats, et **Financial Info**. Budget, montants,
-soldes et noms de projets ne quittent pas le téléphone. Le prénom non plus.
+**Le compte change ces réponses** (28 décembre 2026). Il est facultatif, mais Apple demande de déclarer tout ce que
+l'app **peut** collecter : cinq lignes s'ajoutent donc à celles déjà enregistrées dans App Store Connect.
+
+**À ne pas cocher** : position, contacts, achats, historique de navigation.
 
 **Point à contrôler** : la durée de conservation des adresses IP dans les journaux de Supabase. Je ne
 l'ai pas vérifiée. Une IP conservée et reliée à un usage doit être déclarée.
@@ -175,7 +182,7 @@ WHAT IT DOES NOT DO
 - Suggested monthly amounts are simple arithmetic: remaining amount divided by remaining months. It is not financial advice.
 This is why the app is submitted by an individual developer: it provides no regulated financial service.
 
-HOW TO TEST (no account, no login, no demo data needed)
+HOW TO TEST (no account or demo data needed)
 1. On the welcome screen, tap "Commencer" ("Voir un exemple" shows a read-only sample). Pick a country and currency, then tap "Continuer".
 2. Type a project name and a target amount, keep the default options, tap "Continuer vers le rythme".
 3. Tap "Créer le plan". The notification request appears here. It is optional: the app works if you refuse.
@@ -183,18 +190,21 @@ HOW TO TEST (no account, no login, no demo data needed)
 5. Tap "J'ai mis de côté" to record this month's amount, or "Autre montant" to record a different one. The app may ask whether it counts for this month or is an extra. The plan is recalculated.
 6. Open the menu (top right: "M" or "...") and tap "Nouveau projet" to add a second project. The home screen becomes "Mes projets", with three tabs: "Mes projets", "Historique" and "Mon budget".
 7. There, "Répartir un versement" records one amount shared between projects, and "Noter un imprévu" records money already spent from savings. Both only write figures in the app: nothing is transferred.
-8. The menu also has three sections that open in place. "Aide": "Voir un exemple" (read-only sample project), "Revoir les explications" (shows the labels again) and a link to video guides on our website, opened in the browser. "Mes réglages": first name, country and currency. "Mes données": "Sauvegarder mes données" (exports a JSON file through the share sheet), "Restaurer une sauvegarde" and "Confidentialité · CGU".
+8. The menu also has three sections that open in place. "Aide": "Voir un exemple", "Revoir les explications" and a link to video guides on our website. "Mes réglages": first name, country and currency. "Mes données": "Mon compte" (see below), "Sauvegarder mes données" (exports a JSON file through the share sheet), "Restaurer une sauvegarde" and "Confidentialité · CGU".
+
+OPTIONAL ACCOUNT
+It only keeps a copy of the user's data, to get it back on a new phone. No password: menu, "Mes données", "Mon compte", type any e-mail address you can read, then open the link we send on the same device. Deletion is on the same screen, "Supprimer mon compte": the address and copy are erased at once.
 
 NOTIFICATIONS
 Local notifications only, no push server, no advertising. The monthly reminder arrives on the day and time chosen by the user. Between two reminders, the app may send short optional check-ins (every three days during the first two weeks of a project, then weekly, plus a short greeting at the end-of-year holidays, New Year and back-to-school), always about the user's own projects. The user can change this or keep the monthly reminder only: project screen, "Petits points entre deux rappels".
 
 DATA
-Projects, amounts, budget, first name and notes stay on the device. The app sends usage events (for example "project created", "deposit recorded") linked to a random installation ID, with no amount, no project name and no advertising ID. If an error closes the app, a short technical note (no amount, no name) is sent at the next launch. The user can turn this off at any time: menu, "Mes données", "Confidentialité · CGU", switch "Autoriser la mesure d'usage". Nothing is sent once it is off. There is no tracking and there are no ads. An exchange rate is requested from a public API only when the user changes currency.
+Without an account, projects, amounts, budget, first name and notes stay on the device. With one, a copy is stored on our server for that single purpose. The app sends usage events (for example "project created", "deposit recorded") linked to a random installation ID, with no amount, no project name and no advertising ID. If an error closes the app, a short technical note (no amount, no name) is sent at the next launch. The user can turn this off at any time: menu, "Mes données", "Confidentialité · CGU", switch "Autoriser la mesure d'usage". Nothing is sent once it is off. There is no tracking and there are no ads. An exchange rate is requested from a public API only when the user changes currency.
 
 MMG is an independent project. Contact: contact@mymoneygest.com
 ```
 
-**Connexion requise** : non. **Coordonnées de contact** : nom, téléphone et e-mail à saisir par toi.
+**Connexion requise** : non. Le compte est facultatif et l'examinateur peut en créer un avec sa propre adresse. **Coordonnées de contact** : nom, téléphone et e-mail à saisir par toi.
 
 ## 7. Captures
 

@@ -8,6 +8,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, fonts, radius } from '@/constants/theme';
 import { describeBackup, type BackupFile } from '@/lib/backup';
 import { BUILD_LABEL } from '@/lib/build-info';
+import { accountAvailable } from '@/lib/account-client';
+import { accountMenuValue } from '@/lib/account-copy';
+import { useAccountSync } from '@/lib/account-sync';
 import { hapticDestructive } from '@/lib/haptics';
 import {
   exportBackup,
@@ -66,7 +69,7 @@ const BACKUP_INTRO = {
     eyebrow: 'Sauvegarde',
     title: 'Emporter tes données',
     message:
-      "Tout ce que tu notes dans MMG reste sur ce téléphone, sans compte ni serveur. Si tu le perds, le changes ou désinstalles l'app, l'historique peut partir avec lui.\n\nCette sauvegarde crée un fichier daté avec tes projets, tes versements et tes réglages. Tu choisis ensuite où l'envoyer : Fichiers, un espace en ligne, ou un e-mail à toi-même.",
+      "Sans compte, tout ce que tu notes dans MMG reste sur ce téléphone. Si tu le perds, le changes ou désinstalles l'app, l'historique peut partir avec lui.\n\nCette sauvegarde crée un fichier daté avec tes projets, tes versements et tes réglages. Tu choisis ensuite où l'envoyer : Fichiers, un espace en ligne, ou un e-mail à toi-même.",
     confirmLabel: 'Créer le fichier',
     loadingLabel: 'Préparation du fichier…',
   },
@@ -103,6 +106,7 @@ const GROUP_OF_SCREEN: Record<string, MenuGroup> = {
   '/example': 'help',
   'country-settings': 'settings',
   '/legal': 'data',
+  '/account': 'data',
 };
 
 /** Si l'écran ne signale pas la fin de son glissement, le menu n'attend pas plus. */
@@ -134,6 +138,8 @@ export function MenuModal({
   const insets = useSafeAreaInsets();
   const goals = useStore((s) => s.goals);
   const userName = useStore((s) => s.userName);
+  const accountLinked = useStore((s) => Boolean(s.account));
+  const accountStatus = useAccountSync((s) => s.status);
   const pendingEvents = useStore((s) => s.pendingEvents);
   const lastTrackFailure = useStore((s) => s.lastTrackFailure);
   const setUserName = useStore((s) => s.setUserName);
@@ -325,7 +331,9 @@ export function MenuModal({
       <Pressable
         accessibilityRole={external ? 'link' : 'button'}
         accessibilityState={{ selected: current }}
-        accessibilityLabel={value ? `${label} : ${value}. Modifier` : label}
+        accessibilityLabel={
+          value ? `${label} : ${value}${targetKey ? '' : '. Modifier'}` : label
+        }
         accessibilityHint={external ? 'Ouvre le site dans ton navigateur' : undefined}
         onPress={() => (current ? onClose() : go(onPress, targetKey !== null))}
         style={({ pressed }) => [
@@ -534,6 +542,14 @@ export function MenuModal({
                   'data',
                   'Mes données',
                   <>
+                    {accountAvailable
+                      ? nested(
+                          'Mon compte',
+                          '/account',
+                          () => router.push('/account'),
+                          accountMenuValue(accountLinked, accountStatus)
+                        )
+                      : null}
                     {nested('Sauvegarder mes données', null, () => setBackupIntro('export'))}
                     {nested('Restaurer une sauvegarde', null, () => setBackupIntro('import'))}
                     {nested('Confidentialité · CGU', '/legal', () => router.push('/legal'))}

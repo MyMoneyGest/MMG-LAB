@@ -18,6 +18,7 @@ import {
 import { withSeenTips } from './tips';
 import type { TipKey } from './tips';
 import {
+  AccountLink,
   Budget,
   BalanceSnapshot,
   Contribution,
@@ -103,6 +104,12 @@ interface MMGState {
    * sinon presque personne ne saurait combien mettre de côté sans ouvrir l'app.
    */
   hideChosen?: boolean;
+  /**
+   * Le compte facultatif relié à ce téléphone. Rangé AVEC les projets, et c'est voulu : si
+   * le téléphone retrouve des projets plus anciens, il retrouve aussi leur numéro de
+   * version, et le serveur refuse qu'ils écrasent les plus récents. Hors sauvegarde.
+   */
+  account?: AccountLink;
   /** Les rappels posés sur ce téléphone taisent les montants. Suivi par `renewReminders`. */
   remindersMuted?: boolean;
   /**
@@ -116,6 +123,7 @@ interface MMGState {
   setLocale: (locale: { country?: string; currencyCode: CurrencyCode }) => void;
   setHideAmounts: (hidden: boolean) => void;
   setRemindersMuted: (muted: boolean) => void;
+  setAccount: (account?: AccountLink) => void;
   markTipsSeen: (tips: readonly TipKey[]) => void;
   replayTips: () => void;
   setMeasureUsage: (enabled: boolean) => void;
@@ -233,6 +241,7 @@ export const useStore = create<MMGState>()(
           seenTips: withSeenTips(s.seenTips, ['amounts']),
         })),
       setRemindersMuted: (remindersMuted) => set({ remindersMuted }),
+      setAccount: (account) => set({ account }),
 
       markTipsSeen: (tips) => set((s) => ({ seenTips: withSeenTips(s.seenTips, tips) })),
 

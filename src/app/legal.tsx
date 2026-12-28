@@ -32,8 +32,8 @@ export default function LegalScreen() {
         <Text style={styles.title}>Ce que MMG est, et n'est pas</Text>
         <Text style={styles.paragraph}>
           MMG est un outil de méthode pour préparer et suivre des projets d'épargne manuels.
-          MMG n'est pas une banque, n'est pas connectée à ta banque, ne détient aucun fonds et
-          ne demande aucun compte à créer. Tes mises de côté restent toujours réalisées par
+          MMG n'est pas une banque, n'est pas connectée à ta banque et ne détient aucun fonds.
+          L'app marche en entier sans compte. Tes mises de côté restent toujours réalisées par
           toi, avec le moyen que tu utilises habituellement.
         </Text>
       </Card>
@@ -45,8 +45,8 @@ export default function LegalScreen() {
           Ton prénom si tu l'indiques, ton budget global, les noms et montants de tes projets, le support d'épargne que tu peux
           indiquer, le solde réel que tu confirmes pour chaque projet,
           l'historique de tes versements et les petites notes de tes imprévus sont stockés localement sur ton téléphone. Les anciens
-          retraits éventuellement enregistrés restent lisibles dans leur historique. Ces
-          informations financières ne sont pas envoyées à Supabase et MMG ne collecte aucune
+          retraits éventuellement enregistrés restent lisibles dans leur historique. Sans compte, ces
+          informations ne sont pas envoyées à MMG. Dans tous les cas, MMG ne collecte aucune
           donnée bancaire.
         </Text>
         <Pressable
@@ -56,6 +56,30 @@ export default function LegalScreen() {
           style={({ pressed }) => [styles.link, pressed && styles.linkPressed]}>
           <Text style={styles.linkLabel}>Lire la politique de confidentialité en ligne ›</Text>
         </Pressable>
+
+        <Text style={styles.section}>Ton compte, si tu en crées un</Text>
+        <Text style={styles.paragraph}>
+          Le compte est facultatif. Si tu en crées un, MMG garde sur son serveur, hébergé par
+          Supabase, ton adresse e-mail et une copie de ce que tu notes dans l'app : ton prénom si
+          tu l'indiques, tes projets, tes montants, tes versements, tes notes, ton budget et tes
+          réglages. Cette copie sert à une seule chose : te les rendre si tu perds ou changes de
+          téléphone. Ton adresse sert à t'envoyer le lien de connexion, par un prestataire
+          d'envoi d'e-mails.
+        </Text>
+        <Text style={styles.paragraph}>
+          Chaque compte n'a accès qu'à ses propres données, et elles sont chiffrées pendant leur
+          trajet. Il n'y a pas de code secret que toi seul connaîtrais, car l'oublier te ferait
+          tout perdre : MyMoneyGest a donc techniquement la possibilité de les lire. Elles ne sont
+          ni vendues, ni utilisées pour la publicité, et MyMoneyGest ne les rapproche pas de la
+          mesure d'usage décrite ci-dessous.
+        </Text>
+        <Text style={styles.paragraph}>
+          La base légale est la fourniture du service que tu demandes en créant ce compte. La
+          copie est gardée tant que le compte existe. Tu peux le supprimer à tout moment, dans le
+          menu, Mes données, Mon compte : ton adresse et la copie sont alors effacées du serveur,
+          et tes projets restent sur ton téléphone. Si tu n'as plus l'app, écris à
+          contact@mymoneygest.com depuis l'adresse de ton compte.
+        </Text>
 
         <Text style={styles.section}>Mesure d'usage</Text>
         <View style={styles.measureRow}>
@@ -149,7 +173,9 @@ export default function LegalScreen() {
           Tu peux supprimer un projet et son historique depuis le menu de l'app. Supprimer
           l'application retire ses données locales actives du téléphone ; selon tes réglages,
           la sauvegarde de ton téléphone (iCloud ou Google) peut toutefois en conserver une
-          copie, dans ton propre compte. MMG n'y a pas accès.
+          copie, dans ton propre espace Apple ou Google. MMG n'y a pas accès. Supprimer
+          l'application ne supprime pas ton compte MMG : fais-le avant, dans Mon compte, ou
+          écris à {CONTACT_EMAIL}.
         </Text>
         <Text style={styles.paragraph}>
           Couper la mesure d'usage n'efface pas les événements déjà envoyés. Pour les faire

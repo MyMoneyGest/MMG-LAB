@@ -53,7 +53,7 @@ export function NameModal({
               <Text style={styles.eyebrow}>Facultatif</Text>
               <Text style={styles.title}>Comment veux-tu qu'on t'appelle ?</Text>
               <Text style={styles.body}>
-                Ce prénom sert à t'accueillir dans l'application. Il reste sur ton téléphone.
+                Ce prénom sert à t'accueillir dans l'application, rien d'autre.
               </Text>
               <Field
                 label="Prénom ou pseudo"

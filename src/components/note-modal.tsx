@@ -43,7 +43,7 @@ export function NoteModal({
               <Eyebrow>Facultatif</Eyebrow>
               <Text style={styles.title}>{NOTE_LABEL}</Text>
               <Text style={styles.body}>
-                Une petite note pour t'en souvenir. Elle reste sur ton téléphone.
+                Une petite note pour t'en souvenir. Elle n'est que pour toi.
               </Text>
               <Field
                 accessibilityLabel={NOTE_LABEL}

@@ -1,9 +1,10 @@
 import { useRouter } from 'expo-router';
 import { useEffect } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Button, Card, Screen } from '@/components/ui';
 import { colors, fonts, radius, type } from '@/constants/theme';
+import { accountAvailable } from '@/lib/account-client';
 import { trackOnboardingStep } from '@/lib/analytics';
 
 // Le premier écran du premier lancement, et le seul avant le choix du pays
@@ -42,6 +43,15 @@ export default function WelcomeScreen() {
           onPress={() => router.push({ pathname: '/example', params: { from: 'welcome' } })}
           style={styles.second}
         />
+        {accountAvailable ? (
+          <Pressable
+            accessibilityRole="button"
+            hitSlop={8}
+            onPress={() => router.push('/account')}
+            style={({ pressed }) => [styles.account, pressed && styles.pressed]}>
+            <Text style={styles.accountLabel}>J&apos;ai déjà un compte</Text>
+          </Pressable>
+        ) : null}
       </Card>
     </Screen>
   );
@@ -71,4 +81,7 @@ const styles = StyleSheet.create({
   body: { fontFamily: fonts.sansRegular, color: colors.textSecondary, fontSize: 17, lineHeight: 26, marginTop: 12 },
   spacer: { flex: 1, minHeight: 40 },
   second: { marginTop: 10 },
+  account: { alignSelf: 'center', paddingVertical: 12, marginTop: 4 },
+  accountLabel: { ...type.bodyStrong, color: colors.accent },
+  pressed: { opacity: 0.6 },
 });

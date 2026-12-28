@@ -1,5 +1,6 @@
 import {
   cancelGoalReminder,
+  cancelReminderIds,
   notificationPermissionState,
   scheduledReminderIds,
   scheduleGoalReminders,
@@ -47,6 +48,25 @@ async function syncOne(goalId: string): Promise<void> {
   }
 }
 
+/** Un projet qui n'est plus sur ce téléphone (restauration, compte) ne sonne plus. */
+async function silenceUnknownGoals(onPhone: Map<string, Set<string>>): Promise<void> {
+  for (const [goalId, ids] of onPhone) {
+    if (!findGoal(goalId)) await cancelReminderIds(ids);
+  }
+}
+
+/**
+ * Après une restauration : les projets remplacés se taisent, ceux qui arrivent sonnent.
+ * Leurs rappels ne sont connus que du téléphone, la sauvegarde ne les contient pas.
+ */
+export function syncRestoredReminders(): Promise<void> {
+  return inTurn(async () => {
+    const onPhone = await scheduledReminderIds();
+    if (onPhone) await silenceUnknownGoals(onPhone);
+    for (const { id } of useStore.getState().goals) await syncOne(id);
+  });
+}
+
 /** Repose tous les rappels d'un projet. À appeler après tout changement de plan. */
 export function syncGoalReminders(goalId: string): Promise<void> {
   return inTurn(() => syncOne(goalId));
@@ -67,6 +87,7 @@ export function renewReminders(): Promise<void> {
     if ((await notificationPermissionState()) !== 'granted') return;
     const onPhone = await scheduledReminderIds();
     if (!onPhone) return;
+    await silenceUnknownGoals(onPhone);
     const now = new Date();
     const { goals, remindersMuted } = useStore.getState();
     // L'œil a changé depuis : les rappels déjà posés disent (ou taisent) encore les montants.

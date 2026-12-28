@@ -288,3 +288,16 @@ export const CATEGORY_DESCRIPTIONS: Record<GoalCategory, string> = {
   school: 'Répartir les achats de la rentrée sur plusieurs mois.',
   other: 'Avancer vers ton objectif, à ton rythme.',
 };
+
+/** Ce que le téléphone sait de la sauvegarde rangée dans le compte. */
+export interface AccountLink {
+  userId: string;
+  email: string;
+  /** La version du compte d'où partent ces données ; `null` : pas encore comparées. */
+  revision: number | null;
+  /** Empreinte des données déjà dans le compte : identique, il n'y a rien à envoyer. */
+  saved?: string;
+  /** Empreintes parties sans réponse reçue : le serveur les a peut-être enregistrées. */
+  sending?: string[];
+  savedAt?: string;
+}

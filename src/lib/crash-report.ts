@@ -38,9 +38,10 @@ export function setCrashScreen(screen: string): void {
 
 /** Tout ce que la personne a écrit elle-même et que l'app garde. */
 function personalWords(): (string | undefined)[] {
-  const { userName, goals } = useStore.getState();
+  const { userName, goals, account } = useStore.getState();
   return [
     userName,
+    account?.email,
     ...goals.flatMap((goal) => [
       goal.name,
       goal.savingsLocation,

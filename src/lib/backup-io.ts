@@ -13,7 +13,7 @@ import {
   requestNotificationPermission,
   scheduleNudges,
 } from './notifications';
-import { syncGoalReminders } from './reminder-sync';
+import { syncRestoredReminders } from './reminder-sync';
 import { remainingAmount } from './plan';
 import { useStore } from './store';
 
@@ -24,6 +24,28 @@ export type ReadResult =
   | { ok: true; backup: BackupFile }
   | { ok: false; reason: string }
   | { cancelled: true };
+
+/** Ce que contient ce téléphone, tel qu'un fichier ou le compte l'emporte. */
+export function currentBackup(exportedAt: Date = new Date()): BackupFile {
+  const state = useStore.getState();
+  return buildBackup(
+    {
+      country: state.country,
+      currencyCode: state.currencyCode,
+      userName: state.userName,
+      budget: state.budget,
+      monthlyAmount: state.monthlyAmount,
+      goals: state.goals,
+      balanceSnapshots: state.balanceSnapshots ?? [],
+      rebalanceReview: state.rebalanceReview,
+      lastViewedGoalId: state.lastViewedGoalId,
+      hideAmounts: state.hideAmounts,
+      hideChosen: state.hideChosen,
+      nudgeRhythm: state.nudgeRhythm,
+    },
+    { exportedAt, appVersion: Constants.expoConfig?.version ?? null }
+  );
+}
 
 /**
  * Écrit la sauvegarde puis ouvre la feuille de partage du système.
@@ -38,25 +60,8 @@ export async function exportBackup(): Promise<ExportResult> {
     if (!(await Sharing.isAvailableAsync())) {
       return { ok: false, reason: "Le partage de fichiers n'est pas disponible sur cet appareil." };
     }
-    const state = useStore.getState();
     const exportedAt = new Date();
-    const backup = buildBackup(
-      {
-        country: state.country,
-        currencyCode: state.currencyCode,
-        userName: state.userName,
-        budget: state.budget,
-        monthlyAmount: state.monthlyAmount,
-        goals: state.goals,
-        balanceSnapshots: state.balanceSnapshots ?? [],
-        rebalanceReview: state.rebalanceReview,
-        lastViewedGoalId: state.lastViewedGoalId,
-        hideAmounts: state.hideAmounts,
-        hideChosen: state.hideChosen,
-        nudgeRhythm: state.nudgeRhythm,
-      },
-      { exportedAt, appVersion: Constants.expoConfig?.version ?? null }
-    );
+    const backup = currentBackup(exportedAt);
 
     const file = new File(Paths.cache, backupFileName(exportedAt));
     // Une sauvegarde précédente peut traîner dans le cache : `create` échoue si
@@ -111,14 +116,18 @@ export async function pickBackup(): Promise<ReadResult> {
  * restaure n'en crée pas. Les rappels étaient donc programmés, annoncés comme
  * tels, et aucun ne sonnait. Le retour dit ce qu'il en est vraiment.
  */
-export async function restoreBackup(backup: BackupFile): Promise<RestoredReminders> {
+export async function restoreBackup(
+  backup: BackupFile,
+  /** `false` quand la personne n'a rien demandé : aucune question du téléphone ne surgit. */
+  ask = true
+): Promise<RestoredReminders> {
   useStore.getState().restoreUserData(backup.data);
   const expectsReminders = useStore.getState().goals.some((goal) => remainingAmount(goal) > 0);
-  if (expectsReminders) {
+  if (expectsReminders && ask) {
     await requestNotificationPermission();
     useStore.getState().setNotifPermissionAsked();
   }
-  for (const goal of useStore.getState().goals) await syncGoalReminders(goal.id);
+  await syncRestoredReminders();
   await scheduleNudges();
   if (!expectsReminders) return 'none';
   const permission = await notificationPermissionState();

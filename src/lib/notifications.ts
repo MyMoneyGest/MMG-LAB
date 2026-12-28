@@ -631,6 +631,13 @@ export async function scheduledReminderIds(): Promise<Map<string, Set<string>> |
   }
 }
 
+/** Retire des rappels lus dans `scheduledReminderIds`. */
+export async function cancelReminderIds(ids: Iterable<string>): Promise<void> {
+  const N = getNotifications();
+  if (!N) return;
+  await Promise.all([...ids].map((id) => N.cancelScheduledNotificationAsync(id).catch(() => {})));
+}
+
 /**
  * Retire les rappels à venir d'un projet : ceux que le projet connaît, et ceux
  * que le téléphone garde pour lui. Un rappel posé juste avant une fermeture

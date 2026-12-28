@@ -206,7 +206,7 @@ assert.match(menu, /tone=\{pendingRestore \? 'danger' : 'info'\}/);
 assert.match(menu, /onConfirm=\{\(\) => void \(pendingRestore \? confirmRestore\(\) : startPick\(\)\)\}/);
 // Et les rappels sont reprogrammés après coup, sinon le plan restauré
 // n'émettrait plus jamais la moindre notification.
-assert.match(backupIo, /await syncGoalReminders\(goal\.id\)/);
+assert.match(backupIo, /await syncRestoredReminders\(\)/);
 assert.match(backupIo, /await scheduleNudges\(\);/);
 // Sur un téléphone neuf, la permission n'a jamais été demandée : sans cette
 // demande, les rappels « reprogrammés » ne sonnaient pas (iPhone, 25/12/2026).

@@ -56,7 +56,8 @@
       "expo-image",
       "expo-status-bar",
       "expo-web-browser",
-      "expo-sharing"
+      "expo-sharing",
+      ["expo-secure-store", { "faceIDPermission": false, "configureAndroidBackup": false }]
     ],
     "experiments": {
       "typedRoutes": true,
