@@ -899,3 +899,18 @@ assert.match(read('src/lib/crash-report.ts'), /account\?\.email/, 'l\'adresse ne
 assert.doesNotMatch(read('src/lib/backup.ts'), /AccountLink/, 'le lien ne part pas dans la sauvegarde');
 
 console.log('Compte : sauvegarde, reprise, choix, réseau coupé, lien, suppression ✓');
+
+// --- Relecture du 28/12/2026 : deux défauts de la déconnexion ----------------------------
+{
+  const { readFileSync } = await import('node:fs');
+  const screen = readFileSync('src/app/account.tsx', 'utf8');
+  // L'avertissement « pas encore dans ton compte » restait invisible : la fenêtre se fermait
+  // dans le `finally`, et « Me déconnecter quand même » n'était jamais proposé.
+  assert.match(screen, /keepOpen = true;\s*setUnsaved\(true\);\s*return;/);
+  assert.match(screen, /if \(!keepOpen\) setAsking\(null\);/);
+  // « Mon mois » restait sur le téléphone : il n'était pas vide, et la reconnexion posait une
+  // question dont une réponse écrasait les projets du compte.
+  const sync = readFileSync('src/lib/account-sync.ts', 'utf8');
+  const leave = sync.slice(sync.indexOf('export async function leaveAccount'));
+  assert.match(leave.slice(0, 1400), /monthlyAmount: undefined,/);
+}

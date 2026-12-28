@@ -52,7 +52,7 @@ export function AppHeader({
   // d'arrivée de l'app, il n'y a rien derrière.
   if (greeting) {
     return (
-      <View style={styles.greetingRow}>
+      <View pointerEvents="box-none" style={styles.greetingRow}>
         <View style={styles.greetingCopy}>
           {/* Sans prénom, une seule ligne : « Bonjour, » suivi du nom du
               projet donnerait « Bonjour, Déménagement ». */}
@@ -82,7 +82,7 @@ export function AppHeader({
   }
 
   return (
-    <View style={styles.row}>
+    <View pointerEvents="box-none" style={styles.row}>
     {showBack ? (
       <Pressable
         accessibilityRole="button"

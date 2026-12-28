@@ -668,6 +668,7 @@ export default function GoalScreen() {
   const page = (
     <Screen
       footer={tabBar}
+      floatingFooter
       notice={
         feedbackMessage ? (
           <FeedbackBanner

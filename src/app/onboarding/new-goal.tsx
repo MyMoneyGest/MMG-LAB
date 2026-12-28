@@ -1,5 +1,5 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -123,6 +123,9 @@ export default function NewGoalScreen() {
   const clearFeedback = useCallback(() => usePendingFeedbackStore.getState().take(), []);
 
   const insets = useSafeAreaInsets();
+  // Chaque étape s'ouvre en haut : sans cela l'étape 2 gardait le défilement de la 1,
+  // et son début (le jour du rappel) restait caché.
+  const pageScroll = useRef<ScrollView | null>(null);
   const [savingsMode, setSavingsMode] = useState<SavingsMode>('guided');
   // « Autre projet » tant que la personne n'a rien choisi. Le défaut était « Fonds
   // d'urgence » : un nom tapé à la main sans ouvrir la liste donnait une bouée et
@@ -155,6 +158,9 @@ export default function NewGoalScreen() {
   const clearError = useCallback(() => setError(null), []);
   const [saving, setSaving] = useState(false);
   const [step, setStep] = useState<1 | 2>(1);
+  useEffect(() => {
+    pageScroll.current?.scrollTo({ y: 0, animated: false });
+  }, [step]);
 
   // Les deux étapes du formulaire. Le franchissement de la seconde est le signal
   // qui manquait le plus : quelqu'un qui a rempli son objectif et son montant a
@@ -393,7 +399,9 @@ export default function NewGoalScreen() {
   };
 
   return (
-    <Screen contentContainerStyle={step === 1 ? styles.heroScrollContent : undefined}>
+    <Screen
+      scrollRef={pageScroll}
+      contentContainerStyle={step === 1 ? styles.heroScrollContent : undefined}>
       <AppHeader
         showBack
         title={savingsMode === 'free' ? 'Créer mon projet' : 'Créer mon plan'}

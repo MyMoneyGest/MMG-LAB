@@ -463,6 +463,9 @@ export async function leaveAccount(force = false): Promise<'left' | 'unsaved'> {
         country: undefined,
         userName: undefined,
         budget: undefined,
+        // Sans cela « Mon mois » restait, et la reconnexion posait une question au lieu de
+        // rendre les projets : le téléphone ne semblait plus vide.
+        monthlyAmount: undefined,
         goals: [],
         balanceSnapshots: [],
         rebalanceReview: undefined,

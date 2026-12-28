@@ -78,10 +78,13 @@ export default function AccountScreen() {
     if (!asking) return;
     setBusy(true);
     setError(null);
+    let keepOpen = false;
     try {
       if (asking === 'disconnect') {
         // `unsaved` : rien n'a été vidé, la question revient avec l'avertissement.
         if ((await leaveAccount(unsaved)) === 'unsaved') {
+          // La question reste ouverte, avec l'avertissement et « quand même ».
+          keepOpen = true;
           setUnsaved(true);
           return;
         }
@@ -111,7 +114,7 @@ export default function AccountScreen() {
       setError(LINK_FAILURE[kind]);
     } finally {
       setBusy(false);
-      setAsking(null);
+      if (!keepOpen) setAsking(null);
     }
   };
 

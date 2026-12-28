@@ -1,5 +1,5 @@
 import { MutableRefObject, ReactElement, ReactNode, useContext, useEffect, useRef, useState } from 'react';
-import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
+import Animated, { useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 import {
   KeyboardAvoidingView,
   NativeScrollEvent,
@@ -53,8 +53,16 @@ export function TabBar<K extends string>({
   const index = Math.max(0, tabs.findIndex((tab) => tab.key === activeKey));
   const tabWidth = width / tabs.length;
   const x = useSharedValue(0);
+  const placed = useRef(false);
   useEffect(() => {
-    x.value = withSpring(index * tabWidth, { damping: 22, stiffness: 240, mass: 0.9 });
+    if (tabWidth === 0) return;
+    // La première fois, la pastille est posée à sa place : elle ne glisse que d'un onglet à l'autre.
+    if (placed.current) {
+      x.value = withSpring(index * tabWidth, { damping: 22, stiffness: 240, mass: 0.9 });
+    } else {
+      placed.current = true;
+      x.value = index * tabWidth;
+    }
   }, [index, tabWidth, x]);
   const pill = useAnimatedStyle(() => ({ transform: [{ translateX: x.value }] }));
   // Resserrée, la barre ne garde que ses icônes : les noms s'effacent et rendent leur hauteur.
@@ -78,12 +86,14 @@ export function TabBar<K extends string>({
           <Pressable
             key={key}
             accessibilityRole="tab"
+            accessibilityLabel={label}
             accessibilityState={{ selected: active }}
             onPress={() => onSelect(key)}
             style={styles.tab}>
             <Icon color={active ? colors.accent : colors.textSecondary} />
             <Animated.Text
               numberOfLines={1}
+              maxFontSizeMultiplier={1.1}
               style={[styles.tabLabel, active && styles.tabLabelActive, name]}>
               {label}
             </Animated.Text>
@@ -122,6 +132,10 @@ export function PagedScreen<K extends string>({
   const reduceMotion = useReducedMotion();
   const pagerRef = useRef<ScrollView>(null);
   const compact = useSharedValue(0);
+  // Chaque page a son propre défilement : en changeant de page, la barre reprend sa taille.
+  useEffect(() => {
+    compact.value = withTiming(0, { duration: 180 });
+  }, [activeKey, compact]);
   const mounted = useRef(false);
   const index = Math.max(
     0,
@@ -182,7 +196,7 @@ export function PagedScreen<K extends string>({
           ))}
         </ScrollView>
         <View pointerEvents="box-none" style={styles.foot}>
-          <ScreenFooter>
+          <ScreenFooter floating>
             <TipTarget tip="tabs">
               <TabBar tabs={tabs} activeKey={activeKey} onSelect={onChange} />
             </TipTarget>

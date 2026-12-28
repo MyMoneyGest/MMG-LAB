@@ -115,19 +115,25 @@ export function KeyboardSafeScrollView({
   // (Patrick, 28/12/2026 : « ça ne coupe pas, ça floute »). La page lui laisse sa hauteur.
   const compact = useContext(FootCompactContext);
   const lastY = useRef(0);
+  const compactTarget = useRef(0);
   const { onScroll } = props;
   const followScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
     onScroll?.(event);
-    if (!compact) return;
+    // Une fenêtre ouverte depuis la page a son propre défilement : il ne pilote pas la barre.
+    if (!compact || !pinnedHeader) return;
     const { contentOffset, contentSize, layoutMeasurement } = event.nativeEvent;
     const y = contentOffset.y;
     const delta = y - lastY.current;
     lastY.current = y;
     // Le rebond en bout de page n'est pas un geste : il ne compte pas.
     if (y > contentSize.height - layoutMeasurement.height) return;
-    if (y <= 8) compact.value = withTiming(0, { duration: 220 });
-    else if (delta > 3 && y > 48) compact.value = withTiming(1, { duration: 220 });
-    else if (delta < -3) compact.value = withTiming(0, { duration: 220 });
+    const target = y <= 8 ? 0 : delta > 3 && y > 48 ? 1 : delta < -3 ? 0 : null;
+    // Une seule consigne par changement : la redonner à chaque image relancerait l'animation.
+    // La barre a pu reprendre sa taille d'elle-même (changement de page) : on repart de son état.
+    if (compact.value === 0 || compact.value === 1) compactTarget.current = compact.value;
+    if (target === null || target === compactTarget.current) return;
+    compactTarget.current = target;
+    compact.value = withTiming(target, { duration: 220 });
   };
   const blurTarget = useRef<View | null>(null);
   const [headerHeight, setHeaderHeight] = useState(PINNED_HEADER_GUESS);
@@ -163,7 +169,9 @@ export function KeyboardSafeScrollView({
             {scroll}
           </BlurTargetView>
           <View
-            onLayout={(event) => setHeaderHeight(Math.ceil(event.nativeEvent.layout.height) - MIST_TAIL + 4)}
+            // Seuls ses boutons prennent le toucher : entre eux, on atteint la page dessous.
+            pointerEvents="box-none"
+            onLayout={(event) => setHeaderHeight(Math.ceil(event.nativeEvent.layout.height) - MIST_TAIL)}
             style={[styles.pinnedHeader, BLUR_AVAILABLE ? null : styles.pinnedHeaderOpaque]}>
             {/* Pas de ligne où le flou commence : il se renforce par couches vers le haut, sous
                 un voile qui s'estompe. On « entre » dedans (Patrick, 28/12/2026). */}
@@ -221,8 +229,8 @@ export const FootCompactContext = createContext<SharedValue<number> | null>(null
 /** La place que la page laisse à la barre flottante du bas. */
 export const FOOT_ROOM = 104;
 /** Jusqu'où descend chaque couche de flou, de la plus basse (sous l'en-tête) à la plus haute. */
-const MIST_TAIL = -28;
-const MIST_LAYERS = [MIST_TAIL, -12, 6, 26, 48] as const;
+const MIST_TAIL = -14;
+const MIST_LAYERS = [MIST_TAIL, -2, 12, 28, 48] as const;
 /** Avant la première mesure : la hauteur d'un en-tête ordinaire, pour que rien ne saute. */
 const PINNED_HEADER_GUESS = 100;
 /** Android ne sait flouter qu'à partir de la version 12 : avant, l'en-tête est opaque. */
@@ -251,12 +259,15 @@ export function takePinnedHeader(children: ReactNode): [ReactNode, ReactNode] {
 export function Screen({
   children,
   footer,
+  floatingFooter = false,
   notice,
   contentContainerStyle,
   scrollRef,
 }: {
   children: ReactNode;
   footer?: ReactNode;
+  /** Le pied est la barre d'onglets : il flotte et se resserre. Sinon, un pied d'action fixe. */
+  floatingFooter?: boolean;
   /** Un message posé au-dessus du pied, toujours visible où qu'on soit dans la page. */
   notice?: ReactNode;
   contentContainerStyle?: StyleProp<ViewStyle>;
@@ -269,7 +280,7 @@ export function Screen({
   const compact = useSharedValue(0);
   return (
     <SafeAreaView style={styles.safe} edges={['top', 'left', 'right', 'bottom']}>
-      <FootCompactContext.Provider value={footer ? compact : null}>
+      <FootCompactContext.Provider value={footer && floatingFooter ? compact : null}>
       <KeyboardAvoidingView
         style={styles.keyboardAvoider}
         behavior={process.env.EXPO_OS === 'ios' ? 'padding' : 'height'}>
@@ -279,7 +290,7 @@ export function Screen({
           contentContainerStyle={[
             styles.scrollContent,
             contentContainerStyle,
-            footer ? styles.underFoot : null,
+            footer && floatingFooter ? styles.underFoot : null,
           ]}
           contentInsetAdjustmentBehavior="automatic"
           automaticallyAdjustKeyboardInsets={process.env.EXPO_OS === 'ios'}
@@ -289,13 +300,13 @@ export function Screen({
           showsVerticalScrollIndicator={false}>
           {body}
         </KeyboardSafeScrollView>
-        <View pointerEvents="box-none" style={styles.floatingFoot}>
+        <View pointerEvents="box-none" style={floatingFooter ? styles.floatingFoot : null}>
           {notice ? (
             <View pointerEvents="box-none" style={styles.screenNotice}>
               {notice}
             </View>
           ) : null}
-          {footer ? <ScreenFooter>{footer}</ScreenFooter> : null}
+          {footer ? <ScreenFooter floating={floatingFooter}>{footer}</ScreenFooter> : null}
         </View>
       </KeyboardAvoidingView>
       </FootCompactContext.Provider>
@@ -307,11 +318,19 @@ export function Screen({
  * Le pied d'un écran : la barre d'onglets, en pastille qui flotte au-dessus de la page.
  * La page passe dessous, floutée (Patrick, 28/12/2026 : avant, elle semblait « plaquée » en bas).
  */
-export function ScreenFooter({ children }: { children: ReactNode }) {
+export function ScreenFooter({
+  children,
+  floating = false,
+}: {
+  children: ReactNode;
+  /** La barre d'onglets flotte ; un bouton d'action reste un pied plein, posé sous la page. */
+  floating?: boolean;
+}) {
   const compact = useContext(FootCompactContext);
   const squeeze = useAnimatedStyle(() => ({
     marginHorizontal: spacing.screen + (compact ? compact.value * 52 : 0),
   }));
+  if (!floating) return <View style={styles.actionFooter}>{children}</View>;
   return (
     <Animated.View style={squeeze}>
       <BlurView
@@ -810,6 +829,14 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(255, 255, 255, 0.45)',
     paddingHorizontal: 6,
     paddingVertical: 6,
+  },
+  actionFooter: {
+    backgroundColor: colors.background,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colors.border,
+    paddingHorizontal: spacing.screen,
+    paddingTop: 8,
+    paddingBottom: 4,
   },
   screenFooterOpaque: { backgroundColor: colors.card },
   /** Le pied flotte : il ne prend pas de place, la page lui laisse la sienne en bas. */
