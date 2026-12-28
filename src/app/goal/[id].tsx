@@ -1,6 +1,6 @@
 import { Redirect, useIsFocused, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AppState, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { AppDialog } from '@/components/app-dialog';
 import { ActionTiles } from '@/components/action-tiles';
@@ -21,6 +21,7 @@ import { RebalanceModal } from '@/components/rebalance-modal';
 import { HelpDot } from '@/components/help-dot';
 import { balanceChange } from '@/components/history-list';
 import { ReminderDayModal } from '@/components/reminder-day-modal';
+import { RemindersOffLine, useRemindersOff } from '@/components/reminders-off';
 import { SavingsLocationModal } from '@/components/savings-location-modal';
 import { ScreenTips, TipTarget } from '@/components/screen-tips';
 import { SmallAmounts } from '@/components/small-amounts';
@@ -171,7 +172,7 @@ export default function GoalScreen() {
   const [reminderDayOpen, setReminderDayOpen] = useState(false);
   const [savingsLocationOpen, setSavingsLocationOpen] = useState(false);
   const [modalFromTest, setModalFromTest] = useState(false);
-  const [notifBlocked, setNotifBlocked] = useState(false);
+  const [notifBlocked, setNotifBlocked] = useRemindersOff();
   const [actionLoading, setActionLoading] = useState(false);
   const [nudgeRhythmOpen, setNudgeRhythmOpen] = useState(false);
   const [nudgeTestPending, setNudgeTestPending] = useState(false);
@@ -266,8 +267,8 @@ export default function GoalScreen() {
     setFeedbackMessage(null);
     setArriving(false);
   }, []);
-  const showFeedback = useCallback((title: string, detail: string) => {
-    setFeedbackMessage({ key: String(Date.now()), title, detail });
+  const showFeedback = useCallback((title: string, detail: string, tone?: 'info') => {
+    setFeedbackMessage({ key: String(Date.now()), title, detail, tone });
   }, []);
 
   useEffect(() => {
@@ -322,20 +323,6 @@ export default function GoalScreen() {
           }
     );
   }, [feedbackAnswer, feedbackId, feedbackName, goal?.name, goal?.startDate, routeFeedback]);
-
-  useEffect(() => {
-    if (!notificationsSupported) return; // web : pas de rappels, pas de bannière
-    const check = () =>
-      hasNotificationPermission()
-        .then((granted) => setNotifBlocked(!granted))
-        .catch(() => {});
-    void check();
-    // Autorisées depuis les réglages : la bannière s'efface au retour.
-    const subscription = AppState.addEventListener('change', (state) => {
-      if (state === 'active') void check();
-    });
-    return () => subscription.remove();
-  }, []);
 
   const performConfirm = async (
     amount: number,
@@ -502,7 +489,8 @@ export default function GoalScreen() {
       setNotifBlocked(true);
       showFeedback(
         'Notifications désactivées',
-        'Autorise les notifications pour MMG avant de choisir un rendez-vous.'
+        'Autorise les notifications pour MMG avant de choisir un rendez-vous.',
+        'info'
       );
       return;
     }
@@ -545,15 +533,17 @@ export default function GoalScreen() {
       } else if (result.reason === 'unsupported') {
         showFeedback(
           'Aperçu indisponible ici',
-          'Les notifications ne sont pas disponibles sur le web ni dans Expo Go Android.'
+          'Les notifications ne sont pas disponibles sur le web ni dans Expo Go Android.',
+          'info'
         );
       } else if (result.reason === 'permission') {
         showFeedback(
           'Notifications désactivées',
-          'Autorise les notifications pour MMG avant de tester un petit point.'
+          'Autorise les notifications pour MMG avant de tester un petit point.',
+          'info'
         );
       } else {
-        showFeedback('Aperçu non envoyé', 'Une erreur est survenue. Réessaie dans un instant.');
+        showFeedback('Aperçu non envoyé', 'Une erreur est survenue. Réessaie dans un instant.', 'info');
       }
     } finally {
       setNudgeTestPending(false);
@@ -698,13 +688,7 @@ export default function GoalScreen() {
         <AppHeader greeting currentGoalId={goal.id} title={goal.name} />
       )}
 
-      {notifBlocked ? (
-        <View style={styles.banner}>
-          <Text style={styles.bannerText}>
-            Rappels impossibles : autorise les notifications pour MMG.
-          </Text>
-        </View>
-      ) : null}
+      {notifBlocked ? <RemindersOffLine /> : null}
 
       {reviewDue && globalPlan && rebalanceReview ? (
         <View style={styles.reviewBanner}>
@@ -1349,13 +1333,6 @@ const styles = StyleSheet.create({
   allProjects: { alignSelf: 'flex-start', marginTop: 16, paddingVertical: 4 },
   allProjectsPressed: { opacity: 0.6 },
   allProjectsLabel: { ...type.bodyStrong, color: colors.accent },
-  banner: {
-    backgroundColor: colors.banner,
-    borderRadius: radius.field,
-    padding: 16,
-    marginBottom: 16,
-  },
-  bannerText: { ...type.bodyStrong, color: colors.accent },
   secondaryLink: { alignSelf: 'center', paddingVertical: 12 },
   secondaryLinkText: { ...type.labelStrong, color: colors.textSecondary },
   sectionHead: {

@@ -92,6 +92,13 @@ assert.match(overviewLib, /return gesture\.parts\.length > 1 \? 'Versement répa
 assert.match(screen, /gestureTitle,\s*monthAdded,/);
 assert.doesNotMatch(screen, /function gestureTitle/);
 assert.match(screen, /gesture\.parts\.length > 1 \? `\$\{gesture\.parts\.length\} projets` : gesture\.parts\[0\]\.name/);
+/** Un écran de saisie : [le récapitulatif après enregistrement, tout le reste]. */
+function donePart(source) {
+  const from = source.indexOf('  if (done) {');
+  const to = source.indexOf('\n  }\n', from);
+  assert.ok(from > 0 && to > from, 'le récapitulatif doit exister');
+  return [source.slice(from, to), source.slice(0, from) + source.slice(to)];
+}
 // Tous les montants de l'écran passent par l'œil (`glance`), jamais en clair d'office.
 assert.doesNotMatch(screen, /\bmoney\(/);
 
@@ -157,13 +164,16 @@ assert.match(split, /const splitId = await confirmSplitDeposit\(parts\);/);
 // Puis l'écran dit ce qui a été noté, projet par projet, et laisse annuler
 // l'opération après confirmation, par l'inverse du geste (lot C).
 assert.match(split, /title="Versement enregistré"/);
-assert.match(split, /Solde après ce versement · \{money\(row\.after\)\}/);
+assert.match(split, /Solde après ce versement · \{glance\(row\.after\)\}/);
 assert.match(split, /Total après l'opération/);
 assert.match(split, /<Text style=\{styles\.undoLinkText\}>Annuler cette opération<\/Text>/);
 assert.match(split, /title="Annuler cette opération \?"/);
 assert.match(split, /await undoGesture\(done\.splitId\);/);
-// Les montants sont visibles (`money`), jamais masqués : la personne est venue exprès.
-assert.doesNotMatch(split, /glance\(/);
+// La saisie reste lisible (`money`) : la personne est venue exprès. Le récapitulatif, une
+// fois enregistré, suit l'œil comme le reste (Patrick, 28/12/2026).
+const [splitDone, splitForm] = donePart(split);
+assert.doesNotMatch(splitDone, /\bmoney\(/);
+assert.doesNotMatch(splitForm, /glance\(/);
 // Pas de Serif sur un chiffre, pas de poids sur une police.
 assert.doesNotMatch(split, /fontWeight|serif/);
 
@@ -173,7 +183,8 @@ const splitAction = actions.match(/export async function confirmSplitDeposit[\s\
 assert.ok(splitAction, 'confirmSplitDeposit doit exister');
 assert.match(splitAction, /const splitId = `split-\$\{Date\.now\(\)\}-/);
 assert.match(splitAction, /if \(!\(part\.amount > 0\)\) continue;/);
-assert.match(splitAction, /await confirmContribution\(goal, part\.amount, 'split', part\.intent, splitId\);/);
+assert.match(splitAction, /recordDeposit\(goal, part\.amount, part\.intent, splitId\)/);
+assert.match(splitAction, /await afterDeposit\(goalId, plan, 'split', splitId\)/);
 assert.match(splitAction, /return splitId;/);
 
 // --- Lot F : noter un imprévu ---------------------------------------------------
@@ -219,12 +230,14 @@ assert.match(withdraw, /« Annuler cette opération » rendra le plan d'avant\./
 // Puis la confirmation, et l'inverse du geste (lot C).
 assert.match(withdraw, /await confirmSplitWithdrawal\(\s*impactRows\.map\(\(row\) => \(\{\s*goalId: row\.line\.goalId,\s*amount: row\.line\.part,\s*\.\.\.\(row\.plan \? \{ plan: row\.plan \} : \{\}\),\s*\}\)\),\s*note\s*\)/);
 assert.match(withdraw, /title="Imprévu enregistré"/);
-assert.match(withdraw, /Solde après cet imprévu · \{money\(row\.after\)\}/);
+assert.match(withdraw, /Solde après cet imprévu · \{glance\(row\.after\)\}/);
 assert.match(withdraw, /<Text style=\{styles\.undoLinkText\}>Annuler cette opération<\/Text>/);
 assert.match(withdraw, /await undoGesture\(done\.splitId\);/);
 assert.match(withdraw, /const closeLabel = fromGoal \? 'Retour au projet' : 'Voir mes projets';/);
-// Les montants sont visibles, jamais masqués ; pas de Serif, pas de poids.
-assert.doesNotMatch(withdraw, /glance\(/);
+// Lisible pendant la saisie, masqué au récapitulatif ; pas de Serif, pas de poids.
+const [withdrawDone, withdrawForm] = donePart(withdraw);
+assert.doesNotMatch(withdrawDone, /\bmoney\(/);
+assert.doesNotMatch(withdrawForm, /glance\(/);
 assert.doesNotMatch(withdraw, /fontWeight|serif/);
 // Une ligne négative par projet servi, un seul identifiant, les rappels de
 // chaque projet reprogrammés, les petits points une seule fois par geste.
@@ -232,13 +245,16 @@ const withdrawAction = actions.match(/export async function confirmSplitWithdraw
 assert.ok(withdrawAction, 'confirmSplitWithdrawal doit exister');
 assert.match(withdrawAction, /const splitId = `event-\$\{Date\.now\(\)\}-/);
 assert.match(withdrawAction, /if \(!\(part\.amount > 0\)\) continue;/);
-assert.match(withdrawAction, /await recordWithdrawal\(goal, part\.amount, splitId, part\.plan\);/);
-assert.equal((withdrawAction.match(/scheduleNudges\(\)/g) ?? []).length, 1);
+assert.match(withdrawAction, /recordWithdrawal\(goal, part\.amount, splitId, part\.plan\);/);
+assert.match(withdrawAction, /await afterWithdrawals\(served, splitId\);/);
 assert.match(withdrawAction, /return splitId;/);
-const recordAction = actions.match(/async function recordWithdrawal[\s\S]*?\n}/)?.[0];
+const afterAction = actions.match(/async function afterWithdrawals[\s\S]*?\n}/)?.[0];
+assert.ok(afterAction, 'afterWithdrawals doit exister');
+assert.equal((afterAction.match(/scheduleNudges\(\)/g) ?? []).length, 1);
+assert.match(afterAction, /await syncGoalReminders\(goalId\);/);
+const recordAction = actions.match(/function recordWithdrawal[\s\S]*?\n}/)?.[0];
 assert.ok(recordAction, 'recordWithdrawal doit exister');
-assert.match(recordAction, /await syncGoalReminders\(goal\.id\);/);
-assert.doesNotMatch(recordAction, /scheduleNudges/);
+assert.doesNotMatch(recordAction, /await|scheduleNudges/, 'écrire d’abord, sans rien attendre');
 
 // --- Changer de régime à un toucher après un imprévu (suite de D3) -------------------
 // Le réglage du régime d'abord, l'autre à un toucher, un autre montant en
@@ -270,7 +286,7 @@ assert.match(recordAction, /plan\?: PlanFields/);
 assert.match(recordAction, /c\.id === contribution\.id \? \{ \.\.\.c, planChange \} : c/);
 assert.match(recordAction, /targetDate: plan\.targetDate,\s*plannedMonthly: plan\.plannedMonthly,/);
 // L'annulation rend le plan d'avant, seulement si le plan posé est encore celui du projet.
-const honest = actions.match(/async function removeContributionsHonestly[\s\S]*?\n}/)?.[0];
+const honest = actions.match(/function eraseContributions[\s\S]*?\n}/)?.[0];
 assert.ok(honest, 'removeContributionsHonestly doit exister');
 assert.match(honest, /goal\.targetDate === change\.after\.targetDate &&\s*goal\.plannedMonthly === change\.after\.plannedMonthly/);
 assert.match(honest, /\{ targetDate: change\.before\.targetDate, plannedMonthly: change\.before\.plannedMonthly \}/);

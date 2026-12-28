@@ -77,15 +77,15 @@ const PROGRESS_START: string[] = [
 
 /** Titres variés, tirés indépendamment du corps. (Volontairement PAS de « Coucou ».) */
 const NUDGE_TITLES: string[] = [
-  'MMG — un petit point',
-  'MMG — une petite chose',
-  'MMG — juste un mot',
+  'MMG : un petit point',
+  'MMG : une petite chose',
+  'MMG : juste un mot',
 ];
 
 const SEASON_TITLES: Partial<Record<NudgeStep, string>> = {
-  holidays: 'MMG — joyeuses fêtes',
-  new_year: 'MMG — bonne année',
-  back_to_school: "MMG — c'est la rentrée",
+  holidays: 'MMG : joyeuses fêtes',
+  new_year: 'MMG : bonne année',
+  back_to_school: "MMG : c'est la rentrée",
 };
 
 export interface NudgeContext {

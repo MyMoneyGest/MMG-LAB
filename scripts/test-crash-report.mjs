@@ -143,6 +143,7 @@ const startApp = ({ disk = new Map(), measureUsage = true, slowDisk = false, onl
         },
       },
       'react-native': { Platform: { OS: 'ios', Version: '27.2.1' } },
+      './safe-storage': { isStorageRefused: () => false },
       './analytics': {
         sendAppError: async (metadata) => {
           if (!state.measureUsage || !app.online) return false;

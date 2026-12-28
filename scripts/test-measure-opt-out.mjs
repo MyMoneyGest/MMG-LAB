@@ -37,12 +37,14 @@ const openApp = async (disk) => {
     removeItem: async (key) => void disk.delete(key),
   };
   const store = load('src/lib/store.ts', {
-    '@react-native-async-storage/async-storage': { __esModule: true, default: storage },
     './currency': { DEFAULT_CURRENCY: 'EUR' },
     './currency-conversion': {},
     './balance': {},
     './goal-money': {},
     './plan': {},
+    './safe-storage': load('src/lib/safe-storage.ts', {
+      '@react-native-async-storage/async-storage': { __esModule: true, default: storage },
+    }),
     './tips': load('src/lib/tips.ts', {}),
   });
   const analytics = load('src/lib/analytics.ts', {

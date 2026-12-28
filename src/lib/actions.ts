@@ -108,6 +108,10 @@ export async function createGoal(input: NewGoalInput): Promise<Goal> {
     contributions: [],
   };
 
+  // Écrit avant la question : la personne peut quitter l'app devant la fenêtre du
+  // téléphone, et tout son formulaire partait avec.
+  state.addGoal(goal);
+
   // Dans le parcours normal, permission demandée uniquement ici, jamais à l'ouverture.
   // L'aperçu d'un petit point (versions de test) est l'autre geste explicite pouvant la demander.
   if (!state.notifPermissionAsked) {
@@ -120,7 +124,6 @@ export async function createGoal(input: NewGoalInput): Promise<Goal> {
   // permission était indiscernable d'un projet dont le rappel a été ignoré.
   const notifPermission = await notificationPermissionState();
 
-  state.addGoal(goal);
   await syncGoalReminders(goal.id);
   await scheduleNudges();
 
@@ -154,6 +157,23 @@ export async function confirmContribution(
   intent: ContributionIntent = 'surplus',
   splitId?: string
 ): Promise<ContributionPlan> {
+  const plan = recordDeposit(goal, amount, intent, splitId);
+  await afterDeposit(goal.id, plan, source, splitId);
+  await scheduleNudges();
+  return plan;
+}
+
+/**
+ * Écrit un versement et le mois qu'il solde, sans rien attendre entre les deux : le
+ * stockage n'en fait qu'une écriture. Le mois se soldait après un aller-retour avec le
+ * téléphone ; coupée à cet instant, l'app redemandait un versement déjà noté.
+ */
+function recordDeposit(
+  goal: Goal,
+  amount: number,
+  intent: ContributionIntent,
+  splitId?: string
+): ContributionPlan {
   const state = useStore.getState();
   const normalizedAmount = normalizeMoney(amount, state.currencyCode);
   const now = new Date();
@@ -170,7 +190,6 @@ export async function confirmContribution(
   const updatedCycles = plan.cycleId
     ? settleReminderCycle(cycles, plan.cycleId, contribution.id, now)
     : cycles;
-  if (plan.cycleId) await dismissPresentedCycle(goal.id, plan.cycleId);
   state.updateGoal(goal.id, {
     reminderCycles: updatedCycles,
     nextReminderAt: nextReminderFromCycles(updatedCycles).toISOString(),
@@ -180,18 +199,27 @@ export async function confirmContribution(
     skippedRegularReminderAt: undefined,
     canIgnoreCurrentReminder: false,
   });
-  await syncGoalReminders(goal.id);
-  await scheduleNudges();
+  return plan;
+}
+
+/** Ce qui suit un versement déjà écrit : le rappel affiché, les suivants, la mesure. */
+async function afterDeposit(
+  goalId: string,
+  plan: ContributionPlan,
+  source: ContributionSource,
+  splitId?: string
+): Promise<void> {
+  if (plan.cycleId) await dismissPresentedCycle(goalId, plan.cycleId);
+  await syncGoalReminders(goalId);
   // Le test modifie bien le plan, mais n'alimente pas la mesure de rétention.
   if (source !== 'test_notification') {
     track('contribution_logged', {
-      goalId: goal.id,
+      goalId,
       // Aucune donnée liée au montant n'est transmise (ni exact, ni tranche) :
       // seul le fait qu'un versement a eu lieu compte pour la mesure de rétention.
-      metadata: { type: 'deposit', goalId: goal.id, source, ...(splitId ? { splitId } : {}) },
+      metadata: { type: 'deposit', goalId, source, ...(splitId ? { splitId } : {}) },
     });
   }
-  return plan;
 }
 
 export interface SplitPart {
@@ -206,15 +234,21 @@ export interface SplitPart {
  * puisse les montrer ensemble, l'annulation les retirer ensemble et la mesure
  * compter un geste. Les parts à zéro ne laissent aucune trace. Rend
  * l'identifiant, pour « Annuler ».
+ *
+ * Toutes les parts s'écrivent d'abord, les rappels suivent : l'app coupée en route ne
+ * laisse jamais une partie de la somme.
  */
 export async function confirmSplitDeposit(parts: readonly SplitPart[]): Promise<string> {
   const splitId = `split-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+  const noted: { goalId: string; plan: ContributionPlan }[] = [];
   for (const part of parts) {
     if (!(part.amount > 0)) continue;
     const goal = useStore.getState().goals.find((g) => g.id === part.goalId);
     if (!goal) continue;
-    await confirmContribution(goal, part.amount, 'split', part.intent, splitId);
+    noted.push({ goalId: goal.id, plan: recordDeposit(goal, part.amount, part.intent, splitId) });
   }
+  for (const { goalId, plan } of noted) await afterDeposit(goalId, plan, 'split', splitId);
+  await scheduleNudges();
   return splitId;
 }
 
@@ -225,16 +259,23 @@ export async function confirmSplitDeposit(parts: readonly SplitPart[]): Promise<
  * le magasin directement laisserait un mois « fait » sans l'argent qui le
  * faisait. Rien n'est tracé : la mesure a compté le geste quand il a été noté,
  * et un geste défait reste un passage dans l'app.
+ *
+ * Tous les projets d'abord, les rappels ensuite : un geste s'annule en entier ou pas du tout.
  */
 async function removeContributionsHonestly(
-  goalId: string,
-  contributionIds: readonly string[]
+  byGoal: ReadonlyMap<string, readonly string[]>
 ): Promise<void> {
+  const changed = [...byGoal].filter(([goalId, ids]) => eraseContributions(goalId, ids));
+  for (const [goalId] of changed) await syncGoalReminders(goalId);
+}
+
+/** Vrai si quelque chose a été retiré de ce projet. */
+function eraseContributions(goalId: string, contributionIds: readonly string[]): boolean {
   const goal = useStore.getState().goals.find((g) => g.id === goalId);
-  if (!goal) return;
+  if (!goal) return false;
   const ids = new Set(contributionIds);
   const contributions = goal.contributions.filter((c) => !ids.has(c.id));
-  if (contributions.length === goal.contributions.length) return;
+  if (contributions.length === goal.contributions.length) return false;
   // Un imprévu qui avait changé le régime : le plan d'avant revient, si le
   // plan qu'il avait posé est encore celui du projet. Sinon, un réglage fait
   // depuis est le dernier mot, et on ne le défait pas.
@@ -254,7 +295,7 @@ async function removeContributionsHonestly(
       ? { targetDate: change.before.targetDate, plannedMonthly: change.before.plannedMonthly }
       : {}),
   });
-  await syncGoalReminders(goalId);
+  return true;
 }
 
 /**
@@ -263,7 +304,7 @@ async function removeContributionsHonestly(
  * réparti, passer par `undoGesture` : une part seule ne s'annule pas.
  */
 export async function undoContribution(goal: Goal, contributionId: string): Promise<void> {
-  await removeContributionsHonestly(goal.id, [contributionId]);
+  await removeContributionsHonestly(new Map([[goal.id, [contributionId]]]));
   await scheduleNudges();
 }
 
@@ -279,9 +320,7 @@ export async function undoGesture(splitId: string): Promise<void> {
   for (const { goalId, contribution } of parts) {
     byGoal.set(goalId, [...(byGoal.get(goalId) ?? []), contribution.id]);
   }
-  for (const [goalId, ids] of byGoal) {
-    await removeContributionsHonestly(goalId, ids);
-  }
+  await removeContributionsHonestly(byGoal);
   await scheduleNudges();
 }
 
@@ -302,21 +341,20 @@ export async function undoByKey(key: string): Promise<void> {
 }
 
 /**
- * Écrit un imprévu sur un projet et reprogramme ses rappels : un projet atteint
- * redevient actif dès que le reste à atteindre est positif. Les petits points,
- * communs à toute l'app, sont replanifiés par l'appelant, une fois par geste.
+ * Écrit un imprévu sur un projet, sans rien attendre : l'appelant écrit toutes les
+ * parts d'un même geste à la suite, puis s'occupe des rappels (`afterWithdrawals`).
  *
  * `plan` : le régime change avec l'imprévu (« Garder la date » sur un montant
  * fixé, « Garder la mensualité » ou un autre montant sur un classique). Le
  * plan d'avant et le plan posé voyagent avec la ligne, pour que l'annulation
  * rende l'ancien : l'instantané vit dans les données, pas dans l'écran.
  */
-async function recordWithdrawal(
+function recordWithdrawal(
   goal: Goal,
   amount: number,
   splitId?: string,
   plan?: PlanFields
-): Promise<void> {
+): void {
   const state = useStore.getState();
   const contribution = state.logContribution(
     goal.id,
@@ -343,16 +381,27 @@ async function recordWithdrawal(
       ),
     });
   }
-  await syncGoalReminders(goal.id);
-  track('contribution_logged', {
-    goalId: goal.id,
-    metadata: {
-      type: 'withdrawal',
-      goalId: goal.id,
-      source: 'event',
-      ...(splitId ? { splitId } : {}),
-    },
-  });
+}
+
+/**
+ * Les rappels des projets qui viennent de servir : un projet atteint redevient actif dès
+ * que le reste à atteindre est positif. Les petits points, communs à toute l'app, sont
+ * replanifiés une fois par geste.
+ */
+async function afterWithdrawals(goalIds: readonly string[], splitId?: string): Promise<void> {
+  for (const goalId of goalIds) {
+    await syncGoalReminders(goalId);
+    track('contribution_logged', {
+      goalId,
+      metadata: {
+        type: 'withdrawal',
+        goalId,
+        source: 'event',
+        ...(splitId ? { splitId } : {}),
+      },
+    });
+  }
+  await scheduleNudges();
 }
 
 /**
@@ -360,8 +409,8 @@ async function recordWithdrawal(
  * Réparti entre plusieurs projets, chaque part porte le même `splitId`.
  */
 export async function withdraw(goal: Goal, amount: number, splitId?: string): Promise<void> {
-  await recordWithdrawal(goal, amount, splitId);
-  await scheduleNudges();
+  recordWithdrawal(goal, amount, splitId);
+  await afterWithdrawals([goal.id], splitId);
 }
 
 export interface WithdrawPart {
@@ -383,14 +432,16 @@ export async function confirmSplitWithdrawal(
   note?: string
 ): Promise<string> {
   const splitId = `event-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+  const served: string[] = [];
   for (const part of parts) {
     if (!(part.amount > 0)) continue;
     const goal = useStore.getState().goals.find((g) => g.id === part.goalId);
     if (!goal) continue;
-    await recordWithdrawal(goal, part.amount, splitId, part.plan);
+    recordWithdrawal(goal, part.amount, splitId, part.plan);
+    served.push(goal.id);
   }
   if (note) setWithdrawalNote(splitId, note);
-  await scheduleNudges();
+  await afterWithdrawals(served, splitId);
   return splitId;
 }
 

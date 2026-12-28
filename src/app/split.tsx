@@ -48,7 +48,7 @@ export default function SplitScreen() {
   const [hydrated, setHydrated] = useState(useStore.persist.hasHydrated());
   const goals = useStore((s) => s.goals);
   const monthlyAmount = useStore((s) => s.monthlyAmount);
-  const { currency, currencyCode, money, amountInput } = useMoney();
+  const { currency, currencyCode, money, glance, amountInput } = useMoney();
 
   // Mon mois (D7) : le montant fixé une fois prérempli le geste, il n'y a plus
   // qu'à confirmer. Sans montant fixé, la somme se tape comme avant.
@@ -130,7 +130,7 @@ export default function SplitScreen() {
           <View style={styles.badge}>
             <Text style={styles.badgeCheck}>✓</Text>
           </View>
-          <Text style={styles.doneAmount}>+ {money(done.total)}</Text>
+          <Text style={styles.doneAmount}>+ {glance(done.total)}</Text>
           <Text style={styles.doneSub}>
             {formatDate(done.date)} · {done.rows.length} {done.rows.length > 1 ? 'projets' : 'projet'}
           </Text>
@@ -140,21 +140,21 @@ export default function SplitScreen() {
             <View
               key={row.goalId}
               accessible
-              accessibilityLabel={`${row.name}, plus ${money(row.part)}, solde après ce versement ${money(row.after)}`}
+              accessibilityLabel={`${row.name}, plus ${glance(row.part)}, solde après ce versement ${glance(row.after)}`}
               style={[styles.row, index === 0 && styles.rowFirst]}>
               <View style={[styles.dot, { backgroundColor: tone(row.category) }]} />
               <View style={styles.rowCopy}>
                 <Text numberOfLines={1} style={styles.rowName}>
                   {row.name}
                 </Text>
-                <Text style={styles.rowSub}>Solde après ce versement · {money(row.after)}</Text>
+                <Text style={styles.rowSub}>Solde après ce versement · {glance(row.after)}</Text>
               </View>
-              <Text style={styles.donePart}>+ {money(row.part)}</Text>
+              <Text style={styles.donePart}>+ {glance(row.part)}</Text>
             </View>
           ))}
           <View style={styles.statusBox}>
             <Text style={styles.statusText}>
-              Total après l'opération <Text style={styles.statusStrong}>{money(done.totalAfter)}</Text>
+              Total après l'opération <Text style={styles.statusStrong}>{glance(done.totalAfter)}</Text>
             </Text>
           </View>
         </Card>
@@ -163,7 +163,7 @@ export default function SplitScreen() {
           tone="danger"
           eyebrow="Annuler"
           title="Annuler cette opération ?"
-          message={`Les soldes et les rappels retrouveront leur valeur précédente. Le total reviendra à ${money(done.totalAfter - done.total)}.`}
+          message={`Les soldes et les rappels retrouveront leur valeur précédente. Le total reviendra à ${glance(done.totalAfter - done.total)}.`}
           cancelLabel="Conserver"
           confirmLabel="Annuler la saisie"
           loading={undoing}

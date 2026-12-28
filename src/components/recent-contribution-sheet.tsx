@@ -17,20 +17,20 @@ export function RecentContributionSheet({
   onConfirm: () => void;
   onClose: () => void;
 }) {
-  const { money } = useMoney();
+  const { glance } = useMoney();
   return (
     <View accessibilityViewIsModal style={styles.sheet}>
       <Text style={styles.eyebrow}>Vérification</Text>
       <Text style={styles.title}>Deux versements sont très proches</Text>
       <Text style={styles.body}>
-        Tu vas ajouter {money(amount)}. Voici les versements enregistrés ces trois
+        Tu vas ajouter {glance(amount)}. Voici les versements enregistrés ces trois
         derniers jours :
       </Text>
       <View style={styles.list}>
         {contributions.map((contribution) => (
           <View key={contribution.id} style={styles.row}>
             <Text style={styles.date}>{formatDate(contribution.date)}</Text>
-            <Text style={styles.amount}>{money(contribution.amount)}</Text>
+            <Text style={styles.amount}>{glance(contribution.amount)}</Text>
           </View>
         ))}
       </View>

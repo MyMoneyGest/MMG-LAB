@@ -8,6 +8,8 @@ export interface FeedbackMessage {
   key: string;
   title: string;
   detail: string;
+  /** Rien n'a été fait : un « i », pas une coche qui dirait le contraire. */
+  tone?: 'info';
 }
 
 export function FeedbackBanner({
@@ -42,7 +44,7 @@ export function FeedbackBanner({
         onPress={onFinished}
         style={[styles.banner, floating && styles.bannerFloating]}>
         <View style={styles.badge}>
-          <Text style={styles.check}>✓</Text>
+          <Text style={styles.check}>{message.tone === 'info' ? 'i' : '✓'}</Text>
         </View>
         <View style={styles.copy}>
           <Text style={styles.title}>{message.title}</Text>

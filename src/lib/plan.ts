@@ -324,6 +324,19 @@ export function nextReminderAfter(
   return d;
 }
 
+/**
+ * Des mois plus tard, le même jour, ou le dernier du mois quand il est plus court : le
+ * 31 août plus six mois donne le 28 février. `setMonth` seul débordait sur mars.
+ */
+export function addMonths(date: Date, months: number): Date {
+  const result = new Date(date);
+  result.setDate(1);
+  result.setMonth(result.getMonth() + months);
+  const lastDay = new Date(result.getFullYear(), result.getMonth() + 1, 0).getDate();
+  result.setDate(Math.min(date.getDate(), lastDay));
+  return result;
+}
+
 function cycleId(anchorAt: Date): string {
   const year = anchorAt.getFullYear();
   const month = String(anchorAt.getMonth() + 1).padStart(2, '0');

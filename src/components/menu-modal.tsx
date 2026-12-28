@@ -66,7 +66,7 @@ const BACKUP_INTRO = {
     eyebrow: 'Sauvegarde',
     title: 'Emporter tes données',
     message:
-      "Tout ce que tu notes dans MMG reste sur ce téléphone, sans compte ni serveur. Si tu le perds, le changes ou désinstalles l'app, l'historique part avec lui.\n\nCette sauvegarde crée un fichier daté avec tes projets, tes versements et tes réglages. Tu choisis ensuite où l'envoyer : Fichiers, un espace en ligne, ou un e-mail à toi-même.",
+      "Tout ce que tu notes dans MMG reste sur ce téléphone, sans compte ni serveur. Si tu le perds, le changes ou désinstalles l'app, l'historique peut partir avec lui.\n\nCette sauvegarde crée un fichier daté avec tes projets, tes versements et tes réglages. Tu choisis ensuite où l'envoyer : Fichiers, un espace en ligne, ou un e-mail à toi-même.",
     confirmLabel: 'Créer le fichier',
     loadingLabel: 'Préparation du fichier…',
   },

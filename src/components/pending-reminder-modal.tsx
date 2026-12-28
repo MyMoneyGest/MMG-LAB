@@ -16,7 +16,7 @@ export function PendingReminderModal({
   reminder: PendingReminder | null;
   onChoice: (choice: PendingReminderChoice) => void;
 }) {
-  const { currencyCode, money } = useMoney();
+  const { currencyCode, glance } = useMoney();
   const goal = useStore((state) =>
     reminder ? state.goals.find((candidate) => candidate.id === reminder.goalId) : undefined
   );
@@ -40,7 +40,7 @@ export function PendingReminderModal({
           </Text>
 
           <Button
-            label={freeMode ? "J'ai mis de côté" : `Fait (${money(amount)})`}
+            label={freeMode ? "J'ai mis de côté" : `Fait (${glance(amount)})`}
             onPress={() => onChoice('done')}
           />
           <View style={styles.secondaryActions}>

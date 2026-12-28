@@ -14,6 +14,7 @@ import { AppDialog } from '@/components/app-dialog';
 import { CrashBoundary } from '@/components/crash-boundary';
 import { PendingReminderModal } from '@/components/pending-reminder-modal';
 import type { PendingReminderChoice } from '@/components/pending-reminder-modal';
+import { StorageNotices, StorageProblemScreen } from '@/components/storage-notice';
 import { colors } from '@/constants/theme';
 import { flushPendingEvents, track } from '@/lib/analytics';
 import { forwardLastCrash, installCrashRecorder, setCrashScreen } from '@/lib/crash-report';
@@ -31,7 +32,8 @@ import {
 import { reminderNoticeId } from '@/lib/notices';
 import { renewReminders } from '@/lib/reminder-sync';
 import { useRestoreReport } from '@/lib/restore-report';
-import { useStore } from '@/lib/store';
+import { useStorageHealth } from '@/lib/safe-storage';
+import { amountsMuted, useStore } from '@/lib/store';
 
 SplashScreen.preventAutoHideAsync();
 // Avant le premier écran : une panne au démarrage doit laisser une trace aussi.
@@ -74,6 +76,7 @@ function RootNavigation() {
   });
   const country = useStore((state) => state.country);
   const currencyCode = useStore((state) => state.currencyCode);
+  const readProblem = useStorageHealth((state) => state.readProblem);
   const restoreReport = useRestoreReport((state) => state.message);
   const clearRestoreReport = useRestoreReport((state) => state.clear);
   const appOpenTracked = useRef(false);
@@ -131,6 +134,12 @@ function RootNavigation() {
     });
     return () => subscription.remove();
   }, []);
+
+  // L'œil vient de changer : l'écran verrouillé dit la même chose que l'app.
+  const muted = useStore(amountsMuted);
+  useEffect(() => {
+    if (useStore.persist.hasHydrated()) void renewReminders();
+  }, [muted]);
 
   // Boucle de rétention : notification → deep link vers le bon projet.
   useEffect(
@@ -287,6 +296,14 @@ function RootNavigation() {
   };
 
   if (!fontsLoaded && !fontError) return null;
+  if (readProblem) {
+    return (
+      <>
+        <StatusBar style="dark" />
+        <StorageProblemScreen problem={readProblem} />
+      </>
+    );
+  }
 
   return (
     <>
@@ -309,6 +326,7 @@ function RootNavigation() {
         tone="success"
         onClose={clearRestoreReport}
       />
+      <StorageNotices />
     </>
   );
 }

@@ -20,7 +20,8 @@ export function useMoney() {
    *
    * Volontairement distinct de `money` plutôt que posé dedans. Masquer partout
    * serait absurde : dans une modale de saisie, l'utilisateur a ouvert l'écran
-   * exprès et doit voir ce qu'il tape. Le choix se fait donc à l'appel, et les
+   * exprès et doit voir ce qu'il tape. Dès que c'est enregistré, le récapitulatif
+   * repasse par ici (28/12/2026 : « on cache tous les montants »). Le choix se fait donc à l'appel, et les
    * montants protégés restent visibles dans le code.
    */
   const glance = useCallback(

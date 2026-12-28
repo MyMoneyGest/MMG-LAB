@@ -443,7 +443,7 @@ for (const key of categoryKeys) {
 assert.match(newGoal, /useState<GoalCategory>\(idea\?\.category \?\? 'other'\)/);
 assert.match(newGoal, /<ScrollView\s+style=\{styles\.pickerList\}/);
 assert.match(newGoal, /CATEGORY_LABELS\[c\]/);
-assert.match(newGoal, /category === 'other' \? 'Choisis un nom pour ton projet'/);
+assert.match(newGoal, /category === 'other' \? 'Donne-lui un nom'/);
 assert.doesNotMatch(newGoal, /editId|Ajuster le plan/);
 assert.match(newGoal, /Continuer vers le rythme/);
 // Erreurs de saisie en pop-up flottante auto-effaçable (via Modal : le

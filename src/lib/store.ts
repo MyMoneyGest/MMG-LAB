@@ -1,4 +1,3 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
@@ -9,6 +8,13 @@ import { CurrencyCode, DEFAULT_CURRENCY } from './currency';
 import { convertFinancialData } from './currency-conversion';
 import { withoutGoal } from './goal-money';
 import { latestBalanceSnapshot } from './plan';
+import {
+  blockWrites,
+  chooseCopy,
+  safeStorage,
+  startOver,
+  useStorageHealth,
+} from './safe-storage';
 import { withSeenTips } from './tips';
 import type { TipKey } from './tips';
 import {
@@ -92,6 +98,14 @@ interface MMGState {
    */
   hideAmounts: boolean;
   /**
+   * La personne a caché ses montants ELLE-MÊME, par l'œil. À la première ouverture ils sont
+   * masqués d'office : ce n'est pas un choix, et le rappel du mois garde son montant,
+   * sinon presque personne ne saurait combien mettre de côté sans ouvrir l'app.
+   */
+  hideChosen?: boolean;
+  /** Les rappels posés sur ce téléphone taisent les montants. Suivi par `renewReminders`. */
+  remindersMuted?: boolean;
+  /**
    * Les étiquettes déjà vues (`tips.ts`) : chacune se montre une fois. Absent
    * chez qui avait l'app avant elles, qui les voit donc une fois aussi. Vide
    * quand la personne a demandé à les revoir. Réglage de ce téléphone, hors
@@ -101,6 +115,7 @@ interface MMGState {
 
   setLocale: (locale: { country?: string; currencyCode: CurrencyCode }) => void;
   setHideAmounts: (hidden: boolean) => void;
+  setRemindersMuted: (muted: boolean) => void;
   markTipsSeen: (tips: readonly TipKey[]) => void;
   replayTips: () => void;
   setMeasureUsage: (enabled: boolean) => void;
@@ -170,6 +185,8 @@ const MAX_PAST_NUDGES = 30;
 /** Large : un identifiant oublié rallumerait la cloche pour un message déjà vu. */
 const MAX_READ_NOTICES = 200;
 
+const STORE_KEY = 'mmg-store-v1';
+
 export const useStore = create<MMGState>()(
   persist(
     (set, get) => ({
@@ -210,7 +227,12 @@ export const useStore = create<MMGState>()(
       // Qui a déjà touché l'œil sait où il est : son étiquette n'a plus rien à lui
       // apprendre, et surgirait sinon au moment même où il masque ses montants.
       setHideAmounts: (hideAmounts) =>
-        set((s) => ({ hideAmounts, seenTips: withSeenTips(s.seenTips, ['amounts']) })),
+        set((s) => ({
+          hideAmounts,
+          hideChosen: hideAmounts,
+          seenTips: withSeenTips(s.seenTips, ['amounts']),
+        })),
+      setRemindersMuted: (remindersMuted) => set({ remindersMuted }),
 
       markTipsSeen: (tips) => set((s) => ({ seenTips: withSeenTips(s.seenTips, tips) })),
 
@@ -344,6 +366,7 @@ export const useStore = create<MMGState>()(
           rebalanceReview: data.rebalanceReview,
           lastViewedGoalId: data.lastViewedGoalId,
           hideAmounts: data.hideAmounts ?? true,
+          hideChosen: data.hideChosen,
           // Une sauvegarde d'avant ce réglage n'en dit rien : on garde celui de ce
           // téléphone, pour ne jamais rallumer des messages que la personne a coupés.
           ...(data.nudgeRhythm ? { nudgeRhythm: data.nudgeRhythm } : null),
@@ -378,8 +401,21 @@ export const useStore = create<MMGState>()(
         set({ lastTrackFailure: { at: new Date().toISOString(), message } }),
     }),
     {
-      name: 'mmg-store-v1',
-      storage: createJSONStorage(() => AsyncStorage),
+      name: STORE_KEY,
+      storage: createJSONStorage(() => safeStorage),
+      // Les données d'une autre version se gardent telles quelles, toujours. Sans cette
+      // passerelle, changer un jour `version` repartirait d'un magasin VIDE, et la
+      // première écriture effacerait l'épargne notée. Un champ qui change de forme se
+      // convertit ici ; un champ ajouté n'a besoin de rien, il prend sa valeur par défaut.
+      version: 0,
+      migrate: (persisted) => persisted as MMGState,
+      onRehydrateStorage: () => (_state, error) => {
+        // Relu, mais impossible à reprendre : un message, jamais un écran vide.
+        if (error && !useStorageHealth.getState().readProblem) {
+          blockWrites();
+          useStorageHealth.setState({ readProblem: 'unreadable' });
+        }
+      },
     }
   )
 );
@@ -387,4 +423,19 @@ export const useStore = create<MMGState>()(
 export function newGoalId(): string {
   // Même format que l'ancienne app (cf. export events : goal-<timestamp>).
   return `goal-${Date.now()}`;
+}
+
+/** Montants cachés par choix : ils se taisent aussi sur l'écran verrouillé. */
+export function amountsMuted({ hideAmounts, hideChosen }: MMGState): boolean {
+  return hideAmounts && hideChosen === true;
+}
+
+/**
+ * Relit les données après un échec. `copy` : reprend celles de la dernière ouverture.
+ * `fresh` : repart sans ce qu'on n'a pas su relire.
+ */
+export async function reopenStore(from?: 'copy' | 'fresh'): Promise<void> {
+  if (from === 'copy') chooseCopy();
+  if (from === 'fresh') await startOver(STORE_KEY);
+  await useStore.persist.rehydrate();
 }

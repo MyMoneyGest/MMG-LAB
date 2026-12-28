@@ -1,0 +1,539 @@
+{
+ "1.0.0": {
+  "state": {
+   "installId": "appareil-de-test",
+   "goals": [
+    {
+     "id": "goal-1796288400000",
+     "name": "Voiture",
+     "category": "car",
+     "targetAmount": 3000,
+     "alreadyAvailable": 0,
+     "targetDate": "2028-06-29T22:00:00.000Z",
+     "reminderDay": 4,
+     "rhythm": "stable",
+     "nextReminderAt": "2027-01-04T08:00:00.000Z",
+     "createdAt": "2026-12-03T09:00:00.000Z",
+     "contributions": [
+      {
+       "id": "contrib-1796468400000-9spe3t",
+       "type": "deposit",
+       "amount": 150,
+       "date": "2026-12-05T11:00:00.000Z",
+       "allocation": "cycle",
+       "cycleId": "cycle-2026-12-04"
+      }
+     ],
+     "reminderCycles": [
+      {
+       "id": "cycle-2026-12-04",
+       "anchorAt": "2026-12-04T08:00:00.000Z",
+       "settledAt": "2026-12-05T11:00:00.000Z",
+       "settledByContributionId": "contrib-1796468400000-9spe3t"
+      },
+      {
+       "id": "cycle-2027-01-04",
+       "anchorAt": "2027-01-04T08:00:00.000Z",
+       "anchorNotificationId": "n7"
+      },
+      {
+       "id": "cycle-2027-02-04",
+       "anchorAt": "2027-02-04T08:00:00.000Z",
+       "anchorNotificationId": "n8"
+      },
+      {
+       "id": "cycle-2027-03-04",
+       "anchorAt": "2027-03-04T08:00:00.000Z",
+       "anchorNotificationId": "n9"
+      }
+     ],
+     "canIgnoreCurrentReminder": false
+    },
+    {
+     "id": "goal-1796288401000",
+     "name": "Voyage",
+     "category": "travel",
+     "targetAmount": 900,
+     "alreadyAvailable": 0,
+     "targetDate": "2028-06-29T22:00:00.000Z",
+     "reminderDay": 5,
+     "rhythm": "stable",
+     "nextReminderAt": "2026-12-12T08:00:00.000Z",
+     "createdAt": "2026-12-03T09:00:01.000Z",
+     "contributions": [],
+     "reminderCycles": [
+      {
+       "id": "cycle-2026-12-05",
+       "anchorAt": "2026-12-05T08:00:00.000Z",
+       "postponedNotificationId": "n10",
+       "postponedTo": "2026-12-12T08:00:00.000Z"
+      },
+      {
+       "id": "cycle-2027-01-05",
+       "anchorAt": "2027-01-05T08:00:00.000Z",
+       "anchorNotificationId": "n11"
+      },
+      {
+       "id": "cycle-2027-02-05",
+       "anchorAt": "2027-02-05T08:00:00.000Z",
+       "anchorNotificationId": "n12"
+      },
+      {
+       "id": "cycle-2027-03-05",
+       "anchorAt": "2027-03-05T08:00:00.000Z",
+       "anchorNotificationId": "n13"
+      }
+     ],
+     "canIgnoreCurrentReminder": false
+    }
+   ],
+   "balanceSnapshots": [],
+   "notifPermissionAsked": true,
+   "budget": {
+    "income": 2000,
+    "fixedCharges": 900,
+    "variableExpenses": 500
+   },
+   "lastViewedGoalId": "goal-1796288401000"
+  },
+  "version": 0
+ },
+ "2.0.0": {
+  "state": {
+   "installId": "appareil-de-test",
+   "currencyCode": "EUR",
+   "goals": [
+    {
+     "id": "goal-1796288400000",
+     "name": "Voiture",
+     "category": "car",
+     "targetAmount": 3000,
+     "alreadyAvailable": 0,
+     "targetDate": "2028-06-29T22:00:00.000Z",
+     "reminderDay": 4,
+     "rhythm": "stable",
+     "savingsMode": "guided",
+     "nextReminderAt": "2027-01-04T08:00:00.000Z",
+     "createdAt": "2026-12-03T09:00:00.000Z",
+     "contributions": [
+      {
+       "id": "contrib-1796468400000-ndzcj0",
+       "type": "deposit",
+       "amount": 150,
+       "date": "2026-12-05T11:00:00.000Z",
+       "allocation": "cycle",
+       "cycleId": "cycle-2026-12-04"
+      }
+     ],
+     "reminderCycles": [
+      {
+       "id": "cycle-2026-12-04",
+       "anchorAt": "2026-12-04T08:00:00.000Z",
+       "settledAt": "2026-12-05T11:00:00.000Z",
+       "settledByContributionId": "contrib-1796468400000-ndzcj0"
+      },
+      {
+       "id": "cycle-2027-01-04",
+       "anchorAt": "2027-01-04T08:00:00.000Z",
+       "anchorNotificationId": "n7"
+      },
+      {
+       "id": "cycle-2027-02-04",
+       "anchorAt": "2027-02-04T08:00:00.000Z",
+       "anchorNotificationId": "n8"
+      },
+      {
+       "id": "cycle-2027-03-04",
+       "anchorAt": "2027-03-04T08:00:00.000Z",
+       "anchorNotificationId": "n9"
+      }
+     ],
+     "canIgnoreCurrentReminder": false
+    },
+    {
+     "id": "goal-1796288401000",
+     "name": "Voyage",
+     "category": "travel",
+     "targetAmount": 900,
+     "alreadyAvailable": 0,
+     "targetDate": "2028-06-29T22:00:00.000Z",
+     "reminderDay": 5,
+     "rhythm": "stable",
+     "savingsMode": "guided",
+     "nextReminderAt": "2026-12-12T08:00:00.000Z",
+     "createdAt": "2026-12-03T09:00:01.000Z",
+     "contributions": [],
+     "reminderCycles": [
+      {
+       "id": "cycle-2026-12-05",
+       "anchorAt": "2026-12-05T08:00:00.000Z",
+       "postponedNotificationId": "n10",
+       "postponedTo": "2026-12-12T08:00:00.000Z"
+      },
+      {
+       "id": "cycle-2027-01-05",
+       "anchorAt": "2027-01-05T08:00:00.000Z",
+       "anchorNotificationId": "n11"
+      },
+      {
+       "id": "cycle-2027-02-05",
+       "anchorAt": "2027-02-05T08:00:00.000Z",
+       "anchorNotificationId": "n12"
+      },
+      {
+       "id": "cycle-2027-03-05",
+       "anchorAt": "2027-03-05T08:00:00.000Z",
+       "anchorNotificationId": "n13"
+      }
+     ],
+     "canIgnoreCurrentReminder": false
+    }
+   ],
+   "balanceSnapshots": [],
+   "notifPermissionAsked": true,
+   "country": "FR",
+   "budget": {
+    "income": 2000,
+    "fixedCharges": 900,
+    "variableExpenses": 500
+   },
+   "lastViewedGoalId": "goal-1796288401000",
+   "nudgePlan": []
+  },
+  "version": 0
+ },
+ "2.1.0": {
+  "state": {
+   "installId": "appareil-de-test",
+   "currencyCode": "EUR",
+   "goals": [
+    {
+     "id": "goal-1796288400000",
+     "name": "Voiture",
+     "category": "car",
+     "targetAmount": 3000,
+     "alreadyAvailable": 0,
+     "targetDate": "2028-06-29T22:00:00.000Z",
+     "reminderDay": 4,
+     "rhythm": "stable",
+     "savingsMode": "guided",
+     "nextReminderAt": "2027-01-04T08:00:00.000Z",
+     "createdAt": "2026-12-03T09:00:00.000Z",
+     "contributions": [
+      {
+       "id": "contrib-1796468400000-qv3z4y",
+       "type": "deposit",
+       "amount": 150,
+       "date": "2026-12-05T11:00:00.000Z",
+       "allocation": "cycle",
+       "cycleId": "cycle-2026-12-04"
+      }
+     ],
+     "reminderCycles": [
+      {
+       "id": "cycle-2026-12-04",
+       "anchorAt": "2026-12-04T08:00:00.000Z",
+       "settledAt": "2026-12-05T11:00:00.000Z",
+       "settledByContributionId": "contrib-1796468400000-qv3z4y"
+      },
+      {
+       "id": "cycle-2027-01-04",
+       "anchorAt": "2027-01-04T08:00:00.000Z",
+       "anchorNotificationId": "n7"
+      },
+      {
+       "id": "cycle-2027-02-04",
+       "anchorAt": "2027-02-04T08:00:00.000Z",
+       "anchorNotificationId": "n8"
+      },
+      {
+       "id": "cycle-2027-03-04",
+       "anchorAt": "2027-03-04T08:00:00.000Z",
+       "anchorNotificationId": "n9"
+      }
+     ],
+     "canIgnoreCurrentReminder": false
+    },
+    {
+     "id": "goal-1796288401000",
+     "name": "Voyage",
+     "category": "travel",
+     "targetAmount": 900,
+     "alreadyAvailable": 0,
+     "targetDate": "2028-06-29T22:00:00.000Z",
+     "reminderDay": 5,
+     "rhythm": "stable",
+     "savingsMode": "guided",
+     "nextReminderAt": "2026-12-12T08:00:00.000Z",
+     "createdAt": "2026-12-03T09:00:01.000Z",
+     "contributions": [],
+     "reminderCycles": [
+      {
+       "id": "cycle-2026-12-05",
+       "anchorAt": "2026-12-05T08:00:00.000Z",
+       "postponedNotificationId": "n10",
+       "postponedTo": "2026-12-12T08:00:00.000Z"
+      },
+      {
+       "id": "cycle-2027-01-05",
+       "anchorAt": "2027-01-05T08:00:00.000Z",
+       "anchorNotificationId": "n11"
+      },
+      {
+       "id": "cycle-2027-02-05",
+       "anchorAt": "2027-02-05T08:00:00.000Z",
+       "anchorNotificationId": "n12"
+      },
+      {
+       "id": "cycle-2027-03-05",
+       "anchorAt": "2027-03-05T08:00:00.000Z",
+       "anchorNotificationId": "n13"
+      }
+     ],
+     "canIgnoreCurrentReminder": false
+    }
+   ],
+   "balanceSnapshots": [],
+   "notifPermissionAsked": true,
+   "country": "FR",
+   "budget": {
+    "income": 2000,
+    "fixedCharges": 900,
+    "variableExpenses": 500
+   },
+   "lastViewedGoalId": "goal-1796288401000",
+   "nudgePlan": []
+  },
+  "version": 0
+ },
+ "2.2.0": {
+  "state": {
+   "installId": "appareil-de-test",
+   "currencyCode": "EUR",
+   "goals": [
+    {
+     "id": "goal-1796288400000",
+     "name": "Voiture",
+     "category": "car",
+     "targetAmount": 3000,
+     "alreadyAvailable": 0,
+     "targetDate": "2028-06-29T22:00:00.000Z",
+     "reminderDay": 4,
+     "rhythm": "stable",
+     "savingsMode": "guided",
+     "nextReminderAt": "2027-01-04T08:00:00.000Z",
+     "createdAt": "2026-12-03T09:00:00.000Z",
+     "contributions": [
+      {
+       "id": "contrib-1796468400000-yr0s87",
+       "type": "deposit",
+       "amount": 150,
+       "date": "2026-12-05T11:00:00.000Z",
+       "allocation": "cycle",
+       "cycleId": "cycle-2026-12-04"
+      }
+     ],
+     "reminderCycles": [
+      {
+       "id": "cycle-2026-12-04",
+       "anchorAt": "2026-12-04T08:00:00.000Z",
+       "settledAt": "2026-12-05T11:00:00.000Z",
+       "settledByContributionId": "contrib-1796468400000-yr0s87"
+      },
+      {
+       "id": "cycle-2027-01-04",
+       "anchorAt": "2027-01-04T08:00:00.000Z",
+       "anchorNotificationId": "n7"
+      },
+      {
+       "id": "cycle-2027-02-04",
+       "anchorAt": "2027-02-04T08:00:00.000Z",
+       "anchorNotificationId": "n8"
+      },
+      {
+       "id": "cycle-2027-03-04",
+       "anchorAt": "2027-03-04T08:00:00.000Z",
+       "anchorNotificationId": "n9"
+      }
+     ],
+     "canIgnoreCurrentReminder": false
+    },
+    {
+     "id": "goal-1796288401000",
+     "name": "Voyage",
+     "category": "travel",
+     "targetAmount": 900,
+     "alreadyAvailable": 0,
+     "targetDate": "2028-06-29T22:00:00.000Z",
+     "reminderDay": 5,
+     "rhythm": "stable",
+     "savingsMode": "guided",
+     "nextReminderAt": "2026-12-12T08:00:00.000Z",
+     "createdAt": "2026-12-03T09:00:01.000Z",
+     "contributions": [],
+     "reminderCycles": [
+      {
+       "id": "cycle-2026-12-05",
+       "anchorAt": "2026-12-05T08:00:00.000Z",
+       "postponedNotificationId": "n10",
+       "postponedTo": "2026-12-12T08:00:00.000Z"
+      },
+      {
+       "id": "cycle-2027-01-05",
+       "anchorAt": "2027-01-05T08:00:00.000Z",
+       "anchorNotificationId": "n11"
+      },
+      {
+       "id": "cycle-2027-02-05",
+       "anchorAt": "2027-02-05T08:00:00.000Z",
+       "anchorNotificationId": "n12"
+      },
+      {
+       "id": "cycle-2027-03-05",
+       "anchorAt": "2027-03-05T08:00:00.000Z",
+       "anchorNotificationId": "n13"
+      }
+     ],
+     "canIgnoreCurrentReminder": false
+    }
+   ],
+   "balanceSnapshots": [],
+   "notifPermissionAsked": true,
+   "pendingEvents": [],
+   "country": "FR",
+   "budget": {
+    "income": 2000,
+    "fixedCharges": 900,
+    "variableExpenses": 500
+   },
+   "lastViewedGoalId": "goal-1796288401000",
+   "nudgePlan": []
+  },
+  "version": 0
+ },
+ "2.3.0": {
+  "state": {
+   "installId": "appareil-de-test",
+   "currencyCode": "EUR",
+   "goals": [
+    {
+     "id": "goal-1796288400000",
+     "name": "Voiture",
+     "category": "car",
+     "targetAmount": 3000,
+     "alreadyAvailable": 0,
+     "targetDate": "2028-06-29T22:00:00.000Z",
+     "reminderDay": 4,
+     "rhythm": "stable",
+     "savingsMode": "guided",
+     "nextReminderAt": "2027-01-04T08:00:00.000Z",
+     "createdAt": "2026-12-03T09:00:00.000Z",
+     "contributions": [
+      {
+       "id": "contrib-1796468400000-dkr1om",
+       "type": "deposit",
+       "amount": 150,
+       "date": "2026-12-05T11:00:00.000Z",
+       "allocation": "cycle",
+       "cycleId": "cycle-2026-12-04"
+      }
+     ],
+     "reminderCycles": [
+      {
+       "id": "cycle-2026-12-04",
+       "anchorAt": "2026-12-04T08:00:00.000Z",
+       "settledAt": "2026-12-05T11:00:00.000Z",
+       "settledByContributionId": "contrib-1796468400000-dkr1om"
+      },
+      {
+       "id": "cycle-2027-01-04",
+       "anchorAt": "2027-01-04T08:00:00.000Z",
+       "anchorNotificationId": "n13"
+      },
+      {
+       "id": "cycle-2027-02-04",
+       "anchorAt": "2027-02-04T08:00:00.000Z",
+       "anchorNotificationId": "n14"
+      },
+      {
+       "id": "cycle-2027-03-04",
+       "anchorAt": "2027-03-04T08:00:00.000Z",
+       "anchorNotificationId": "n15"
+      }
+     ],
+     "canIgnoreCurrentReminder": false
+    },
+    {
+     "id": "goal-1796288401000",
+     "name": "Voyage",
+     "category": "travel",
+     "targetAmount": 900,
+     "alreadyAvailable": 0,
+     "targetDate": "2028-06-29T22:00:00.000Z",
+     "reminderDay": 5,
+     "rhythm": "stable",
+     "savingsMode": "guided",
+     "nextReminderAt": "2026-12-12T08:00:00.000Z",
+     "createdAt": "2026-12-03T09:00:01.000Z",
+     "contributions": [],
+     "reminderCycles": [
+      {
+       "id": "cycle-2026-12-05",
+       "anchorAt": "2026-12-05T08:00:00.000Z",
+       "postponedNotificationId": "n20",
+       "postponedTo": "2026-12-12T08:00:00.000Z"
+      },
+      {
+       "id": "cycle-2027-01-05",
+       "anchorAt": "2027-01-05T08:00:00.000Z",
+       "anchorNotificationId": "n21"
+      },
+      {
+       "id": "cycle-2027-02-05",
+       "anchorAt": "2027-02-05T08:00:00.000Z",
+       "anchorNotificationId": "n22"
+      },
+      {
+       "id": "cycle-2027-03-05",
+       "anchorAt": "2027-03-05T08:00:00.000Z",
+       "anchorNotificationId": "n23"
+      }
+     ],
+     "canIgnoreCurrentReminder": false
+    }
+   ],
+   "balanceSnapshots": [],
+   "notifPermissionAsked": true,
+   "pendingEvents": [],
+   "hideAmounts": true,
+   "country": "FR",
+   "budget": {
+    "income": 2000,
+    "fixedCharges": 900,
+    "variableExpenses": 500
+   },
+   "lastViewedGoalId": "goal-1796288401000",
+   "nudgePlan": [
+    {
+     "id": "n24",
+     "at": "2026-12-20T08:00:00.000Z",
+     "trigger": "mid_cycle",
+     "goalId": "goal-1796288400000"
+    },
+    {
+     "id": "n25",
+     "at": "2027-01-14T11:00:00.000Z",
+     "trigger": "inactivity",
+     "goalId": "goal-1796288401000"
+    },
+    {
+     "id": "n26",
+     "at": "2027-02-18T08:00:00.000Z",
+     "trigger": "mid_cycle",
+     "goalId": "goal-1796288400000"
+    }
+   ]
+  },
+  "version": 0
+ }
+}

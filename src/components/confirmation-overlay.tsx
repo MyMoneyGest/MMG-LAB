@@ -86,7 +86,7 @@ export function ConfirmationOverlay({
   /** Une fois l'écran entièrement parti. */
   onClose: () => void;
 }) {
-  const { money } = useMoney();
+  const { glance } = useMoney();
 
   // La vibration accompagne l'apparition de l'écran, pas l'appui sur le bouton :
   // c'est le moment où le versement est acquis. `done` est figé tant que
@@ -180,11 +180,11 @@ export function ConfirmationOverlay({
               style={styles.copy}>
               <Text style={styles.eyebrow}>{done ? 'Félicitations' : "C'est noté"}</Text>
               <Text
-                style={[styles.amount, { fontSize: fitFontSize(money(amount), 52) }]}
+                style={[styles.amount, { fontSize: fitFontSize(glance(amount), 52) }]}
                 numberOfLines={1}
                 adjustsFontSizeToFit
                 minimumFontScale={0.4}>
-                {money(amount)}
+                {glance(amount)}
               </Text>
               <Text style={styles.message}>
                 {done
@@ -209,7 +209,7 @@ export function ConfirmationOverlay({
                 <Text style={styles.nextValue}>
                   {freeMode
                     ? `${formatDate(nextReminderAt)} · montant libre`
-                    : `${formatDate(nextReminderAt)} · ${money(nextAmount ?? 0)} conseillés`}
+                    : `${formatDate(nextReminderAt)} · ${glance(nextAmount ?? 0)} conseillés`}
                 </Text>
               </Animated.View>
             ) : null}

@@ -129,15 +129,19 @@ assert.deepEqual(contributionsOfGesture([voiture], ''), []);
 const actions = read('src/lib/actions.ts');
 const store = read('src/lib/store.ts');
 
-// Un seul chemin pour effacer un versement, et il rouvre les cycles.
+// Un seul chemin pour effacer un versement, et il rouvre les cycles. Tous les projets
+// d'abord, les rappels ensuite : un geste s'annule en entier ou pas du tout.
+const erase = actions.match(/function eraseContributions[\s\S]*?\n}/)?.[0];
+assert.ok(erase, 'le retrait d’un projet doit exister');
 const honest = actions.match(/async function removeContributionsHonestly[\s\S]*?\n}/)?.[0];
 assert.ok(honest, 'le chemin unique de retrait doit exister');
-assert.match(honest, /reopenCyclesSettledBy\(goal\.reminderCycles, contributionIds\)/);
+assert.match(honest, /eraseContributions\(goalId, ids\)/);
+assert.match(erase, /reopenCyclesSettledBy\(goal\.reminderCycles, contributionIds\)/);
 assert.match(honest, /await syncGoalReminders\(goalId\)/, 'les rappels sont reprogrammés depuis l’état rouvert');
-assert.doesNotMatch(honest, /track\(/, 'rien n’est tracé : le geste a été compté quand il a été noté');
-assert.match(honest, /if \(contributions\.length === goal\.contributions\.length\) return;/, 'un identifiant inconnu ne fait rien');
+assert.doesNotMatch(honest + erase, /track\(/, 'rien n’est tracé : le geste a été compté quand il a été noté');
+assert.match(erase, /if \(contributions\.length === goal\.contributions\.length\) return false;/, 'un identifiant inconnu ne fait rien');
 // Pas de liste vide inventée aux anciens projets sans cycles.
-assert.match(honest, /goal\.reminderCycles\n\s*\? \{ reminderCycles/);
+assert.match(erase, /goal\.reminderCycles\n\s*\? \{ reminderCycles/);
 
 // Le magasin n'offre plus de retrait brut : il mentirait.
 assert.doesNotMatch(store, /removeContribution/, 'le retrait brut a quitté le magasin');
@@ -148,12 +152,12 @@ const gesture = actions.match(/export async function undoGesture\(splitId: strin
 assert.ok(gesture, 'undoGesture doit exister');
 assert.match(gesture, /contributionsOfGesture\(useStore\.getState\(\)\.goals, splitId\)/);
 assert.match(gesture, /if \(!parts\.length\) return;/);
-assert.match(gesture, /await removeContributionsHonestly\(goalId, ids\)/);
+assert.match(gesture, /await removeContributionsHonestly\(byGoal\)/);
 assert.match(gesture, /await scheduleNudges\(\);/);
 
 const single = actions.match(/export async function undoContribution\([\s\S]*?\n}/)?.[0];
 assert.ok(single, 'undoContribution doit exister');
-assert.match(single, /removeContributionsHonestly\(goal\.id, \[contributionId\]\)/);
+assert.match(single, /removeContributionsHonestly\(new Map\(\[\[goal\.id, \[contributionId\]\]\]\)\)/);
 
 // Une petite somme est un versement comme un autre : elle s'annule depuis l'historique, par le même chemin.
 assert.doesNotMatch(actions, /undoSmallAmount|logSmallAmount/, 'plus de raccourci à part pour les petites sommes');

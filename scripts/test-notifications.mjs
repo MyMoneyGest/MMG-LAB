@@ -154,7 +154,7 @@ assert.ok(scheduleGoal, 'scheduleGoalReminders doit exister');
 // Chaque rappel annonce le montant affiché le jour où il sonne, pas celui du jour
 // où il est programmé.
 assert.match(scheduleGoal, /const amount = suggestedAmount\(goal, when, currencyCode\)/);
-assert.equal(scheduleGoal.match(/formatMoney\(amount, currencyCode\)/g)?.length, 2);
+assert.match(scheduleGoal, /amount: formatMoney\(amount, currencyCode\),\s*muted,/);
 assert.doesNotMatch(
   scheduleGoal,
   /midCycleNudgeEnabled|nudgeMessage|NUDGE_CHANNEL_ID/,

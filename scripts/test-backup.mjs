@@ -95,6 +95,10 @@ assert.equal(reveleRetour.backup.data.hideAmounts, false, 'un choix explicite de
 
 const masqueAller = buildBackup({ ...data, hideAmounts: true }, { exportedAt });
 assert.equal(parseBackup(JSON.stringify(masqueAller)).backup.data.hideAmounts, true);
+// Cachés par choix : le nouveau téléphone les tait aussi sur l'écran verrouillé.
+const choisi = buildBackup({ ...data, hideAmounts: true, hideChosen: true }, { exportedAt });
+assert.equal(parseBackup(JSON.stringify(choisi)).backup.data.hideChosen, true);
+assert.equal(parseBackup(JSON.stringify(masqueAller)).backup.data.hideChosen, undefined);
 
 // Tout ce qui n'est pas explicitement `false` laisse le masquage actif :
 // sauvegarde d'avant la fonctionnalité, clé absente, nulle, ou abîmée.

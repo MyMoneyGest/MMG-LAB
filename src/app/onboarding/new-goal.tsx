@@ -22,6 +22,7 @@ import {
   tidyText,
 } from '@/lib/format';
 import {
+  addMonths,
   diagnostic,
   goalSavingsMode,
   nextReminderAfter,
@@ -79,11 +80,6 @@ const DURATIONS: { key: DurationKey; label: string; months?: number }[] = [
   { key: '2y', label: 'En 2 ans', months: 24 },
   { key: 'custom', label: 'Date précise' },
 ];
-function addMonths(date: Date, months: number): Date {
-  const result = new Date(date);
-  result.setMonth(result.getMonth() + months);
-  return result;
-}
 const DAYS = Array.from({ length: 28 }, (_, i) => i + 1);
 const RHYTHMS: {
   key: SavingsRhythm;
@@ -444,7 +440,7 @@ export default function NewGoalScreen() {
                 setError(null);
               }}
               placeholder={
-                category === 'other' ? 'Choisis un nom pour ton projet' : `Ex : ${CATEGORY_LABELS[category]}`
+                category === 'other' ? 'Donne-lui un nom' : `Ex : ${CATEGORY_LABELS[category]}`
               }
               placeholderTextColor={colors.textSecondary}
               selectionColor={colors.accent}

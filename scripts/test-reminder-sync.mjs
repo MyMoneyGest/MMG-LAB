@@ -84,6 +84,7 @@ function app({ now, permission = 'granted' }) {
     phone,
     store: useStore,
     sync: load('reminder-sync'),
+    notifications: load('notifications'),
     actions: load('actions'),
     plan: load('plan'),
     at: (date) => (clock = date),
@@ -133,6 +134,50 @@ const SIX = ['2027-01-02', '2027-02-02', '2027-03-02', '2027-04-02', '2027-05-02
   await mmg.sync.renewReminders();
   assert.deepEqual(mmg.reminders('a'), ['2027-03-02', '2027-04-02', '2027-05-02', '2027-06-02', '2027-07-02', '2027-08-02']);
   assert.equal(mmg.reminders('b').length, 6);
+}
+
+// --- L'œil : cachés par la personne, les montants se taisent aussi dans les rappels ---
+{
+  const mmg = app({ now: start });
+  const guided = goalOf('Voiture', start);
+  const ahead = goalOf('Voyage', start, {
+    reminderDay: 5,
+    nextReminderAt: new Date(2027, 0, 5, 9).toISOString(),
+  });
+  const free = goalOf('Réserve', start, { savingsMode: 'free' });
+  mmg.store.setState({ goals: [guided, ahead, free] });
+  const bodies = () => [...mmg.phone.pending.values()].map(({ content }) => content.body);
+  await mmg.sync.renewReminders();
+  // Masqués d'office à la première ouverture : personne n'a rien choisi, le montant reste.
+  assert.equal(mmg.store.getState().hideAmounts, true);
+  assert.ok(bodies().some((body) => /^Mets \d.*€ de côté pour « Voiture »/.test(body)));
+
+  mmg.store.getState().setHideAmounts(false);
+  await mmg.sync.renewReminders();
+  const posed = mmg.phone.posed;
+  mmg.store.getState().setHideAmounts(true);
+  await mmg.sync.renewReminders();
+  assert.ok(mmg.phone.posed > posed, 'les rappels déjà posés changent de texte');
+  assert.equal(bodies().length, 18, 'toujours six par projet, aucun doublon');
+  for (const body of bodies()) assert.doesNotMatch(body, /\d|€|FCFA/, `montant visible : ${body}`);
+  assert.ok(bodies().every((body) => /Voiture|Voyage|Réserve/.test(body)), 'le projet reste nommé');
+  const muted = mmg.phone.posed;
+  await mmg.sync.renewReminders();
+  assert.equal(mmg.phone.posed, muted, 'une seule fois, pas à chaque ouverture');
+
+  mmg.store.getState().setHideAmounts(false);
+  await mmg.sync.renewReminders();
+  assert.ok(bodies().some((body) => /^Mets \d/.test(body)), 'montrés de nouveau, ils reviennent');
+}
+{
+  const { reminderBody } = app({ now: start }).notifications;
+  for (const free of [true, false]) {
+    for (const surplus of [null, '40 €']) {
+      const body = reminderBody({ name: 'Voiture', free, surplus, amount: '150 €', muted: true });
+      assert.doesNotMatch(body, /\d|€/);
+      assert.match(body, /« Voiture »/);
+    }
+  }
 }
 
 // --- Un projet d'avant (trois rappels) passe à six à la première ouverture --------

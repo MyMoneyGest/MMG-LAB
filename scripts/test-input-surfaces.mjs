@@ -263,7 +263,7 @@ assert.match(contributionChoiceModal, /C’est un extra/);
 assert.match(contributionChoiceModal, /C’est mon versement de/);
 assert.match(contributionChoiceModal, /intent: ContributionIntent/);
 assert.match(recentContributionModal, /contributions\.map/);
-assert.match(recentContributionModal, /money\(contribution\.amount\)/);
+assert.match(recentContributionModal, /glance\(contribution\.amount\)/);
 assert.match(recentContributionModal, /formatDate\(contribution\.date\)/);
 
 assert.match(newGoal, /<DatePickerField/);

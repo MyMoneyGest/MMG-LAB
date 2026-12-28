@@ -65,7 +65,7 @@ export function formatEuro(amount: number): string {
  *  des deux nombres qui l'encadrent. */
 export function formatDate(date: Date | string): string {
   const d = typeof date === 'string' ? new Date(date) : date;
-  return `${d.getDate()} ${capitalize(MONTHS[d.getMonth()])} ${d.getFullYear()}`;
+  return `${formatReminderDay(d.getDate())} ${capitalize(MONTHS[d.getMonth()])} ${d.getFullYear()}`;
 }
 
 /** Dans une phrase : « 1er février 2028 », sans majuscule au mois. */
@@ -77,7 +77,7 @@ export function formatLongDate(date: Date | string): string {
 /** Forme courte, pour les pastilles : « 10 Jan ». */
 export function formatDayMonth(date: Date | string): string {
   const d = typeof date === 'string' ? new Date(date) : date;
-  return `${d.getDate()} ${capitalize(MONTHS[d.getMonth()].slice(0, 3))}`;
+  return `${formatReminderDay(d.getDate())} ${capitalize(MONTHS[d.getMonth()].slice(0, 3))}`;
 }
 
 function capitalize(word: string): string {

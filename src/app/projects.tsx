@@ -7,6 +7,7 @@ import Svg, { Circle } from 'react-native-svg';
 import { AppHeader } from '@/components/app-header';
 import { BudgetPage } from '@/components/budget-page';
 import { HistoryList, balanceChange } from '@/components/history-list';
+import { RemindersOffLine, useRemindersOff } from '@/components/reminders-off';
 import { useDailyRefill, useRingProgress } from '@/components/ring-progress';
 import { ScreenTips, TipTarget } from '@/components/screen-tips';
 import { ClockIcon, GridIcon, WalletIcon } from '@/components/tab-icons';
@@ -87,6 +88,7 @@ export default function ProjectsScreen() {
   const overviewScroll = useRef<ScrollView | null>(null);
   const { currencyCode, glance } = useMoney();
   const [tab, setTab] = useState<OverviewTab>('projects');
+  const [remindersOff] = useRemindersOff();
   const withdrawNotice = useWithdrawNotice((state) => state.notice);
 
   useEffect(() => useStore.persist.onFinishHydration(() => setHydrated(true)), []);
@@ -141,6 +143,8 @@ export default function ProjectsScreen() {
   const overviewPage = (
     <>
       <AppHeader greeting title="Mes projets" />
+
+      {remindersOff ? <RemindersOffLine /> : null}
 
       <View style={styles.hero}>
         <View style={styles.heroHead}>

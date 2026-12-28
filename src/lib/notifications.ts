@@ -31,7 +31,7 @@ import type {
   ReminderKind,
   ReminderNotificationAction,
 } from './notification-model';
-import { useStore } from './store';
+import { amountsMuted, useStore } from './store';
 import { Goal, NudgeStep, OpenNudge, ReminderCycle, ScheduledNudge } from './types';
 
 // Des rappels datés par cycle, programmés à 9h : un éventuel report ponctuel
@@ -217,6 +217,41 @@ export async function notificationPermissionState(): Promise<NotificationPermiss
 }
 
 /**
+ * Le texte du rappel. `muted` : la personne a caché ses montants, l'écran verrouillé ne les
+ * dit pas non plus. Le nom du projet reste : il dit de quoi on parle, pas combien.
+ */
+export function reminderBody({
+  name,
+  free,
+  surplus,
+  amount,
+  muted,
+}: {
+  name: string;
+  free: boolean;
+  /** Déjà mis de côté ce mois-ci, en plus du versement prévu. */
+  surplus: string | null;
+  amount: string;
+  muted: boolean;
+}): string {
+  if (free) {
+    if (!surplus) {
+      return `C'est ton rappel pour « ${name} ». Mets de côté le montant qui te convient aujourd'hui.`;
+    }
+    const done = muted ? 'Tu as déjà mis de côté' : `Tu as déjà mis ${surplus}`;
+    return `${done} ce mois-ci pour « ${name} ». Ajoute quelque chose seulement si tu le souhaites.`;
+  }
+  if (surplus) {
+    return muted
+      ? `Tu as déjà mis de côté ce mois-ci pour « ${name} ». Ton versement prévu : fait, ou tu ajustes ?`
+      : `Tu as déjà mis ${surplus} ce mois-ci. Ton versement prévu (${amount}) : fait, ou tu ajustes ?`;
+  }
+  return muted
+    ? `C'est le moment de mettre de côté pour « ${name} ». Même moins que prévu, c'est déjà bien.`
+    : `Mets ${amount} de côté pour « ${name} ». Même moins, c'est déjà bien.`;
+}
+
+/**
  * (Re)programme l'échéance courante et, si nécessaire, le rappel mensuel conservé.
  * Retourne leurs identifiants natifs éventuels.
  *
@@ -252,6 +287,7 @@ export async function scheduleGoalReminders(goal: Goal): Promise<ScheduledGoalRe
     await ensureAndroidChannel(N);
     await ensureReminderActions(N);
     const currencyCode = useStore.getState().currencyCode ?? DEFAULT_CURRENCY;
+    const muted = amountsMuted(useStore.getState());
     const toSchedule = new Set(
       cyclesToSchedule(goal, now, remindersAhead(useStore.getState().goals)).map(
         (cycle) => cycle.id
@@ -267,16 +303,16 @@ export async function scheduleGoalReminders(goal: Goal): Promise<ScheduledGoalRe
           const surplus = isPostponed ? 0 : surplusForCycle(goal, cycle);
           const freeMode = goalSavingsMode(goal) === 'free';
           const amount = suggestedAmount(goal, when, currencyCode);
-          const body = freeMode
-            ? surplus > 0
-              ? `Tu as déjà mis ${formatMoney(surplus, currencyCode)} ce mois-ci pour « ${goal.name} ». Ajoute quelque chose seulement si tu le souhaites.`
-              : `C'est ton rappel pour « ${goal.name} ». Mets de côté le montant qui te convient aujourd'hui.`
-            : surplus > 0
-              ? `Tu as déjà mis ${formatMoney(surplus, currencyCode)} ce mois-ci. Ton versement prévu (${formatMoney(amount, currencyCode)}) — fait, ou tu ajustes ?`
-              : `Mets ${formatMoney(amount, currencyCode)} de côté pour « ${goal.name} ». Même moins, c'est déjà bien.`;
+          const body = reminderBody({
+            name: goal.name,
+            free: freeMode,
+            surplus: surplus > 0 ? formatMoney(surplus, currencyCode) : null,
+            amount: formatMoney(amount, currencyCode),
+            muted,
+          });
           const notificationId = await N.scheduleNotificationAsync({
             content: {
-              title: 'MMG — ton rituel du mois',
+              title: 'MMG : ton rituel du mois',
               body,
               data: {
                 goalId: goal.id,

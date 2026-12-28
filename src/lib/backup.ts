@@ -66,6 +66,8 @@ export interface BackupData {
    * la clé restaure le défaut, c'est-à-dire masqué.
    */
   hideAmounts?: boolean;
+  /** Cachés par la personne elle-même : ses rappels les taisent aussi. */
+  hideChosen?: boolean;
   /**
    * Fréquence des petits points. Préférence de la personne, comme le masquage.
    * Absente des sauvegardes plus anciennes : la restauration garde alors le
@@ -243,6 +245,7 @@ export function parseBackup(text: string): BackupParseResult {
         // Une clé absente, nulle ou abîmée ne doit jamais révéler des montants
         // que la personne avait choisi de cacher : en cas de doute, on masque.
         hideAmounts: data.hideAmounts === false ? false : true,
+        hideChosen: data.hideChosen === true ? true : undefined,
         nudgeRhythm: NUDGE_RHYTHMS.includes(data.nudgeRhythm as string)
           ? (data.nudgeRhythm as NudgeRhythm)
           : undefined,

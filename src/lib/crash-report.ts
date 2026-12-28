@@ -5,6 +5,7 @@ import { sendAppError } from './analytics';
 import { APP_VERSION } from './build-info';
 import { buildCrashNote, cleanMessage } from './crash-note';
 import type { CrashNote } from './crash-note';
+import { isStorageRefused } from './safe-storage';
 import { useStore } from './store';
 
 // Faire parler la prochaine panne : l'app note l'erreur qui la ferme, se ferme
@@ -53,6 +54,8 @@ async function writeNote(error: unknown, componentStack?: string | null): Promis
   // Avant l'hydratation, le choix de la personne n'est pas encore lu : on note
   // quand même, et l'ouverture suivante efface sans envoyer si elle a coupé.
   if (!useStore.getState().measureUsage) return;
+  // Écrire ici ferait oublier à l'iPhone les données qu'il vient de refuser de rendre.
+  if (isStorageRefused()) return;
   const note = buildCrashNote({
     error,
     componentStack,
@@ -109,7 +112,7 @@ let forwarding = false;
  * une ligne refusée par le serveur bloquerait toutes les autres.
  */
 export async function forwardLastCrash(): Promise<void> {
-  if (forwarding) return;
+  if (forwarding || isStorageRefused()) return;
   forwarding = true;
   try {
     const raw = await AsyncStorage.getItem(CRASH_KEY);

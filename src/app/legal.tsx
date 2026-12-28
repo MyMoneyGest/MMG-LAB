@@ -29,7 +29,7 @@ export default function LegalScreen() {
 
       <Card>
         <Eyebrow>Le service</Eyebrow>
-        <Text style={styles.title}>Ce que MMG est — et n'est pas</Text>
+        <Text style={styles.title}>Ce que MMG est, et n'est pas</Text>
         <Text style={styles.paragraph}>
           MMG est un outil de méthode pour préparer et suivre des projets d'épargne manuels.
           MMG n'est pas une banque, n'est pas connectée à ta banque, ne détient aucun fonds et
@@ -42,7 +42,7 @@ export default function LegalScreen() {
         <Eyebrow>Confidentialité</Eyebrow>
         <Text style={styles.title}>Données conservées sur ton téléphone</Text>
         <Text style={styles.paragraph}>
-          Ton budget global, les noms et montants de tes projets, le support d'épargne que tu peux
+          Ton prénom si tu l'indiques, ton budget global, les noms et montants de tes projets, le support d'épargne que tu peux
           indiquer, le solde réel que tu confirmes pour chaque projet,
           l'historique de tes versements et les petites notes de tes imprévus sont stockés localement sur ton téléphone. Les anciens
           retraits éventuellement enregistrés restent lisibles dans leur historique. Ces
@@ -90,10 +90,10 @@ export default function LegalScreen() {
           Les événements peuvent contenir l'identifiant technique du projet, sa catégorie
           générale, le rythme et le mode guidé ou libre choisis, le pays et la devise
           sélectionnés dans MMG, ainsi que le nombre de jours avant le démarrage d'un projet
-          différé — jamais sa date exacte. Ils indiquent aussi si les notifications sont
+          différé, jamais sa date exacte. Ils indiquent aussi si les notifications sont
           autorisées sur ce téléphone, afin de distinguer un rappel ignoré d'un rappel qui n'a
-          jamais pu partir, par quel chemin un rappel a été ouvert — depuis la notification
-          ou depuis l'app — et si un versement a été confirmé en un geste ou avec un autre
+          jamais pu partir, par quel chemin un rappel a été ouvert (depuis la notification
+          ou depuis l'app) et si un versement a été confirmé en un geste ou avec un autre
           montant, sans jamais dire lequel. Ils peuvent enfin contenir le système du téléphone,
           la version de l'app et son canal de distribution, qui décrivent le logiciel et non la
           personne. Aucune donnée liée à l'argent n'est transmise : ni les montants, même
@@ -148,7 +148,8 @@ export default function LegalScreen() {
         <Text style={styles.paragraph}>
           Tu peux supprimer un projet et son historique depuis le menu de l'app. Supprimer
           l'application retire ses données locales actives du téléphone ; selon tes réglages,
-          une sauvegarde système du téléphone peut toutefois en conserver une copie.
+          la sauvegarde de ton téléphone (iCloud ou Google) peut toutefois en conserver une
+          copie, dans ton propre compte. MMG n'y a pas accès.
         </Text>
         <Text style={styles.paragraph}>
           Couper la mesure d'usage n'efface pas les événements déjà envoyés. Pour les faire

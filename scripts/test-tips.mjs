@@ -55,7 +55,7 @@ const store = read('src/lib/store.ts');
 assert.match(store, /seenTips\?: TipKey\[\];/);
 assert.match(store, /replayTips: \(\) => set\(\{ seenTips: \[\] \}\)/);
 // Toucher l'œil vaut l'étiquette : sinon elle surgirait en masquant ses montants.
-assert.match(store, /set\(\(s\) => \(\{ hideAmounts, seenTips: withSeenTips\(s\.seenTips, \['amounts'\]\) \}\)\)/);
+assert.match(store, /hideAmounts,\s*hideChosen: hideAmounts,\s*seenTips: withSeenTips\(s\.seenTips, \['amounts'\]\),/);
 assert.doesNotMatch(read('src/lib/backup.ts'), /seenTips/, 'réglage de ce téléphone, hors sauvegarde');
 
 // --- La forme -----------------------------------------------------------------------

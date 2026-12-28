@@ -47,11 +47,11 @@ export function ContributionChoiceSheet({
       <View accessibilityRole="radiogroup" style={styles.options}>
         {option(
           'surplus',
-          `C’est un extra — mon rappel du ${formatDate(anchor)} est maintenu`
+          `C’est un extra : mon rappel du ${formatDate(anchor)} est maintenu`
         )}
         {option(
           'settle_current',
-          `C’est mon versement de ${formatMonth(anchor)} — prochain rappel le ${formatDate(following)}`
+          `C’est mon versement de ${formatMonth(anchor)} : prochain rappel le ${formatDate(following)}`
         )}
       </View>
       <View style={styles.buttons}>

@@ -42,7 +42,7 @@ export function DeleteGoalDialog({
   onEdit: (goal: Goal) => void;
 }) {
   const goals = useStore((s) => s.goals);
-  const { money } = useMoney();
+  const { glance } = useMoney();
   // Le projet reste affiché pendant que la fenêtre s'efface.
   const [shown, setShown] = useState<Goal | null>(goal);
   const [answer, setAnswer] = useState<MoneyAnswer | null>(null);
@@ -80,9 +80,9 @@ export function DeleteGoalDialog({
     if (choice.answer === 'kept') {
       if (!target) return null;
       const before = savedTotal(target);
-      return `« ${target.name} » : ${money(before)} → ${money(before + saved)}`;
+      return `« ${target.name} » : ${glance(before)} → ${glance(before + saved)}`;
     }
-    return targets.length ? `Nouveau total : ${money(totalSaved(targets))}` : null;
+    return targets.length ? `Nouveau total : ${glance(totalSaved(targets))}` : null;
   })();
   const effectLine = pending ? settledEffect : effect;
 
@@ -161,7 +161,7 @@ export function DeleteGoalDialog({
       {asking ? (
         <View accessibilityRole="radiogroup" style={styles.question}>
           <Text style={styles.questionTitle}>Que devient l'argent mis de côté ?</Text>
-          <Text style={styles.amount}>{money(saved)}</Text>
+          <Text style={styles.amount}>{glance(saved)}</Text>
           {answers.map((value) => {
             const on = answer === value;
             return (

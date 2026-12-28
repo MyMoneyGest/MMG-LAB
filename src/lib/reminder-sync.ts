@@ -5,7 +5,7 @@ import {
   scheduleGoalReminders,
 } from './notifications';
 import { cyclesToSchedule, reminderIdOfCycle, remindersAhead } from './plan';
-import { useStore } from './store';
+import { amountsMuted, useStore } from './store';
 import type { Goal } from './types';
 
 // La seule porte pour poser les rappels du mois ET écrire leurs identifiants.
@@ -60,6 +60,7 @@ export function syncGoalReminders(goalId: string): Promise<void> {
  * noter finissait par ne plus rien recevoir. Même chose pour qui autorise les
  * notifications après coup. On compare avec ce que le téléphone a VRAIMENT, et un
  * projet complet n'est pas touché : ouvrir l'app dix fois ne repose rien dix fois.
+ * Appelé aussi quand l'œil change, pour que le texte des rappels le suive.
  */
 export function renewReminders(): Promise<void> {
   return inTurn(async () => {
@@ -67,14 +68,18 @@ export function renewReminders(): Promise<void> {
     const onPhone = await scheduledReminderIds();
     if (!onPhone) return;
     const now = new Date();
-    const goals = useStore.getState().goals;
+    const { goals, remindersMuted } = useStore.getState();
+    // L'œil a changé depuis : les rappels déjà posés disent (ou taisent) encore les montants.
+    const muted = amountsMuted(useStore.getState());
+    const outdated = Boolean(remindersMuted) !== muted;
     const ahead = remindersAhead(goals);
     for (const goal of goals) {
       const posed = onPhone.get(goal.id) ?? new Set<string>();
       const expected = cyclesToSchedule(goal, now, ahead).map(reminderIdOfCycle);
       const complete =
         expected.length === posed.size && expected.every((id) => id !== undefined && posed.has(id));
-      if (!complete) await syncOne(goal.id);
+      if (!complete || outdated) await syncOne(goal.id);
     }
+    if (outdated) useStore.getState().setRemindersMuted(muted);
   }).catch(() => {});
 }
