@@ -1,6 +1,7 @@
 import { track } from './analytics';
+import { splitBalance } from './balance';
+import type { SurplusChoice } from './balance';
 import {
-  allocateGlobalBalance,
   buildGlobalRebalanceProposal,
   canPostponeReminderTo,
   contributionPlan,
@@ -286,8 +287,8 @@ export async function undoGesture(splitId: string): Promise<void> {
 
 /**
  * Annule un geste de l'historique par sa clé : le `splitId` d'un geste réparti
- * (toutes ses parts), sinon l'identifiant d'une contribution seule. Une clé
- * inconnue ne fait rien.
+ * (toutes ses parts), l'identifiant d'une contribution seule, ou celui d'un solde
+ * réel. Une clé inconnue ne fait rien.
  */
 export async function undoByKey(key: string): Promise<void> {
   const goals = useStore.getState().goals;
@@ -297,6 +298,7 @@ export async function undoByKey(key: string): Promise<void> {
   }
   const goal = goals.find((g) => g.contributions.some((c) => c.id === key));
   if (goal) await undoContribution(goal, key);
+  else await undoBalance(key);
 }
 
 /**
@@ -407,21 +409,22 @@ export function setWithdrawalNote(key: string, text: string | undefined): void {
 
 /** Confirme le solde réel global et recale les enveloppes virtuelles. */
 export async function reconcileGlobalBalance(
-  amount: number
+  amount: number,
+  surplus: SurplusChoice = 'keep'
 ): Promise<GlobalRebalanceProposal | null> {
   const state = useStore.getState();
   const now = new Date();
-  const distribution = allocateGlobalBalance(state.goals, amount);
+  const allocations = splitBalance(state.goals, amount, surplus, state.currencyCode);
   const snapshot = {
     id: `balance-${Date.now()}`,
     amount,
     date: now.toISOString(),
-    allocations: distribution.allocations,
-    unallocatedAmount: distribution.unallocatedAmount,
+    allocations,
+    unallocatedAmount: 0,
   };
   for (const goal of state.goals) {
     state.updateGoal(goal.id, {
-      confirmedBalance: distribution.allocations[goal.id] ?? 0,
+      confirmedBalance: allocations[goal.id] ?? 0,
       balanceConfirmedAt: snapshot.date,
     });
   }
@@ -432,6 +435,20 @@ export async function reconcileGlobalBalance(
   const updatedGoals = useStore.getState().goals;
   const { budget, currencyCode } = useStore.getState();
   return budget ? buildGlobalRebalanceProposal(updatedGoals, budget, now, currencyCode) : null;
+}
+
+/**
+ * Annule le dernier solde réel : chaque projet retrouve son montant d'avant, et ce qui
+ * a été noté depuis compte toujours. Rien n'est tracé, comme pour un geste défait.
+ */
+export async function undoBalance(id: string): Promise<void> {
+  const state = useStore.getState();
+  const before = state.balanceSnapshots;
+  state.removeBalanceSnapshot(id);
+  if (useStore.getState().balanceSnapshots === before) return;
+  if (useStore.getState().rebalanceReview?.reason === 'balance') clearGlobalRebalanceReview();
+  for (const goal of useStore.getState().goals) await syncGoalReminders(goal.id);
+  await scheduleNudges();
 }
 
 export function deferGlobalRebalance(
@@ -453,20 +470,31 @@ export function clearGlobalRebalanceReview(): void {
 
 /** Applique uniquement une proposition explicitement acceptée. */
 export async function applyGlobalRebalance(
-  proposal: GlobalRebalanceProposal
+  proposal: GlobalRebalanceProposal,
+  reason?: RebalanceReason
 ): Promise<void> {
   const state = useStore.getState();
+  const plans: Record<string, { before: PlanFields; after: PlanFields }> = {};
   for (const item of proposal.goals) {
     // Sur un projet à montant fixé, écrire la seule date cible ne ferait rien :
     // c'est le montant qui borne son échéancier. Le réajustement doit donc
     // déplacer le montant, sinon il paraîtrait accepté sans rien changer.
     const goal = state.goals.find((candidate) => candidate.id === item.goalId);
     const keepsFixedMonthly = goal ? goalPlannedMonthly(goal) !== null : false;
-    state.updateGoal(item.goalId, {
+    const after = {
       targetDate: item.proposedTargetDate,
-      ...(keepsFixedMonthly ? { plannedMonthly: item.proposedMonthly } : null),
-    });
+      plannedMonthly: keepsFixedMonthly ? item.proposedMonthly : goal?.plannedMonthly,
+    };
+    if (goal) {
+      plans[goal.id] = {
+        before: { targetDate: goal.targetDate, plannedMonthly: goal.plannedMonthly },
+        after,
+      };
+    }
+    state.updateGoal(item.goalId, after);
   }
+  // Changés à cause d'un solde réel : annuler ce solde les rendra.
+  if (reason === 'balance') state.setBalancePlans(plans);
   for (const item of proposal.goals) await syncGoalReminders(item.goalId);
   await scheduleNudges();
   clearGlobalRebalanceReview();

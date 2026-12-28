@@ -40,7 +40,9 @@ const openApp = async (disk) => {
     '@react-native-async-storage/async-storage': { __esModule: true, default: storage },
     './currency': { DEFAULT_CURRENCY: 'EUR' },
     './currency-conversion': {},
+    './balance': {},
     './goal-money': {},
+    './plan': {},
     './tips': load('src/lib/tips.ts', {}),
   });
   const analytics = load('src/lib/analytics.ts', {

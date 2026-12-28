@@ -4,9 +4,11 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 
 import type { EventRow } from './analytics';
 import type { BackupData } from './backup';
+import { withoutBalance } from './balance';
 import { CurrencyCode, DEFAULT_CURRENCY } from './currency';
 import { convertFinancialData } from './currency-conversion';
 import { withoutGoal } from './goal-money';
+import { latestBalanceSnapshot } from './plan';
 import { withSeenTips } from './tips';
 import type { TipKey } from './tips';
 import {
@@ -111,6 +113,10 @@ interface MMGState {
   /** `undefined` retire le montant : la personne ne veut plus d'un mois fixé. */
   setMonthlyAmount: (monthlyAmount?: number) => void;
   addBalanceSnapshot: (snapshot: BalanceSnapshot) => void;
+  /** Annule le dernier solde réel ; sans effet s'il ne s'annule plus. */
+  removeBalanceSnapshot: (id: string) => void;
+  /** Note les échéanciers changés à cause du dernier solde, pour pouvoir les rendre. */
+  setBalancePlans: (plans: NonNullable<BalanceSnapshot['plans']>) => void;
   setRebalanceReview: (review?: RebalanceReview) => void;
   addGoal: (goal: Goal) => void;
   updateGoal: (id: string, patch: Partial<Goal>) => void;
@@ -223,6 +229,35 @@ export const useStore = create<MMGState>()(
         set((state) => ({
           balanceSnapshots: [...(state.balanceSnapshots ?? []), snapshot],
         })),
+
+      removeBalanceSnapshot: (id) =>
+        set((s) => withoutBalance(s.goals, s.balanceSnapshots ?? [], id) ?? {}),
+
+      setBalancePlans: (plans) =>
+        set((s) => {
+          const latest = latestBalanceSnapshot(s.balanceSnapshots);
+          if (!latest) return {};
+          const known = latest.plans ?? {};
+          return {
+            balanceSnapshots: s.balanceSnapshots.map((snapshot) =>
+              snapshot.id === latest.id
+                ? {
+                    ...snapshot,
+                    plans: {
+                      ...known,
+                      // Changé deux fois : c'est le tout premier « avant » qu'on rendra.
+                      ...Object.fromEntries(
+                        Object.entries(plans).map(([goalId, plan]) => [
+                          goalId,
+                          { before: known[goalId]?.before ?? plan.before, after: plan.after },
+                        ])
+                      ),
+                    },
+                  }
+                : snapshot
+            ),
+          };
+        }),
 
       setRebalanceReview: (rebalanceReview) => set({ rebalanceReview }),
 

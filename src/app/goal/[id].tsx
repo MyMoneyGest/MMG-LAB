@@ -19,6 +19,7 @@ import { QuestionModal } from '@/components/question-modal';
 import { RecentContributionSheet } from '@/components/recent-contribution-sheet';
 import { RebalanceModal } from '@/components/rebalance-modal';
 import { HelpDot } from '@/components/help-dot';
+import { balanceChange } from '@/components/history-list';
 import { ReminderDayModal } from '@/components/reminder-day-modal';
 import { SavingsLocationModal } from '@/components/savings-location-modal';
 import { ScreenTips, TipTarget } from '@/components/screen-tips';
@@ -47,6 +48,7 @@ import {
   reconcileGlobalBalance,
 } from '@/lib/actions';
 import type { ContributionSource } from '@/lib/actions';
+import { balanceFeedback } from '@/lib/balance';
 import { fitFontSize, formatDate, formatDayMonth, formatReminderDay } from '@/lib/format';
 import { createdMessage, renamedMessage } from '@/lib/goal-feedback';
 import { deletionMessage } from '@/lib/goal-money';
@@ -83,7 +85,7 @@ import {
   upcomingSchedule,
 } from '@/lib/plan';
 import type { ContributionIntent, DepositVerdict } from '@/lib/plan';
-import { carriedTitle } from '@/lib/overview';
+import { allGestures, carriedTitle } from '@/lib/overview';
 import type { GlobalRebalanceProposal } from '@/lib/plan';
 import { useStore } from '@/lib/store';
 import {
@@ -91,11 +93,14 @@ import {
   waitForMinimumLoading,
 } from '@/lib/timing';
 import { CATEGORY_EMOJI } from '@/lib/types';
-import type { Contribution, NudgeRhythm } from '@/lib/types';
+import type { Contribution, Goal, NudgeRhythm } from '@/lib/types';
 import type { RebalanceReason } from '@/lib/types';
 import { asksSmallAmount, smallAmountsFor } from '@/lib/small-amounts';
 import { useMoney } from '@/lib/use-money';
 import { useWithdrawNotice } from '@/lib/withdraw-notice';
+
+/** Le temps que la page remonte sur l'anneau, en douceur. */
+const SCROLL_UP_MS = 450;
 
 type Tab = 'today' | 'schedule' | 'history';
 
@@ -215,6 +220,35 @@ export default function GoalScreen() {
     else setRingBefore(null);
     setConfirmation(null);
   };
+  /** L'anneau tel qu'il est, à garder pendant que quelque chose change dessous. */
+  const heldLevel = useRef<{ pct: number; saved: number } | null>(null);
+  const holdRing = (current: Goal) => {
+    const level = {
+      pct: progressPct(current),
+      text: progressText(current),
+      saved: savedTotal(current),
+    };
+    heldLevel.current = level;
+    setGain(null);
+    setRingBefore(level);
+  };
+  /**
+   * Un nouveau solde réel se voit comme un versement ou un imprévu : la page remonte en
+   * douceur sur l'anneau, qui passe de l'ancien au nouveau niveau.
+   */
+  const playNewBalance = () => {
+    // Lu dans une référence : le niveau vient d'être retenu par ce même geste, l'état
+    // de ce rendu-ci ne le connaît pas encore.
+    const before = heldLevel.current;
+    const current = useStore.getState().goals.find((candidate) => candidate.id === id);
+    const change = current && before ? savedTotal(current) - before.saved : 0;
+    if (!before || Math.abs(change) < 0.005) {
+      setRingBefore(null);
+      return;
+    }
+    scrollRef.current?.scrollTo({ y: 0, animated: true });
+    setTimeout(() => setGain({ amount: change, from: before.pct }), SCROLL_UP_MS);
+  };
   // « Revoir les explications » est une demande : elle passe même quand un rappel
   // a ouvert la fiche, et elle ramène sur l'onglet où sont les boutons présentés.
   const replaying = useStore((s) => s.seenTips?.length === 0);
@@ -315,12 +349,7 @@ export default function GoalScreen() {
     setAmountModal(null);
     const loadingStartedAt = Date.now();
     let noted = false;
-    setGain(null);
-    setRingBefore({
-      pct: progressPct(currentGoal),
-      text: progressText(currentGoal),
-      saved: savedTotal(currentGoal),
-    });
+    holdRing(currentGoal);
     setActionLoading(true);
     try {
       // Une petite somme ne solde jamais un mois en attente : son rappel reste dû.
@@ -443,6 +472,8 @@ export default function GoalScreen() {
   const heldRing = ringBefore ?? withdrawNotice?.rings[goal.id];
   const suggested = suggestedAmount(goal, undefined, currencyCode);
   const reached = remaining <= 0;
+  /** Au-delà de l'objectif : l'objectif ne bouge pas, la fiche dit les deux chiffres. */
+  const extra = Math.max(0, Math.round((saved - goal.targetAmount) * 100) / 100);
   const pending = hasPendingAction(goal);
   const latestSnapshot = latestBalanceSnapshot(balanceSnapshots);
   const globalBalance = estimatedGlobalBalance(goals, balanceSnapshots);
@@ -611,6 +642,30 @@ export default function GoalScreen() {
       ) : null}
     </View>
   ) : null;
+  // Les opérations de ce projet, et les soldes réels qui l'ont changé.
+  const history = [
+    ...goal.contributions.map((contribution) => ({
+      key: contribution.id,
+      date: contribution.date,
+      contribution,
+    })),
+    ...allGestures(goals, goal.id, balanceSnapshots).flatMap((gesture) => {
+      const part = gesture.parts.find((candidate) => candidate.goalId === goal.id);
+      return gesture.kind === 'balance' && part
+        ? [{ key: gesture.key, date: gesture.date, change: balanceChange(part, glance) }]
+        : [];
+    }),
+  ].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+  /** Le mot d'après un nouveau solde : ce qu'on a, ce qu'on avait prévu, le nouveau rythme. */
+  const sayNewBalance = () => {
+    const current = useStore.getState().goals.find((candidate) => candidate.id === goal.id);
+    if (!current) return;
+    showFeedback(
+      'Solde réel confirmé',
+      balanceFeedback(current, freeMode ? 0 : suggestedAmount(current, undefined, currencyCode), glance)
+    );
+    playNewBalance();
+  };
   // La barre d'onglets est celle de l'écran d'ensemble, partagée. Ici les
   // onglets sont trois lectures du même projet sous son anneau : la fiche
   // reste un seul écran, il n'y a pas de pages à faire glisser.
@@ -765,9 +820,11 @@ export default function GoalScreen() {
             </Text>
           </View>
           <View style={[styles.stat, styles.statMiddle]}>
-            <Text numberOfLines={1} maxFontSizeMultiplier={1.3} style={styles.statLabel}>Restant</Text>
+            <Text numberOfLines={1} maxFontSizeMultiplier={1.3} style={styles.statLabel}>
+              {extra > 0 ? 'En plus' : 'Restant'}
+            </Text>
             <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={styles.statValue}>
-              {glance(remaining)}
+              {glance(extra > 0 ? extra : remaining)}
             </Text>
           </View>
           <View style={styles.stat}>
@@ -831,6 +888,12 @@ export default function GoalScreen() {
           {reached ? (
             <>
               <Text style={styles.reachedTitle}>Objectif atteint 🎉</Text>
+              {extra > 0 ? (
+                <Text style={styles.reachedBody}>
+                  Tu avais prévu {glance(goal.targetAmount)}, tu as {glance(saved)}. Ton objectif ne
+                  change pas.
+                </Text>
+              ) : null}
               <Text style={styles.reachedBody}>
                 « {goal.name} » est financé. Tu peux créer un nouveau projet depuis le menu.
               </Text>
@@ -1001,14 +1064,29 @@ export default function GoalScreen() {
       {tab === 'history' ? (
         <Card>
           <Eyebrow>Historique</Eyebrow>
-          {goal.contributions.length === 0 ? (
+          {history.length === 0 ? (
             <Text style={styles.reachedBody}>
               Aucun geste pour l'instant. Le premier versement lancera l'historique.
             </Text>
           ) : (
-            [...goal.contributions]
-              .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
-              .map((c) => (
+            history.map((line) => {
+              // Un solde réel : ce que CE projet avait, ce qu'il a.
+              if ('change' in line) {
+                return (
+                  <View key={line.key} style={styles.scheduleRow}>
+                    <View style={styles.historyCopy}>
+                      <Text style={styles.scheduleDate}>Solde réel</Text>
+                      {line.change.line ? (
+                        <Text style={styles.historyNote}>{line.change.line}</Text>
+                      ) : null}
+                      <Text style={styles.scheduleNext}>{formatDate(line.date)}</Text>
+                    </View>
+                    <Text style={styles.scheduleAmount}>{line.change.amount}</Text>
+                  </View>
+                );
+              }
+              const c = line.contribution;
+              return (
                 <View key={c.id} style={styles.scheduleRow}>
                   <View style={styles.historyCopy}>
                     <Text style={styles.scheduleDate}>
@@ -1032,9 +1110,10 @@ export default function GoalScreen() {
                     {glance(c.amount)}
                   </Text>
                 </View>
-              ))
+              );
+            })
           )}
-          {goal.contributions.length ? (
+          {history.length ? (
             <Pressable
               accessibilityRole="button"
               accessibilityHint="Ouvre l'historique, où une opération peut être annulée"
@@ -1075,12 +1154,14 @@ export default function GoalScreen() {
       />
       <BalanceModal
         visible={balanceOpen}
+        goals={goals}
         estimatedBalance={globalBalance}
         lastConfirmedAt={latestSnapshot?.date}
         onClose={() => setBalanceOpen(false)}
-        onConfirm={async (amount) => {
+        onConfirm={async (amount, surplus) => {
           const loadingStartedAt = Date.now();
-          const proposal = await reconcileGlobalBalance(amount);
+          holdRing(goal);
+          const proposal = await reconcileGlobalBalance(amount, surplus);
           hapticSettingApplied();
           await waitForMinimumLoading(loadingStartedAt, MIN_INLINE_LOADING_MS);
           setBalanceOpen(false);
@@ -1089,10 +1170,7 @@ export default function GoalScreen() {
             setRebalanceProposal(proposal);
           } else {
             clearGlobalRebalanceReview();
-            showFeedback(
-              'Solde réel confirmé',
-              'La progression et les montants conseillés sont maintenant recalés.'
-            );
+            sayNewBalance();
           }
         }}
       />
@@ -1105,18 +1183,24 @@ export default function GoalScreen() {
             rebalanceReason === 'review' ? 'deferred' : 'kept'
           );
           setRebalanceProposal(null);
+          if (rebalanceReason === 'balance') sayNewBalance();
         }}
         onApply={async () => {
           if (!rebalanceProposal) return;
           const loadingStartedAt = Date.now();
-          await applyGlobalRebalance(rebalanceProposal);
+          await applyGlobalRebalance(
+            rebalanceProposal,
+            rebalanceReason === 'review' ? rebalanceReview?.reason : rebalanceReason
+          );
           hapticSettingApplied();
           await waitForMinimumLoading(loadingStartedAt, MIN_INLINE_LOADING_MS);
           setRebalanceProposal(null);
-          showFeedback(
-            'Échéancier mis à jour',
-            'Les prochaines dates ont été adaptées à ta situation.'
-          );
+          if (rebalanceReason === 'balance') sayNewBalance();
+          else
+            showFeedback(
+              'Échéancier mis à jour',
+              'Les prochaines dates ont été adaptées à ta situation.'
+            );
         }}
       />
       <ReminderDayModal

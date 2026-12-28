@@ -105,8 +105,16 @@ export interface BalanceSnapshot {
   date: string;
   /** Répartition virtuelle appliquée aux projets au moment de la confirmation. */
   allocations: Record<string, number>;
-  /** Part du solde dépassant les cibles de tous les projets. */
+  /**
+   * Part du solde dépassant les cibles de tous les projets. Toujours 0 depuis le
+   * 28/12/2026 : l'argent en plus reste compté sur les projets.
+   */
   unallocatedAmount: number;
+  /**
+   * Les échéanciers changés à cause de ce solde (« Appliquer ») : le plan d'avant et
+   * le plan posé, pour que l'annulation du solde rende l'avant.
+   */
+  plans?: Record<string, { before: PlanFields; after: PlanFields }>;
 }
 
 export type RebalanceReason = 'budget' | 'balance';

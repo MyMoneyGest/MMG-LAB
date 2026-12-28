@@ -6,6 +6,7 @@ import { setWithdrawalNote, undoByKey } from '@/lib/actions';
 import { formatDate, formatMonth } from '@/lib/format';
 import {
   allGestures,
+  freedByBalanceUndo,
   gestureChangesPlan,
   gestureTitle,
   gestureUndoable,
@@ -27,9 +28,13 @@ import { Card } from './ui';
 // les projets servis, les mois qu'elles avaient soldés redeviennent dus, les
 // rappels sont reprogrammés. Une part seule ne s'annule pas.
 //
+// Un solde réel confirmé a sa ligne aussi (28/12/2026) : l'ancien et le nouveau
+// montant, et de quoi l'annuler. Sans elle, un chiffre tapé de travers changeait
+// tout sans laisser de trace.
+//
 // Un geste absorbé par un solde réel confirmé depuis ne s'annule plus :
 // le solde l'ignore déjà, l'annuler ne changerait rien et ferait mentir
-// l'historique. La ligne le dit, sans lien.
+// l'historique. La ligne le dit, et dit s'il suffit d'annuler ce solde d'abord.
 //
 // Un imprévu porte une petite note facultative (28/12/2026), qui s'ajoute, se
 // change ou se retire d'ici, y compris sur ceux d'avant : sur le moment, on n'a
@@ -50,6 +55,7 @@ export function HistoryList({
   onShowAll?: () => void;
 }) {
   const goals = useStore((s) => s.goals);
+  const snapshots = useStore((s) => s.balanceSnapshots) ?? [];
   const { glance } = useMoney();
   const [openKey, setOpenKey] = useState<string | null>(null);
   const [undoAsk, setUndoAsk] = useState<Gesture | null>(null);
@@ -57,7 +63,7 @@ export function HistoryList({
   const [noteFor, setNoteFor] = useState<Gesture | null>(null);
 
   const filterGoal = goalId ? (goals.find((goal) => goal.id === goalId) ?? null) : null;
-  const gestures = allGestures(goals, filterGoal?.id);
+  const gestures = allGestures(goals, filterGoal?.id, snapshots);
   const months = gesturesByMonth(gestures);
 
   const undo = async () => {
@@ -111,21 +117,26 @@ export function HistoryList({
               const who =
                 gesture.parts.length > 1 ? `${gesture.parts.length} projets` : gesture.parts[0].name;
               const open = openKey === gesture.key;
-              const undoable = gestureUndoable(goals, gesture);
-              const color = out ? colors.accent : colors.success;
+              const undoable = gestureUndoable(goals, gesture, snapshots);
+              const balance = gesture.kind === 'balance';
+              const color = balance ? colors.text : out ? colors.accent : colors.success;
               const sign = out ? '− ' : '+ ';
+              const change = balance ? balanceChange(gesture, glance) : null;
               return (
                 <View key={gesture.key} style={[styles.op, index === 0 && styles.opFirst]}>
                   <Pressable
                     accessibilityRole="button"
                     accessibilityState={{ expanded: open }}
-                    accessibilityLabel={`${gestureTitle(gesture)}${gesture.note ? `, ${gesture.note}` : ''}, ${formatDate(gesture.date)}, ${who}, ${out ? 'moins' : 'plus'} ${glance(gesture.amount)}`}
+                    accessibilityLabel={`${gestureTitle(gesture)}${gesture.note ? `, ${gesture.note}` : ''}, ${formatDate(gesture.date)}, ${who}, ${change ? change.spoken : `${out ? 'moins' : 'plus'} ${glance(gesture.amount)}`}`}
                     accessibilityHint={open ? 'Replie le détail' : 'Ouvre le détail'}
                     onPress={() => setOpenKey(open ? null : gesture.key)}
                     style={({ pressed }) => [styles.opRow, pressed && styles.pressed]}>
-                    <View style={[styles.opDot, { backgroundColor: color }]} />
+                    <View
+                      style={[styles.opDot, { backgroundColor: balance ? colors.textSecondary : color }]}
+                    />
                     <View style={styles.opCopy}>
                       <Text style={styles.opTitle}>{gestureTitle(gesture)}</Text>
+                      {change?.line ? <Text style={styles.opNote}>{change.line}</Text> : null}
                       {gesture.note ? (
                         <Text numberOfLines={open ? undefined : 1} style={styles.opNote}>
                           {gesture.note}
@@ -136,8 +147,7 @@ export function HistoryList({
                       </Text>
                     </View>
                     <Text style={[styles.opAmount, { color }]}>
-                      {sign}
-                      {glance(gesture.amount)}
+                      {change ? change.amount : `${sign}${glance(gesture.amount)}`}
                     </Text>
                   </Pressable>
                   {open ? (
@@ -145,12 +155,13 @@ export function HistoryList({
                       {gesture.parts.length > 1
                         ? gesture.parts.map((part) => (
                             <View key={part.goalId} style={styles.part}>
-                              <Text numberOfLines={1} style={styles.partName}>
+                              <Text numberOfLines={balance ? 2 : 1} style={styles.partName}>
                                 {part.name}
                               </Text>
                               <Text style={[styles.partAmount, { color }]}>
-                                {sign}
-                                {glance(part.amount)}
+                                {part.before === undefined
+                                  ? `${sign}${glance(part.amount)}`
+                                  : `${glance(part.before)} → ${glance(part.amount)}`}
                               </Text>
                             </View>
                           ))
@@ -172,11 +183,19 @@ export function HistoryList({
                           hitSlop={8}
                           onPress={() => setUndoAsk(gesture)}
                           style={({ pressed }) => [styles.undoLink, pressed && styles.pressed]}>
-                          <Text style={styles.undoLinkText}>Annuler cette opération</Text>
+                          <Text style={styles.undoLinkText}>
+                            {balance ? 'Annuler ce solde' : 'Annuler cette opération'}
+                          </Text>
                         </Pressable>
                       ) : (
                         <Text style={styles.locked}>
-                          Solde réel confirmé depuis : cette opération ne peut plus être annulée.
+                          {balance
+                            ? gesture.before === undefined
+                              ? 'Un projet a été supprimé depuis : ce solde ne peut plus être annulé.'
+                              : 'Un autre solde a été confirmé depuis : seul le dernier peut être annulé.'
+                            : freedByBalanceUndo(goals, gesture, snapshots)
+                              ? "Solde réel confirmé depuis : pour annuler cette opération, annule d'abord ce solde."
+                              : 'Solde réel confirmé depuis : cette opération ne peut plus être annulée.'}
                         </Text>
                       )}
                     </View>
@@ -201,14 +220,14 @@ export function HistoryList({
         visible={undoAsk !== null}
         tone="danger"
         eyebrow="Annuler"
-        title="Annuler cette opération ?"
+        title={undoAsk?.kind === 'balance' ? 'Annuler ce solde ?' : 'Annuler cette opération ?'}
         message={
           undoAsk
             ? undoMessage(
                 undoAsk,
-                totalWithoutGesture(goals, undoAsk.key),
+                totalWithoutGesture(goals, undoAsk.key, snapshots),
                 glance,
-                gestureChangesPlan(goals, undoAsk.key)
+                gestureChangesPlan(goals, undoAsk.key, snapshots)
               )
             : ''
         }
@@ -231,6 +250,20 @@ export function monthTitle(date: string): string {
   return `${name.charAt(0).toUpperCase()}${name.slice(1)} ${new Date(date).getFullYear()}`;
 }
 
+/**
+ * Un solde réel, lu d'un coup d'œil : le nouveau à sa place, l'ancien dessous. Pas de
+ * signe ni de vert : ce n'est pas un versement, et « + 170 000 » en aurait eu l'air.
+ */
+export function balanceChange(
+  { amount, before }: Pick<Gesture, 'amount' | 'before'>,
+  glance: (amount: number) => string
+): { line: string | null; amount: string; spoken: string } {
+  const now = glance(amount);
+  if (before === undefined) return { line: null, amount: now, spoken: now };
+  if (Math.abs(amount - before) < 0.005) return { line: 'Inchangé', amount: now, spoken: `${now}, inchangé` };
+  return { line: `Avant : ${glance(before)}`, amount: now, spoken: `${now}, avant ${glance(before)}` };
+}
+
 /** Ce que l'annulation défait, en une phrase, avec le total d'après. */
 export function undoMessage(
   gesture: Gesture,
@@ -238,6 +271,11 @@ export function undoMessage(
   glance: (amount: number) => string,
   planChanged: boolean = false
 ): string {
+  if (gesture.kind === 'balance') {
+    const who = gesture.parts.length > 1 ? 'Chaque projet retrouvera' : 'Ton projet retrouvera';
+    const what = planChanged ? "son montant et son échéance d'avant" : "son montant d'avant";
+    return `${who} ${what}, et ce que tu as noté depuis reste compté. Le total reviendra à ${glance(totalAfter)}.`;
+  }
   // Le projet supprimé ne revient pas avec sa somme : on le dit avant.
   if (gesture.carriedFrom !== undefined) {
     return `La somme reprise de « ${gesture.carriedFrom} » sortira de « ${gesture.parts[0].name} » et de ton total, qui reviendra à ${glance(totalAfter)}. Le projet supprimé ne reviendra pas.`;

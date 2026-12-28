@@ -6,7 +6,7 @@ import Svg, { Circle } from 'react-native-svg';
 
 import { AppHeader } from '@/components/app-header';
 import { BudgetPage } from '@/components/budget-page';
-import { HistoryList } from '@/components/history-list';
+import { HistoryList, balanceChange } from '@/components/history-list';
 import { useDailyRefill, useRingProgress } from '@/components/ring-progress';
 import { ScreenTips, TipTarget } from '@/components/screen-tips';
 import { ClockIcon, GridIcon, WalletIcon } from '@/components/tab-icons';
@@ -80,6 +80,7 @@ export default function ProjectsScreen() {
   const budget = useStore((s) => s.budget);
   const monthlyAmount = useStore((s) => s.monthlyAmount);
   const lastViewedGoalId = useStore((s) => s.lastViewedGoalId);
+  const balanceSnapshots = useStore((s) => s.balanceSnapshots);
   const hideAmounts = useStore((s) => s.hideAmounts);
   const setHideAmounts = useStore((s) => s.setHideAmounts);
   const seenTips = useStore((s) => s.seenTips);
@@ -128,7 +129,7 @@ export default function ProjectsScreen() {
       : allReached
         ? 'Tous tes objectifs sont atteints'
         : 'À ton rythme, sans mensualité';
-  const gestures = recentGestures(goals, 3);
+  const gestures = recentGestures(goals, 3, balanceSnapshots);
   // La ligne budget, sous le bandeau : seulement quand un budget est estimé
   // et qu'un projet attend une mensualité. Elle ouvre l'écran du budget.
   const budgetStatus = budgetLine(goals, budget, now, currencyCode);
@@ -279,7 +280,12 @@ export default function ProjectsScreen() {
                 <Text numberOfLines={2} style={styles.rowName}>
                   {goal.name}
                 </Text>
-                <Text numberOfLines={1} style={styles.rowAmounts}>
+                {/* En FCFA, la ligne coupait l'objectif : elle se resserre plutôt. */}
+                <Text
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                  minimumFontScale={0.7}
+                  style={styles.rowAmounts}>
                   <Text style={styles.rowSaved}>{glance(saved)}</Text> sur {glance(goal.targetAmount)}
                 </Text>
                 <Text numberOfLines={2} style={[styles.rowStatus, status.tone && { color: status.tone }]}>
@@ -313,17 +319,26 @@ export default function ProjectsScreen() {
           <Card>
             {gestures.map((gesture, index) => {
               const out = gesture.kind === 'withdrawal';
+              const change = gesture.kind === 'balance' ? balanceChange(gesture, glance) : null;
+              const color = change ? colors.text : out ? colors.accent : colors.success;
               const who =
                 gesture.parts.length > 1 ? `${gesture.parts.length} projets` : gesture.parts[0].name;
               return (
                 <View
                   key={gesture.key}
                   accessible
-                  accessibilityLabel={`${gestureTitle(gesture)}${gesture.note ? `, ${gesture.note}` : ''}, ${formatDate(gesture.date)}, ${who}, ${out ? 'moins' : 'plus'} ${glance(gesture.amount)}`}
+                  accessibilityLabel={`${gestureTitle(gesture)}${gesture.note ? `, ${gesture.note}` : ''}, ${formatDate(gesture.date)}, ${who}, ${change ? change.spoken : `${out ? 'moins' : 'plus'} ${glance(gesture.amount)}`}`}
                   style={[styles.op, index === 0 && styles.opFirst]}>
-                  <View style={[styles.opDot, { backgroundColor: out ? colors.accent : colors.success }]} />
+                  <View
+                    style={[styles.opDot, { backgroundColor: change ? colors.textSecondary : color }]}
+                  />
                   <View style={styles.rowCopy}>
                     <Text style={styles.opTitle}>{gestureTitle(gesture)}</Text>
+                    {change?.line ? (
+                      <Text numberOfLines={1} style={styles.opNote}>
+                        {change.line}
+                      </Text>
+                    ) : null}
                     {gesture.note ? (
                       <Text numberOfLines={1} style={styles.opNote}>
                         {gesture.note}
@@ -333,9 +348,8 @@ export default function ProjectsScreen() {
                       {formatDate(gesture.date)} · {who}
                     </Text>
                   </View>
-                  <Text style={[styles.opAmount, { color: out ? colors.accent : colors.success }]}>
-                    {out ? '− ' : '+ '}
-                    {glance(gesture.amount)}
+                  <Text style={[styles.opAmount, { color }]}>
+                    {change ? change.amount : `${out ? '− ' : '+ '}${glance(gesture.amount)}`}
                   </Text>
                 </View>
               );

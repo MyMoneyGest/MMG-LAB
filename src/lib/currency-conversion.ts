@@ -94,6 +94,18 @@ export function convertFinancialData(
     };
   };
 
+  const goals = state.goals.map(convertGoal);
+  /** Le plan du projet garde son montant converti : l'annulation d'un solde les compare. */
+  const convertSnapshotPlan = (goalId: string, plan: PlanFields): PlanFields => {
+    if (plan.plannedMonthly === undefined) return plan;
+    const index = state.goals.findIndex((goal) => goal.id === goalId);
+    const his = index >= 0 && state.goals[index].plannedMonthly === plan.plannedMonthly;
+    return {
+      ...plan,
+      plannedMonthly: his ? goals[index].plannedMonthly : convertFixed(plan.plannedMonthly),
+    };
+  };
+
   return {
     budget: state.budget
       ? {
@@ -104,7 +116,7 @@ export function convertFinancialData(
       : undefined,
     monthlyAmount:
       state.monthlyAmount === undefined ? undefined : convertFixed(state.monthlyAmount),
-    goals: state.goals.map(convertGoal),
+    goals,
     balanceSnapshots: state.balanceSnapshots.map((snapshot) => ({
       ...snapshot,
       amount: convert(snapshot.amount),
@@ -115,6 +127,19 @@ export function convertFinancialData(
         ])
       ),
       unallocatedAmount: convert(snapshot.unallocatedAmount),
+      ...(snapshot.plans
+        ? {
+            plans: Object.fromEntries(
+              Object.entries(snapshot.plans).map(([goalId, plan]) => [
+                goalId,
+                {
+                  before: convertSnapshotPlan(goalId, plan.before),
+                  after: convertSnapshotPlan(goalId, plan.after),
+                },
+              ])
+            ),
+          }
+        : {}),
     })),
   };
 }

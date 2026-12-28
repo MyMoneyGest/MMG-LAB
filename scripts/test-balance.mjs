@@ -11,7 +11,6 @@ const loaded = { exports: {} };
 new Function('exports', 'module', 'require', compiled)(loaded.exports, loaded, () => ({}));
 
 const {
-  allocateGlobalBalance,
   balanceCheckDue,
   buildGlobalRebalanceProposal,
   buildRebalanceProposalForCapacity,
@@ -79,16 +78,10 @@ assert.equal(
   'une nouvelle enveloppe virtuelle ne doit pas augmenter le solde global confirmé',
 );
 
-// Répartition proportionnelle exacte, puis surplus non affecté au-delà des cibles.
+// La répartition d'un solde réel est dans test-balance-review.mjs.
 const first = makeGoal('one', 100);
 const second = makeGoal('two', 300);
-const allocation = allocateGlobalBalance([first, second], 800);
-assert.deepEqual(allocation.allocations, { one: 200, two: 600 });
-assert.equal(allocation.unallocatedAmount, 0);
 assert.equal(estimatedGlobalBalance([first, second], []), 400);
-const overTargets = allocateGlobalBalance([first, second], 2500);
-assert.deepEqual(overTargets.allocations, { one: 1000, two: 1000 });
-assert.equal(overTargets.unallocatedAmount, 500);
 
 // La vérification devient due à 90 jours, pas avant.
 assert.equal(balanceCheckDue([first], [], new Date(2026, 2, 31, 12)), false);
@@ -189,7 +182,7 @@ assert.equal(buildRebalanceProposalForCapacity([first], 0, new Date(2026, 6, 12,
 const actionsSource = fs.readFileSync(path.join(process.cwd(), 'src/lib/actions.ts'), 'utf8');
 assert.match(actionsSource, /export async function reconcileGlobalBalance/);
 assert.match(actionsSource, /state\.addBalanceSnapshot\(snapshot\)/);
-assert.match(actionsSource, /confirmedBalance: distribution\.allocations/);
+assert.match(actionsSource, /confirmedBalance: allocations\[goal\.id\] \?\? 0/);
 assert.match(actionsSource, /export async function applyGlobalRebalance/);
 assert.match(actionsSource, /export function deferGlobalRebalance/);
 assert.match(actionsSource, /nextRebalanceReviewAt\(now\)/);

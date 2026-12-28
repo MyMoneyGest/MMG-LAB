@@ -84,7 +84,7 @@ assert.match(screen, /rowName: \{ fontFamily: fonts\.serifItalic/);
 assert.doesNotMatch(screen, /fontWeight/);
 
 // --- Les dernières opérations, tous projets confondus --------------------------------
-assert.match(screen, /const gestures = recentGestures\(goals, 3\);/);
+assert.match(screen, /const gestures = recentGestures\(goals, 3, balanceSnapshots\);/);
 // Le titre d'un geste vit dans le module pur, le même pour l'ensemble et l'historique.
 const overviewLib = read('src/lib/overview.ts');
 assert.match(overviewLib, /if \(gesture\.kind === 'withdrawal'\) return 'Imprévu';/);
@@ -301,19 +301,19 @@ assert.match(screen, /<Text style=\{styles\.link\}>Tout voir ›<\/Text>/);
 assert.match(goal, /onPress=\{\(\) => router\.push\(\{ pathname: '\/history', params: \{ goalId: goal\.id \} \}\)\}[\s\S]{0,160}Tout l'historique ›/);
 assert.match(history, /export default function HistoryScreen\(\)/);
 assert.match(history, /useState<'single' \| 'all'>\(goalId \? 'single' : 'all'\)/);
-assert.match(historyList, /const gestures = allGestures\(goals, filterGoal\?\.id\);/);
+assert.match(historyList, /const gestures = allGestures\(goals, filterGoal\?\.id, snapshots\);/);
 assert.match(historyList, /const months = gesturesByMonth\(gestures\);/);
 assert.match(historyList, /Voir tous les projets ›/);
 // Un toucher ouvre le détail ; l'annulation défait le geste en entier, avec le vrai total d'après.
 assert.match(historyList, /accessibilityState=\{\{ expanded: open \}\}/);
-assert.match(historyList, /const undoable = gestureUndoable\(goals, gesture\);/);
+assert.match(historyList, /const undoable = gestureUndoable\(goals, gesture, snapshots\);/);
 assert.match(historyList, /Solde réel confirmé depuis : cette opération ne peut plus être annulée\./);
 assert.match(historyList, /await undoByKey\(undoAsk\.key\);/);
-assert.match(historyList, /totalWithoutGesture\(goals, undoAsk\.key\)/);
+assert.match(historyList, /totalWithoutGesture\(goals, undoAsk\.key, snapshots\)/);
 assert.match(historyList, /cancelLabel="Conserver"\s+confirmLabel="Annuler la saisie"/);
 assert.match(historyList, /sera retiré de l'historique\. \$\{back\} retrouveront leur valeur d'avant\. Le total reviendra à/);
 assert.match(historyList, /planChanged \? 'Les soldes, les rythmes et les rappels' : 'Les soldes et les rappels'/);
-assert.match(historyList, /gestureChangesPlan\(goals, undoAsk\.key\)/);
+assert.match(historyList, /gestureChangesPlan\(goals, undoAsk\.key, snapshots\)/);
 // Écran de lecture : l'œil s'applique, pas de poids ni de serif.
 assert.doesNotMatch(history, /\bmoney\(/);
 assert.doesNotMatch(history, /fontWeight|serif/);

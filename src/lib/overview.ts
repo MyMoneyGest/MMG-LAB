@@ -8,8 +8,9 @@ import {
   savedTotal,
   suggestedAmount,
 } from './plan';
+import { balanceMoves, undoableBalance, withoutBalance } from './balance';
 import type { CurrencyCode } from './currency';
-import type { Budget, Goal } from './types';
+import type { BalanceSnapshot, Budget, Goal } from './types';
 
 // Ce que l'écran d'ensemble (« Mes projets ») lit, 100 % pur : le total mis de
 // côté, ce que les projets attendent par mois, ce qui a été ajouté ce mois-ci,
@@ -186,15 +187,23 @@ export interface GesturePart {
   goalId: string;
   name: string;
   amount: number;
+  /** Pour un solde réel seulement : ce que le projet avait avant. */
+  before?: number;
 }
 
-/** Un geste : un versement sur un projet, un versement réparti, ou un imprévu. */
+/**
+ * Un geste : un versement sur un projet, un versement réparti, un imprévu, ou un
+ * solde réel confirmé (28/12/2026 : il changeait tout sans laisser de trace).
+ */
 export interface Gesture {
-  /** Le `splitId` du geste réparti, sinon l'identifiant de la contribution. */
+  /** Le `splitId` du geste réparti, l'identifiant de la contribution, ou celui du solde. */
   key: string;
-  kind: 'deposit' | 'withdrawal';
+  kind: 'deposit' | 'withdrawal' | 'balance';
   date: string;
+  /** Pour un solde réel : le nouveau solde. */
   amount: number;
+  /** Pour un solde réel : l'ancien, quand on le connaît encore. */
+  before?: number;
   parts: GesturePart[];
   /** Le projet supprimé dont vient la somme, quand ce n'est pas un versement. */
   carriedFrom?: string;
@@ -203,7 +212,11 @@ export interface Gesture {
 }
 
 /** Les derniers gestes, tous projets confondus, du plus récent au plus ancien. */
-export function recentGestures(goals: readonly Goal[], limit: number = 3): Gesture[] {
+export function recentGestures(
+  goals: readonly Goal[],
+  limit: number = 3,
+  snapshots: readonly BalanceSnapshot[] = []
+): Gesture[] {
   const byKey = new Map<string, Gesture>();
   for (const goal of goals) {
     for (const c of goal.contributions) {
@@ -227,7 +240,24 @@ export function recentGestures(goals: readonly Goal[], limit: number = 3): Gestu
       }
     }
   }
-  return [...byKey.values()]
+  const balances = balanceMoves(goals, snapshots)
+    .filter((move) => move.parts.length > 0)
+    .map(
+      (move): Gesture => ({
+        key: move.id,
+        kind: 'balance',
+        date: move.date,
+        amount: move.after,
+        ...(move.before === null ? {} : { before: move.before }),
+        parts: move.parts.map((part) => ({
+          goalId: part.goalId,
+          name: part.name,
+          amount: part.after,
+          before: part.before,
+        })),
+      })
+    );
+  return [...byKey.values(), ...balances]
     .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
     .slice(0, Math.max(0, limit));
 }
@@ -239,6 +269,7 @@ export function carriedTitle(name: string): string {
 
 /** Le titre d'un geste, le même sur l'ensemble et dans l'historique. */
 export function gestureTitle(gesture: Gesture): string {
+  if (gesture.kind === 'balance') return 'Solde réel';
   if (gesture.kind === 'withdrawal') return 'Imprévu';
   if (gesture.carriedFrom !== undefined) return carriedTitle(gesture.carriedFrom);
   return gesture.parts.length > 1 ? 'Versement réparti' : 'Versement';
@@ -249,7 +280,18 @@ export function gestureTitle(gesture: Gesture): string {
  * date », « Garder la mensualité » ou un autre montant) ? Le dialogue
  * d'annulation le dit alors : les rythmes reviennent aussi.
  */
-export function gestureChangesPlan(goals: readonly Goal[], key: string): boolean {
+export function gestureChangesPlan(
+  goals: readonly Goal[],
+  key: string,
+  snapshots: readonly BalanceSnapshot[] = []
+): boolean {
+  const undone = withoutBalance(goals, snapshots, key);
+  if (undone) {
+    return undone.goals.some(
+      (goal, i) =>
+        goal.targetDate !== goals[i].targetDate || goal.plannedMonthly !== goals[i].plannedMonthly
+    );
+  }
   return goals.some((goal) =>
     goal.contributions.some((c) => (c.splitId ?? c.id) === key && c.planChange !== undefined)
   );
@@ -260,8 +302,12 @@ export function gestureChangesPlan(goals: readonly Goal[], key: string): boolean
  * un projet quand on en donne un (un geste réparti y figure en entier, avec
  * toutes ses parts : c'est lui qu'on annule, pas une part).
  */
-export function allGestures(goals: readonly Goal[], goalId?: string): Gesture[] {
-  const gestures = recentGestures(goals, Number.MAX_SAFE_INTEGER);
+export function allGestures(
+  goals: readonly Goal[],
+  goalId?: string,
+  snapshots: readonly BalanceSnapshot[] = []
+): Gesture[] {
+  const gestures = recentGestures(goals, Number.MAX_SAFE_INTEGER, snapshots);
   if (!goalId) return gestures;
   return gestures.filter((gesture) => gesture.parts.some((part) => part.goalId === goalId));
 }
@@ -293,7 +339,12 @@ export function gesturesByMonth(gestures: readonly Gesture[]): GestureMonth[] {
  * ne changerait plus rien au solde et ferait mentir l'historique. Un geste
  * réparti se regarde projet par projet : une seule part absorbée le bloque.
  */
-export function gestureUndoable(goals: readonly Goal[], gesture: Gesture): boolean {
+export function gestureUndoable(
+  goals: readonly Goal[],
+  gesture: Gesture,
+  snapshots: readonly BalanceSnapshot[] = []
+): boolean {
+  if (gesture.kind === 'balance') return undoableBalance(goals, snapshots)?.id === gesture.key;
   const when = new Date(gesture.date).getTime();
   return gesture.parts.every((part) => {
     const goal = goals.find((g) => g.id === part.goalId);
@@ -302,8 +353,29 @@ export function gestureUndoable(goals: readonly Goal[], gesture: Gesture): boole
   });
 }
 
+/**
+ * Ce geste est bloqué par un solde réel, mais annuler ce solde le débloquerait : la
+ * ligne peut alors dire quoi faire, au lieu de fermer la porte.
+ */
+export function freedByBalanceUndo(
+  goals: readonly Goal[],
+  gesture: Gesture,
+  snapshots: readonly BalanceSnapshot[]
+): boolean {
+  const latest = undoableBalance(goals, snapshots);
+  if (!latest || gesture.kind === 'balance') return false;
+  const undone = withoutBalance(goals, snapshots, latest.id);
+  return undone !== null && gestureUndoable(undone.goals, gesture);
+}
+
 /** Le total mis de côté si ce geste n'avait pas existé : ce que dit « Annuler ». */
-export function totalWithoutGesture(goals: readonly Goal[], key: string): number {
+export function totalWithoutGesture(
+  goals: readonly Goal[],
+  key: string,
+  snapshots: readonly BalanceSnapshot[] = []
+): number {
+  const undone = withoutBalance(goals, snapshots, key);
+  if (undone) return totalSaved(undone.goals);
   return totalSaved(
     goals.map((goal) => ({
       ...goal,

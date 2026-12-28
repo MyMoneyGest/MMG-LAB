@@ -572,7 +572,7 @@ assert.match(goal, /styles\.statusPill/);
 assert.match(goal, /styles\.projectName/);
 assert.match(goal, /styles\.statsRow/);
 assert.match(goal, />Objectif</);
-assert.match(goal, />Restant</);
+assert.match(goal, /\{extra > 0 \? 'En plus' : 'Restant'\}/);
 {
   // L'anneau grandit avec l'écriture, et ses quatre textes pas plus que lui.
   const ringSource = read('src/components/ui.tsx');
@@ -656,7 +656,7 @@ assert.match(read('src/components/tab-icons.tsx'), /export function HomeIcon/);
 // montants lisibles sans rien toucher doivent passer par `glance`.
 assert.match(goal, /pctText=\{heldRing\?\.text \?\? progressText\(goal\)\}\s+amount=\{glance\(heldRing\?\.saved \?\? saved\)\}/);
 assert.match(goal, /\{glance\(goal\.targetAmount\)\}/);
-assert.match(goal, /\{glance\(remaining\)\}/);
+assert.match(goal, /\{glance\(extra > 0 \? extra : remaining\)\}/);
 assert.match(menu, /\{glance\(remainingAmount\(g\)\)\} restants/);
 // L'œil commande le masquage depuis l'écran, contre les chiffres qu'il protège.
 assert.match(goal, /accessibilityState=\{\{ checked: hideAmounts \}\}/);

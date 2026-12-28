@@ -323,11 +323,21 @@ Dernière mise à jour : 2026-08-11 (Claude Code).
 - **Solde réel global** : le bouton dédié demande combien l'utilisateur possède réellement de
   côté pour l'ensemble de ses projets. Cette confirmation remplace le suivi manuel de chaque
   retrait. Elle devient aussi proposée après 90 jours sans vérification.
-- **Enveloppes virtuelles** : le solde confirmé est réparti proportionnellement entre les
-  projets, sans dépasser leur cible ; l'excédent reste non affecté. Chaque projet distingue sa
-  part confirmée de l'estimation produite par les versements plus récents. Un snapshot devient
-  la nouvelle base : l'ancien historique n'est pas recompté. La création ou suppression d'une
-  enveloppe après ce snapshot ne modifie pas artificiellement le total global.
+- **L'objectif ne change jamais avec le solde** (Patrick, 28/12/2026) : un nouveau solde remplace ce que
+  MMG comptait, pas ce que la personne avait prévu. Au-delà de l'objectif, tout reste compté : la fiche
+  affiche « En plus » et « Tu avais prévu 2 000 €, tu as 5 000 €. Ton objectif ne change pas. » L'objectif se
+  change seulement dans « Ajuster le plan ». Le mot d'après donne le nouveau rythme par mois.
+- **Enveloppes virtuelles** : le solde confirmé est réparti entre les projets selon le dernier montant connu
+  de chacun (pas celui de la création), et la somme des parts est toujours le solde saisi. Un snapshot
+  devient la nouvelle base : l'ancien historique n'est pas recompté.
+- **« On vérifie ensemble ? »** : la fenêtre du solde ne demande quelque chose que dans deux cas. Un écart
+  d'au moins 3 fois (ou un solde à zéro), qui ressemble à une faute de frappe : « Corriger » ou « Oui, c'est
+  bien ça ». Ou de l'argent au-dessus d'un objectif alors qu'un autre projet n'est pas rempli : le laisser
+  là, ou le mettre sur les autres selon ce qu'il leur manque. Rien n'est coché d'avance.
+- **Le solde réel dans l'historique** : une ligne « Solde réel », le nouveau montant et « Avant : 430 € »,
+  sans signe ni couleur de versement, avec « Annuler ce solde ». Chaque projet retrouve son montant d'avant, ce qui a été noté depuis reste compté, et un
+  échéancier changé par « Appliquer » revient aussi s'il n'a pas été réglé à la main entre-temps. Seul le
+  dernier solde s'annule, et plus du tout si un de ses projets a été supprimé (`src/lib/balance.ts`).
 - **Retour après un imprévu** (Patrick, 28/12/2026) : une petite fenêtre « C'est noté » dit que ça
   arrive et comment le projet continue (montant par mois, mois d'arrivée). Une seule fois, et jamais
   pour un imprévu annulé entre-temps. Une fois lue, la page est sur l'anneau, qui recule avec « − 50 € »

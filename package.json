@@ -56,6 +56,7 @@
     "test:inputs": "node scripts/test-input-surfaces.mjs",
     "test:postpone": "node scripts/test-postpone.mjs",
     "test:balance": "node scripts/test-balance.mjs",
+    "test:balance-review": "node scripts/test-balance-review.mjs",
     "test:analytics": "node scripts/test-analytics.mjs",
     "test:design": "node scripts/test-design.mjs",
     "test:currency": "node scripts/test-currency.mjs",
