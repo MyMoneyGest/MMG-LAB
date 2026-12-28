@@ -440,6 +440,40 @@ export async function disconnectAccount(): Promise<void> {
   setStatus('idle');
 }
 
+/**
+ * Se déconnecter comme dans les autres applications (Patrick, 28/12/2026) : le téléphone
+ * redevient vide et rouvre sur la page de connexion, pour que la personne à qui on le prête
+ * ne voie rien. Les projets attendent dans le compte.
+ *
+ * Rien n'est vidé tant que le dernier changement n'est pas dans le compte, sauf si la
+ * personne l'a accepté (`force`) : sans cela, un versement noté hors ligne serait perdu.
+ */
+export async function leaveAccount(force = false): Promise<'left' | 'unsaved'> {
+  await syncAccount().catch(() => undefined);
+  const saved = link()?.saved;
+  if (!force && (!saved || fingerprint(currentBackup()) !== saved)) return 'unsaved';
+  await disconnectAccount();
+  const now = currentBackup();
+  // Le même chemin qu'une restauration : les rappels de l'ancien contenu sont retirés.
+  await restoreBackup(
+    {
+      ...now,
+      data: {
+        ...now.data,
+        country: undefined,
+        userName: undefined,
+        budget: undefined,
+        goals: [],
+        balanceSnapshots: [],
+        rebalanceReview: undefined,
+        lastViewedGoalId: undefined,
+      },
+    },
+    false
+  ).catch((): RestoredReminders => 'none');
+  return 'left';
+}
+
 /** Le compte et sa sauvegarde disparaissent du serveur. Les projets restent ici. */
 export async function eraseAccount(): Promise<void> {
   if ((await currentIdentity())?.userId !== link()?.userId) {

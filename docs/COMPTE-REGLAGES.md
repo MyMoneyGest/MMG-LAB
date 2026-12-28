@@ -1,6 +1,18 @@
 # Le compte facultatif : réglages à faire hors de l'app
 
-Écrit le 28 décembre 2026. L'app est prête ; sans ces réglages, « Mon compte » ne marche pas. **Rien n'est encore fait.**
+Écrit le 28 décembre 2026. L'app est prête ; sans ces réglages, « Mon compte » ne marche pas.
+
+**Fait le 28 décembre 2026 au soir, dans le projet MMG-LAB : les points 1 à 4.**
+
+- Point 1 : fichier SQL passé et vérifié, table de mesure intacte. Région relevée : `eu-west-1` (Irlande), offre gratuite.
+- Point 2 : adresse du site et adresse de retour `mmg://connexion` posées.
+- Point 3 : envoi par Resend (offre gratuite, 3 000 e-mails par mois, 100 par jour partagés avec un autre projet du même
+  compte). Domaine `mymoneygest.com` vérifié (trois enregistrements ajoutés chez l'hébergeur du domaine), expéditeur
+  `contact@mymoneygest.com`. Plafond d'envoi de Supabase relevé à 100 e-mails par heure.
+- Point 4 : les deux modèles en français, objet « Ton lien pour ouvrir MMG ».
+- Essai réel sur un téléphone Android : e-mail reçu, compte créé, sauvegarde enregistrée.
+
+**Restent les points 5 et 6.**
 Aucune clé secrète n'est nécessaire dans l'app ni dans ce dépôt, qui est public.
 
 ## 1. La base (Supabase, éditeur SQL)

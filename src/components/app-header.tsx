@@ -137,7 +137,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 10,
     minHeight: 44,
-    marginBottom: 18,
+    marginBottom: 12,
   },
   logo: {
     width: 40,
@@ -152,7 +152,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-    marginBottom: 16,
+    marginBottom: 12,
   },
   greetingCopy: { flex: 1 },
   greetingHello: { fontSize: 15, color: colors.textSecondary },
@@ -191,3 +191,6 @@ const styles = StyleSheet.create({
   iconPlaceholder: { width: 40, height: 40 },
   iconLabel: { fontSize: 24, fontWeight: '700', color: colors.text, marginTop: -2 },
 });
+
+/** Lu par `Screen` : cet en-tête reste en haut de la page qui défile. */
+AppHeader.pinsToTop = true;

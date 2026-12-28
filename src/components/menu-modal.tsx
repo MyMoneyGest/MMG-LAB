@@ -105,8 +105,6 @@ type MenuGroup = 'help' | 'settings' | 'data';
 const GROUP_OF_SCREEN: Record<string, MenuGroup> = {
   '/example': 'help',
   'country-settings': 'settings',
-  '/legal': 'data',
-  '/account': 'data',
 };
 
 /** Si l'écran ne signale pas la fin de son glissement, le menu n'attend pas plus. */
@@ -139,6 +137,7 @@ export function MenuModal({
   const goals = useStore((s) => s.goals);
   const userName = useStore((s) => s.userName);
   const accountLinked = useStore((s) => Boolean(s.account));
+  const accountEmail = useStore((s) => s.account?.email);
   const accountStatus = useAccountSync((s) => s.status);
   const pendingEvents = useStore((s) => s.pendingEvents);
   const lastTrackFailure = useStore((s) => s.lastTrackFailure);
@@ -427,6 +426,29 @@ export function MenuModal({
             contentInsetAdjustmentBehavior="automatic"
             showsVerticalScrollIndicator={false}>
             <View style={styles.grabber} />
+            {/* Visible sans rien déplier (Patrick, 28/12/2026) : on sait d'un coup d'œil si un
+                compte est lié, et sinon qu'on peut en créer un. */}
+            {accountAvailable ? (
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => go(() => router.push('/account'))}
+                style={({ pressed }) => [styles.accountStrip, pressed && styles.actionItemPressed]}>
+                <View style={[styles.accountDot, accountEmail ? styles.accountDotOn : null]} />
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.accountStripTitle}>
+                    {accountEmail ? 'Compte connecté' : 'Pas de compte'}
+                  </Text>
+                  <Text style={styles.accountStripNote} numberOfLines={1}>
+                    {accountEmail
+                      ? `${accountEmail} · ${accountMenuValue(true, accountStatus)}`
+                      : 'Tes projets restent sur ce téléphone.'}
+                  </Text>
+                </View>
+                <Text style={styles.accountStripAction}>
+                  {accountEmail ? 'Voir ›' : 'Créer ›'}
+                </Text>
+              </Pressable>
+            ) : null}
             <View style={styles.titleRow}>
               <Text style={styles.title}>Mes projets</Text>
               {/* L'écran des panneaux n'a de sens qu'à partir de deux projets. */}
@@ -511,15 +533,8 @@ export function MenuModal({
                   : null}
                 {/* La page réunit « Mon mois » et le budget ; les deux formulaires s'ouvrent d'elle. */}
                 {action('Mon budget', '/budget', () => router.push('/budget'))}
-                {group(
-                  'help',
-                  'Aide',
-                  <>
-                    {nested('Voir un exemple', '/example', () => router.push('/example'))}
-                    {goals.length ? nested('Revoir les explications', null, showTipsAgain) : null}
-                    {nested('Vidéos et guides', null, () => void openGuides(), undefined, true)}
-                  </>
-                )}
+                {/* L'ordre des autres applications : les réglages, puis l'aide, et le légal tout
+                    en bas (comparaison du 28/12/2026). */}
                 {group(
                   'settings',
                   'Mes réglages',
@@ -538,21 +553,26 @@ export function MenuModal({
                     )}
                   </>
                 )}
+                {/* Avec un compte, la sauvegarde se fait toute seule : les fichiers à la main, et
+                    toute cette partie, ne s'affichent plus (Patrick, 28/12/2026). « Mon compte »
+                    se lit en haut du menu. */}
+                {accountLinked
+                  ? null
+                  : group(
+                      'data',
+                      'Mes données',
+                      <>
+                        {nested('Sauvegarder mes données', null, () => setBackupIntro('export'))}
+                        {nested('Restaurer une sauvegarde', null, () => setBackupIntro('import'))}
+                      </>
+                    )}
                 {group(
-                  'data',
-                  'Mes données',
+                  'help',
+                  'Aide',
                   <>
-                    {accountAvailable
-                      ? nested(
-                          'Mon compte',
-                          '/account',
-                          () => router.push('/account'),
-                          accountMenuValue(accountLinked, accountStatus)
-                        )
-                      : null}
-                    {nested('Sauvegarder mes données', null, () => setBackupIntro('export'))}
-                    {nested('Restaurer une sauvegarde', null, () => setBackupIntro('import'))}
-                    {nested('Confidentialité · CGU', '/legal', () => router.push('/legal'))}
+                    {nested('Voir un exemple', '/example', () => router.push('/example'))}
+                    {goals.length ? nested('Revoir les explications', null, showTipsAgain) : null}
+                    {nested('Vidéos et guides', null, () => void openGuides(), undefined, true)}
                   </>
                 )}
               </View>
@@ -574,6 +594,13 @@ export function MenuModal({
                   de plusieurs jours (août, septembre 2026) ont commencé par
                   cette question sans réponse. Sélectionnable pour être recopié
                   dans un message. */}
+              <Pressable
+                accessibilityRole="link"
+                hitSlop={8}
+                onPress={() => go(() => router.push('/legal'))}
+                style={({ pressed }) => [styles.legalLink, pressed && styles.seeAllPressed]}>
+                <Text style={styles.legalLinkLabel}>Confidentialité · CGU</Text>
+              </Pressable>
               <Text selectable style={styles.buildInfo}>
                 Version {BUILD_LABEL}
               </Text>
@@ -661,6 +688,29 @@ export function MenuModal({
 }
 
 const styles = StyleSheet.create({
+  accountStrip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+    marginBottom: 14,
+    borderRadius: 12,
+    borderWidth: 1,
+    // Blanc et contour beige, comme les autres lignes : pas d'aplat de couleur.
+    borderColor: colors.border,
+  },
+  accountDot: {
+    width: 9,
+    height: 9,
+    borderRadius: 5,
+    borderWidth: 1.5,
+    borderColor: colors.textSecondary,
+  },
+  accountDotOn: { backgroundColor: colors.accent, borderColor: colors.accent },
+  accountStripTitle: { fontSize: 14, fontWeight: '700', color: colors.text },
+  accountStripNote: { fontSize: 12, color: colors.textSecondary, marginTop: 1 },
+  accountStripAction: { fontFamily: fonts.sansSemiBold, fontSize: 13, color: colors.accent },
   titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   seeAll: { paddingVertical: 4, paddingHorizontal: 8 },
   seeAllPressed: { opacity: 0.6 },
@@ -746,6 +796,8 @@ const styles = StyleSheet.create({
   // Discret par construction : c'est une information de dépannage, pas une
   // fonctionnalité. Assez lisible pour être recopiée, assez effacée pour que
   // personne ne la lise par accident.
+  legalLink: { alignSelf: 'center', paddingVertical: 8, marginTop: 10 },
+  legalLinkLabel: { fontSize: 13, color: colors.textSecondary, textDecorationLine: 'underline' },
   buildInfo: {
     fontSize: 11,
     lineHeight: 15,

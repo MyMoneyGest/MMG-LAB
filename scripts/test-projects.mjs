@@ -391,7 +391,7 @@ assert.doesNotMatch(monthly, /fontWeight|glance\(/);
 // « Mon mois » se rejoint par « Mon budget », dans le menu comme dans l'onglet (28/12/2026).
 assert.match(menu, /action\('Mon budget', '\/budget', \(\) => router\.push\('\/budget'\)\)/);
 assert.doesNotMatch(menu, /monthly-amount|onboarding\/budget/);
-assert.match(read('src/app/budget.tsx'), /<Screen>\s*<BudgetPage showBack \/>\s*<\/Screen>/);
+assert.match(read('src/app/budget.tsx'), /<Screen>\s*<BudgetHeader showBack \/>\s*<BudgetPage \/>\s*<\/Screen>/);
 
 // --- Structure à onglets et glissement (Patrick, 26/12 : « il faudra permettre
 // le swipe pour naviguer entre les écrans, le retour en arrière etc ») -------------
@@ -427,7 +427,7 @@ assert.match(
 );
 assert.match(
   screen,
-  /<PagedScreen\s+tabs=\{TABS\}\s+activeKey=\{tab\}\s+onChange=\{setTab\}\s+firstPageScrollRef=\{overviewScroll\}\s+pages=\{\[overviewPage, historyPage, <BudgetPage key="budget" \/>\]\}/
+  /<PagedScreen\s+tabs=\{TABS\}\s+activeKey=\{tab\}\s+onChange=\{setTab\}\s+firstPageScrollRef=\{overviewScroll\}\s+pages=\{\[\s*overviewPage,\s*historyPage,\s*<Fragment key="budget">\s*<BudgetHeader \/>\s*<BudgetPage \/>\s*<\/Fragment>,\s*\]\}/
 );
 assert.doesNotMatch(screen, /<Screen>/, 'l’ensemble est un écran à pages');
 assert.match(screen, /<AppHeader title="Historique" subtitle="Tous les projets" \/>\s*<HistoryList \/>/);

@@ -819,6 +819,32 @@ for (const refusal of ['offline', 'limited']) {
   assert.equal(phone.state().account, undefined);
   server.offline = false;
 }
+// Se déconnecter depuis la page : le téléphone se vide, le compte garde tout, et se
+// reconnecter ramène les projets sans question.
+{
+  const { server, phone } = await pair();
+  phone.goal('Voyage');
+  assert.equal(await phone.sync.leaveAccount(), 'left');
+  assert.deepEqual(saved(server), ['Voiture', 'Voyage'], 'le dernier changement est parti avant');
+  assert.deepEqual(phone.names(), [], 'plus aucun projet visible sur le téléphone');
+  assert.equal(phone.state().country, undefined, "l'app rouvre sur la page de connexion");
+  assert.equal(phone.state().account, undefined);
+  assert.equal(phone.safe.size, 0);
+  await phone.connect();
+  assert.equal(phone.status(), 'saved', 'pas de question : le téléphone était vide');
+  assert.deepEqual(phone.names(), ['Voiture', 'Voyage'], 'les projets reviennent');
+
+  // Hors ligne avec un changement pas encore parti : rien n'est vidé sans accord.
+  server.offline = true;
+  phone.goal('Maison');
+  assert.equal(await phone.sync.leaveAccount(), 'unsaved');
+  assert.deepEqual(phone.names(), ['Voiture', 'Voyage', 'Maison'], 'rien de perdu');
+  assert.ok(phone.state().account, 'toujours connecté');
+  assert.equal(await phone.sync.leaveAccount(true), 'left', 'accepté en connaissance de cause');
+  assert.deepEqual(phone.names(), []);
+  server.offline = false;
+  assert.deepEqual(saved(server), ['Voiture', 'Voyage'], 'le compte garde sa dernière sauvegarde');
+}
 // Un budget déjà saisi ne disparaît pas sans question, et un autre compte repart de zéro.
 {
   const { server } = await pair();

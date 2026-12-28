@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 
-import { BudgetPage } from '@/components/budget-page';
+import { BudgetHeader, BudgetPage } from '@/components/budget-page';
 import { Screen } from '@/components/ui';
 import { useStore } from '@/lib/store';
 
@@ -16,7 +16,8 @@ export default function BudgetScreen() {
 
   return (
     <Screen>
-      <BudgetPage showBack />
+      <BudgetHeader showBack />
+      <BudgetPage />
     </Screen>
   );
 }

@@ -259,6 +259,8 @@ const menu = fs.readFileSync(path.join(process.cwd(), 'src/components/menu-modal
 assert.match(menu, /nested\('Sauvegarder mes données', null, \(\) => setBackupIntro\('export'\)\)/);
 assert.match(menu, /nested\('Restaurer une sauvegarde', null, \(\) => setBackupIntro\('import'\)\)/);
 assert.doesNotMatch(menu, /nested\('Sauvegarder mes données', null, \(\) => void runExport/);
+// Avec un compte, la sauvegarde est automatique : les deux lignes de fichiers disparaissent.
+assert.match(menu, /\{accountLinked\s*\? null\s*: group\(\s*'data',/);
 assert.match(menu, /visible=\{backupIntro === 'import' \|\| pendingRestore !== null\}/);
 assert.match(menu, /tone=\{pendingRestore \? 'danger' : 'info'\}/);
 assert.match(menu, /confirmLabel=\{pendingRestore \? 'Restaurer' : BACKUP_INTRO\.import\.confirmLabel\}/);
@@ -289,3 +291,7 @@ assert.match(
 );
 
 console.log('Tests sauvegarde : format, aller-retour, nommage, refus, résumé, explications du menu et Mon mois validés.');
+
+// L'état du compte se lit en haut du menu, sans rien déplier.
+assert.match(menu, /accountEmail \? 'Compte connecté' : 'Pas de compte'/);
+assert.match(menu, /'Créer ›'/);

@@ -1,4 +1,5 @@
-import { MutableRefObject, ReactElement, ReactNode, useEffect, useRef } from 'react';
+import { MutableRefObject, ReactElement, ReactNode, useContext, useEffect, useRef, useState } from 'react';
+import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import {
   KeyboardAvoidingView,
   NativeScrollEvent,
@@ -15,7 +16,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { colors, spacing, type } from '@/constants/theme';
 import { TipTarget } from './screen-tips';
-import { KeyboardSafeScrollView, ScreenFooter } from './ui';
+import { FOOT_ROOM, FootCompactContext, KeyboardSafeScrollView, ScreenFooter, takePinnedHeader } from './ui';
 
 // Les onglets de MMG et le glissement entre eux (Patrick, 26/12/2026 : « il
 // faudra permettre le swipe pour naviguer entre les écrans, le retour en
@@ -46,8 +47,31 @@ export function TabBar<K extends string>({
   activeKey: K;
   onSelect: (key: K) => void;
 }) {
+  // La pastille de l'onglet ouvert glisse jusqu'au nouvel onglet : on navigue, on n'appuie
+  // pas sur un bouton (Patrick, 28/12/2026). Sans mouvement si le téléphone en demande moins.
+  const [width, setWidth] = useState(0);
+  const index = Math.max(0, tabs.findIndex((tab) => tab.key === activeKey));
+  const tabWidth = width / tabs.length;
+  const x = useSharedValue(0);
+  useEffect(() => {
+    x.value = withSpring(index * tabWidth, { damping: 22, stiffness: 240, mass: 0.9 });
+  }, [index, tabWidth, x]);
+  const pill = useAnimatedStyle(() => ({ transform: [{ translateX: x.value }] }));
+  // Resserrée, la barre ne garde que ses icônes : les noms s'effacent et rendent leur hauteur.
+  const compact = useContext(FootCompactContext);
+  const name = useAnimatedStyle(() => {
+    const c = compact ? compact.value : 0;
+    return { opacity: 1 - c, height: 18 * (1 - c), marginTop: 4 * (1 - c) };
+  });
+
   return (
-    <View accessibilityRole="tablist" style={styles.tabs}>
+    <View
+      accessibilityRole="tablist"
+      onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
+      style={styles.tabs}>
+      {width > 0 ? (
+        <Animated.View pointerEvents="none" style={[styles.tabPill, { width: tabWidth }, pill]} />
+      ) : null}
       {tabs.map(({ key, label, Icon }) => {
         const active = key === activeKey;
         return (
@@ -58,7 +82,11 @@ export function TabBar<K extends string>({
             onPress={() => onSelect(key)}
             style={styles.tab}>
             <Icon color={active ? colors.accent : colors.textSecondary} />
-            <Text style={[styles.tabLabel, active && styles.tabLabelActive]}>{label}</Text>
+            <Animated.Text
+              numberOfLines={1}
+              style={[styles.tabLabel, active && styles.tabLabelActive, name]}>
+              {label}
+            </Animated.Text>
           </Pressable>
         );
       })}
@@ -93,6 +121,7 @@ export function PagedScreen<K extends string>({
   const { width } = useWindowDimensions();
   const reduceMotion = useReducedMotion();
   const pagerRef = useRef<ScrollView>(null);
+  const compact = useSharedValue(0);
   const mounted = useRef(false);
   const index = Math.max(
     0,
@@ -116,6 +145,7 @@ export function PagedScreen<K extends string>({
 
   return (
     <SafeAreaView style={styles.safe} edges={['top', 'left', 'right', 'bottom']}>
+      <FootCompactContext.Provider value={compact}>
       <KeyboardAvoidingView
         style={styles.flex}
         behavior={process.env.EXPO_OS === 'ios' ? 'padding' : 'height'}>
@@ -144,18 +174,22 @@ export function PagedScreen<K extends string>({
                 automaticallyAdjustKeyboardInsets={process.env.EXPO_OS === 'ios'}
                 keyboardDismissMode={process.env.EXPO_OS === 'ios' ? 'interactive' : 'on-drag'}
                 keyboardShouldPersistTaps="handled"
+                pinnedHeader={takePinnedHeader(page)[0]}
                 showsVerticalScrollIndicator={false}>
-                {page}
+                {takePinnedHeader(page)[1]}
               </KeyboardSafeScrollView>
             </View>
           ))}
         </ScrollView>
-        <ScreenFooter>
-          <TipTarget tip="tabs">
-            <TabBar tabs={tabs} activeKey={activeKey} onSelect={onChange} />
-          </TipTarget>
-        </ScreenFooter>
+        <View pointerEvents="box-none" style={styles.foot}>
+          <ScreenFooter>
+            <TipTarget tip="tabs">
+              <TabBar tabs={tabs} activeKey={activeKey} onSelect={onChange} />
+            </TipTarget>
+          </ScreenFooter>
+        </View>
       </KeyboardAvoidingView>
+      </FootCompactContext.Provider>
     </SafeAreaView>
   );
 }
@@ -163,9 +197,18 @@ export function PagedScreen<K extends string>({
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.background },
   flex: { flex: 1 },
-  pageContent: { padding: spacing.screen, paddingBottom: 40 },
+  pageContent: { padding: spacing.screen, paddingBottom: FOOT_ROOM },
+  foot: { position: 'absolute', left: 0, right: 0, bottom: 0 },
   tabs: { flexDirection: 'row' },
-  tab: { flex: 1, paddingVertical: 8, alignItems: 'center', gap: 4 },
+  tab: { flex: 1, paddingVertical: 8, alignItems: 'center', borderRadius: 24 },
+  tabPill: {
+    position: 'absolute',
+    top: 0,
+    bottom: 0,
+    left: 0,
+    borderRadius: 24,
+    backgroundColor: 'rgba(30, 22, 16, 0.06)',
+  },
   tabLabel: { ...type.caption, color: colors.textSecondary },
   tabLabelActive: { color: colors.accent },
 });

@@ -11,6 +11,8 @@ import {
 import { fonts, colors, radius } from '@/constants/theme';
 import { parseAmountInput } from '@/lib/format';
 import { useMoney } from '@/lib/use-money';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
 import { Button, Field, KeyboardSafeScrollView, dismissKeyboard } from './ui';
 
 // L'aide couvre les DEUX lignes du budget, pas seulement le variable : une
@@ -64,6 +66,7 @@ export function ExpenseEstimateModal({
   onApply: (estimate: ExpenseEstimate) => void;
   onClose: () => void;
 }) {
+  const insets = useSafeAreaInsets();
   const { currency, currencyCode, money, amountInput } = useMoney();
   const [values, setValues] = useState<ExpenseValues>(EMPTY_VALUES);
   const [error, setError] = useState<string | null>(null);
@@ -117,7 +120,13 @@ export function ExpenseEstimateModal({
           keyboardDismissMode={process.env.EXPO_OS === 'ios' ? 'interactive' : 'on-drag'}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}>
-          <Pressable accessible={false} style={styles.backdrop} onPress={onClose}>
+          <Pressable
+            accessible={false}
+            style={[
+              styles.backdrop,
+              { paddingTop: insets.top + 20, paddingBottom: insets.bottom + 20 },
+            ]}
+            onPress={onClose}>
             <Pressable
               accessible={false}
               accessibilityViewIsModal
@@ -198,15 +207,16 @@ export function ExpenseEstimateModal({
 
 const styles = StyleSheet.create({
   keyboardAvoider: { flex: 1 },
-  scrollContent: { flexGrow: 1, justifyContent: 'center', paddingVertical: 20 },
+  scrollContent: { flexGrow: 1, justifyContent: 'center' },
   backdrop: {
     flex: 1,
     justifyContent: 'center',
     paddingHorizontal: 20,
     backgroundColor: 'rgba(30, 22, 16, 0.45)',
   },
+  // Pas de hauteur maximale : la fenêtre défile en entier. Plafonnée, son fond blanc
+  // s'arrêtait avant les boutons, qui sortaient de l'écran.
   sheet: {
-    maxHeight: '92%',
     backgroundColor: colors.card,
     borderRadius: radius.card,
     padding: 20,

@@ -11,7 +11,7 @@ import { colors, type } from '@/constants/theme';
 import { AccountError } from '@/lib/account-client';
 import { LINK_FAILURE, SYNC_TEXT, describeGoals } from '@/lib/account-copy';
 import {
-  disconnectAccount,
+  leaveAccount,
   eraseAccount,
   settleChoice,
   syncAccount,
@@ -44,7 +44,7 @@ const QUESTIONS = {
   disconnect: {
     title: 'Te déconnecter ?',
     message:
-      'Tes projets restent sur ce téléphone, et leur copie reste dans ton compte. Tes prochains changements ne seront plus sauvegardés.',
+      'Tes projets ne seront plus visibles sur ce téléphone. Ils restent dans ton compte : reconnecte-toi avec la même adresse pour les retrouver.',
     confirm: 'Me déconnecter',
     danger: false,
   },
@@ -71,14 +71,25 @@ export default function AccountScreen() {
   const [error, setError] = useState<string | null>(null);
   /** Ce qui vient d'être fait, dit une fois : sans cela, la page change sans un mot. */
   const [done, setDone] = useState<string | null>(null);
+  /** Le dernier changement n'a pas pu partir : se déconnecter le perdrait. */
+  const [unsaved, setUnsaved] = useState(false);
 
   const confirm = async () => {
     if (!asking) return;
     setBusy(true);
     setError(null);
     try {
-      if (asking === 'disconnect') await disconnectAccount();
-      else if (asking === 'erase') await eraseAccount();
+      if (asking === 'disconnect') {
+        // `unsaved` : rien n'a été vidé, la question revient avec l'avertissement.
+        if ((await leaveAccount(unsaved)) === 'unsaved') {
+          setUnsaved(true);
+          return;
+        }
+        // Rien ne doit rester sous la page de connexion.
+        if (router.canDismiss()) router.dismissAll();
+        router.replace('/');
+        return;
+      } else if (asking === 'erase') await eraseAccount();
       else if ((await settleChoice(asking)) === 'changed') {
         setPicked(null);
         setError('Ton compte vient de changer. Regarde à nouveau avant de choisir.');
@@ -88,8 +99,6 @@ export default function AccountScreen() {
       setPicked(null);
       if (asking === 'erase') {
         setDone('Ton compte est supprimé. Tes projets sont toujours sur ce téléphone.');
-      } else if (asking === 'disconnect') {
-        setDone('Tu es déconnecté. Tes projets sont toujours sur ce téléphone.');
       }
       // Les projets viennent d'être remplacés : rien ne doit rester dessous, ni l'accueil,
       // ni un formulaire commencé avec les anciens.
@@ -211,7 +220,10 @@ export default function AccountScreen() {
       </Card>
 
       <Card>
-        <Button variant="secondary" label="Me déconnecter" onPress={() => setAsking('disconnect')} />
+        <Button variant="secondary" label="Me déconnecter" onPress={() => {
+            setUnsaved(false);
+            setAsking('disconnect');
+          }} />
         <Pressable
           accessibilityRole="button"
           hitSlop={8}
@@ -227,15 +239,21 @@ export default function AccountScreen() {
         eyebrow={asking && QUESTIONS[asking].danger ? 'Action sensible' : 'Mon compte'}
         title={asking ? QUESTIONS[asking].title : ''}
         message={
-          asking === 'disconnect' && shown !== 'saved'
-            ? 'Tes projets restent sur ce téléphone. Attention : tes derniers changements ne sont pas encore dans ton compte, et ils n’y seront pas.'
+          asking === 'disconnect' && unsaved
+            ? 'Tes derniers changements ne sont pas encore dans ton compte. Si tu te déconnectes maintenant, ils seront perdus. Vérifie ta connexion à Internet et réessaie, ou déconnecte-toi quand même.'
             : asking
               ? QUESTIONS[asking].message
               : ''
         }
         tone={asking && QUESTIONS[asking].danger ? 'danger' : 'info'}
         cancelLabel="Annuler"
-        confirmLabel={asking ? QUESTIONS[asking].confirm : ''}
+        confirmLabel={
+          asking === 'disconnect' && unsaved
+            ? 'Me déconnecter quand même'
+            : asking
+              ? QUESTIONS[asking].confirm
+              : ''
+        }
         loading={busy}
         loadingLabel="Un instant…"
         onConfirm={() => void confirm()}

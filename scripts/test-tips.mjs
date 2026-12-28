@@ -97,10 +97,12 @@ const welcome = read('src/app/onboarding/welcome.tsx');
 assert.match(read('src/app/index.tsx'), /if \(!country\) return <Redirect href="\/onboarding\/welcome" \/>;/);
 assert.match(welcome, /Tu mets l'argent de côté toi-même, là où tu veux\./);
 assert.match(welcome, /MMG te dit combien, te le rappelle et garde le fil\./);
-assert.match(welcome, /label="Commencer" onPress=\{\(\) => router\.replace\('\/onboarding\/country'\)\}/);
-assert.match(welcome, /label="Voir un exemple"/);
+assert.match(welcome, /onPress=\{\(\) => router\.push\(\{ pathname: '\/example', params: \{ from: 'welcome' \} \}\)\}/);
+assert.doesNotMatch(welcome, /onboarding\/country'\)/, "l'exemple passe avant le pays");
+assert.match(welcome, /'Continuer sans compte' : 'Commencer'/);
+assert.match(welcome, /<AccountLinkForm \/>/);
 assert.match(welcome, /trackOnboardingStep\('welcome'\)/);
-assert.equal((welcome.match(/<Button/g) ?? []).length, 2, 'un écran, deux boutons');
+assert.equal((welcome.match(/<Button/g) ?? []).length, 1, 'un seul bouton hors du formulaire de connexion');
 // L'exemple s'ouvre avant le pays : sa devise vient du téléphone, son bouton mène
 // au pays, et son menu ne laisse pas créer un projet sans devise.
 const example = read('src/app/example.tsx');

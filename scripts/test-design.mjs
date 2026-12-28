@@ -785,8 +785,9 @@ assert.doesNotMatch(menu, /styles\.actionRow/);
   const list = menu.slice(menu.indexOf('style={styles.actionList}'), menu.indexOf('État de la mesure'));
   assert.equal((list.match(/\{action\(|\? action\(/g) ?? []).length, 2, 'Ajuster le plan et Mon budget');
   assert.deepEqual(
-    [...list.matchAll(/\{group\(\s*'(\w+)',\s*'([^']+)'/g)].map((m) => m[2]),
-    ['Aide', 'Mes réglages', 'Mes données']
+    [...list.matchAll(/group\(\s*'(\w+)',\s*'([^']+)'/g)].map((m) => m[2]),
+    ['Mes réglages', 'Mes données', 'Aide'],
+    "l'ordre des autres applications : réglages, données, aide, et le légal tout en bas"
   );
   assert.match(menu, /accessibilityState=\{\{ expanded: open \}\}/);
   assert.match(menu, /if \(visible && !resumed\) setOpenGroup\(GROUP_OF_SCREEN\[currentKey\] \?\? null\)/);
@@ -1030,3 +1031,18 @@ assert.match(goal, /statValueDate: \{[^}]*minHeight: type\.bodyStrong\.lineHeigh
 assert.match(goal, /adviceAmount: \{[^}]*minHeight: type\.display\.lineHeight \+ 1/);
 
 console.log('Design mobile validé : accueil, parcours, projet, menu, chargements et animations.');
+
+// L'en-tête (retour ou salutation, titre, cloche, menu) reste en haut, posé par-dessus la page
+// qui défile et se floute dessous. Il n'est jamais dans la surface qui ferme le clavier :
+// épinglé avec elle, la page entière ne défilait plus.
+{
+  const ui = readFileSync('src/components/ui.tsx', 'utf8');
+  assert.match(ui, /<BlurTargetView ref=\{blurTarget\} style=\{styles\.scroll\}>\s*\{scroll\}\s*<\/BlurTargetView>/);
+  assert.match(ui, /MIST_LAYERS\.map\(/, 'le flou se renforce par couches, sans ligne de départ');
+  assert.match(ui, /blurMethod="dimezisBlurViewSdk31Plus"/, 'pas de flou coûteux sur un vieil Android');
+  assert.match(ui, /pinnedHeader \? \{ paddingTop: headerHeight \} : null/, 'la page laisse sa place');
+  assert.match(ui, /if \(pins\(inner\[0\]\)\) return/, "l'en-tête d'un fragment compte aussi : les pages de l'accueil");
+  assert.match(readFileSync('src/components/app-header.tsx', 'utf8'), /AppHeader\.pinsToTop = true;/);
+  assert.match(readFileSync('src/components/budget-page.tsx', 'utf8'), /BudgetHeader\.pinsToTop = true;/);
+  assert.match(readFileSync('src/components/tab-pager.tsx', 'utf8'), /pinnedHeader=\{takePinnedHeader\(page\)\[0\]\}/);
+}

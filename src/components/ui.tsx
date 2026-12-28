@@ -1,7 +1,11 @@
 import {
+  Children,
+  Fragment,
   MutableRefObject,
+  ReactElement,
   ReactNode,
   createContext,
+  isValidElement,
   useCallback,
   useContext,
   useEffect,
@@ -10,8 +14,11 @@ import {
 } from 'react';
 import {
   ActivityIndicator,
+  Platform,
   Keyboard,
   KeyboardAvoidingView,
+  NativeScrollEvent,
+  NativeSyntheticEvent,
   Pressable,
   ScrollView,
   ScrollViewProps,
@@ -24,16 +31,20 @@ import {
   ViewStyle,
   useWindowDimensions,
 } from 'react-native';
+import { BlurTargetView, BlurView } from 'expo-blur';
 import { SafeAreaView } from 'react-native-safe-area-context';
+
 import Animated, {
   FadeIn,
   ReduceMotion,
+  SharedValue,
   useAnimatedProps,
+  useAnimatedStyle,
   useSharedValue,
   withTiming,
 } from 'react-native-reanimated';
 
-import Svg, { Circle } from 'react-native-svg';
+import Svg, { Circle, Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
 import { colors, fonts, progressColor, radius, spacing } from '@/constants/theme';
 import { fitFontSize, formatDate } from '@/lib/format';
@@ -71,8 +82,14 @@ export function KeyboardSafeScrollView({
   scrollRef: externalRef,
   contentContainerStyle,
   children,
+  pinnedHeader,
+  style,
   ...props
-}: ScrollViewProps & { scrollRef?: MutableRefObject<ScrollView | null> }) {
+}: ScrollViewProps & {
+  scrollRef?: MutableRefObject<ScrollView | null>;
+  /** Reste en haut pendant le défilement, la page floutée dessous. */
+  pinnedHeader?: ReactNode;
+}) {
   const scrollRef = useRef<ScrollView>(null);
   const focusTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const revealFocusedField = useCallback((target: number) => {
@@ -94,24 +111,141 @@ export function KeyboardSafeScrollView({
     []
   );
 
+  // L'en-tête épinglé est posé PAR-DESSUS la page, qui défile dessous et s'y floute
+  // (Patrick, 28/12/2026 : « ça ne coupe pas, ça floute »). La page lui laisse sa hauteur.
+  const compact = useContext(FootCompactContext);
+  const lastY = useRef(0);
+  const { onScroll } = props;
+  const followScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
+    onScroll?.(event);
+    if (!compact) return;
+    const { contentOffset, contentSize, layoutMeasurement } = event.nativeEvent;
+    const y = contentOffset.y;
+    const delta = y - lastY.current;
+    lastY.current = y;
+    // Le rebond en bout de page n'est pas un geste : il ne compte pas.
+    if (y > contentSize.height - layoutMeasurement.height) return;
+    if (y <= 8) compact.value = withTiming(0, { duration: 220 });
+    else if (delta > 3 && y > 48) compact.value = withTiming(1, { duration: 220 });
+    else if (delta < -3) compact.value = withTiming(0, { duration: 220 });
+  };
+  const blurTarget = useRef<View | null>(null);
+  const [headerHeight, setHeaderHeight] = useState(PINNED_HEADER_GUESS);
+  const scroll = (
+    <ScrollView
+      {...props}
+      style={pinnedHeader ? styles.scroll : style}
+      contentContainerStyle={styles.dismissContainer}
+      onScroll={followScroll}
+      scrollEventThrottle={16}
+      ref={(node) => {
+        scrollRef.current = node;
+        if (externalRef) externalRef.current = node;
+      }}>
+      <Pressable
+        accessible={false}
+        onPress={() => Keyboard.dismiss()}
+        style={[
+          styles.dismissArea,
+          contentContainerStyle,
+          pinnedHeader ? { paddingTop: headerHeight } : null,
+        ]}>
+        {children}
+      </Pressable>
+    </ScrollView>
+  );
+
   return (
     <KeyboardScrollContext.Provider value={revealFocusedField}>
-      <ScrollView
-        {...props}
-        contentContainerStyle={styles.dismissContainer}
-        ref={(node) => {
-          scrollRef.current = node;
-          if (externalRef) externalRef.current = node;
-        }}>
-        <Pressable
-          accessible={false}
-          onPress={() => Keyboard.dismiss()}
-          style={[styles.dismissArea, contentContainerStyle]}>
-          {children}
-        </Pressable>
-      </ScrollView>
+      {pinnedHeader ? (
+        <View style={style ?? styles.scroll}>
+          <BlurTargetView ref={blurTarget} style={styles.scroll}>
+            {scroll}
+          </BlurTargetView>
+          <View
+            onLayout={(event) => setHeaderHeight(Math.ceil(event.nativeEvent.layout.height) - MIST_TAIL + 4)}
+            style={[styles.pinnedHeader, BLUR_AVAILABLE ? null : styles.pinnedHeaderOpaque]}>
+            {/* Pas de ligne où le flou commence : il se renforce par couches vers le haut, sous
+                un voile qui s'estompe. On « entre » dedans (Patrick, 28/12/2026). */}
+            {process.env.EXPO_OS === 'ios'
+              ? MIST_LAYERS.map((bottom) => (
+                  <BlurView
+                    key={bottom}
+                    pointerEvents="none"
+                    intensity={7}
+                    tint="light"
+                    style={[styles.mist, { bottom }]}
+                  />
+                ))
+              : null}
+            {process.env.EXPO_OS === 'android' && BLUR_AVAILABLE ? (
+              <BlurView
+                pointerEvents="none"
+                intensity={30}
+                tint="light"
+                blurTarget={blurTarget}
+                blurMethod="dimezisBlurViewSdk31Plus"
+                style={[styles.mist, { bottom: 0 }]}
+              />
+            ) : null}
+            {BLUR_AVAILABLE ? (
+              <View pointerEvents="none" style={[styles.mist, { bottom: MIST_TAIL }]}>
+                <Svg width="100%" height="100%" preserveAspectRatio="none">
+                  <Defs>
+                    <LinearGradient id="mist" x1="0" y1="0" x2="0" y2="1">
+                      <Stop offset="0" stopColor={colors.background} stopOpacity={0.9} />
+                      <Stop offset="0.55" stopColor={colors.background} stopOpacity={0.45} />
+                      <Stop offset="1" stopColor={colors.background} stopOpacity={0} />
+                    </LinearGradient>
+                  </Defs>
+                  <Rect width="100%" height="100%" fill="url(#mist)" />
+                </Svg>
+              </View>
+            ) : null}
+            {pinnedHeader}
+          </View>
+        </View>
+      ) : (
+        scroll
+      )}
     </KeyboardScrollContext.Provider>
   );
+}
+
+/**
+ * La barre du bas se resserre quand on descend dans la page et reprend sa taille quand on
+ * remonte (Patrick, 28/12/2026). 0 : entière, avec ses noms. 1 : resserrée, icônes seules.
+ */
+export const FootCompactContext = createContext<SharedValue<number> | null>(null);
+
+/** La place que la page laisse à la barre flottante du bas. */
+export const FOOT_ROOM = 104;
+/** Jusqu'où descend chaque couche de flou, de la plus basse (sous l'en-tête) à la plus haute. */
+const MIST_TAIL = -28;
+const MIST_LAYERS = [MIST_TAIL, -12, 6, 26, 48] as const;
+/** Avant la première mesure : la hauteur d'un en-tête ordinaire, pour que rien ne saute. */
+const PINNED_HEADER_GUESS = 100;
+/** Android ne sait flouter qu'à partir de la version 12 : avant, l'en-tête est opaque. */
+const BLUR_AVAILABLE =
+  process.env.EXPO_OS === 'ios' || (process.env.EXPO_OS === 'android' && Number(Platform.Version) >= 31);
+
+type Pinning = { pinsToTop?: boolean };
+const pins = (node: unknown): node is ReactElement =>
+  isValidElement(node) && (node.type as Pinning).pinsToTop === true;
+
+/**
+ * Sépare l'en-tête du reste d'une page : le premier élément, ou le premier d'un fragment.
+ * L'en-tête se signale lui-même (`pinsToTop`) : l'importer ici ferait une boucle.
+ */
+export function takePinnedHeader(children: ReactNode): [ReactNode, ReactNode] {
+  const all = Children.toArray(children);
+  const first = all[0];
+  if (pins(first)) return [first, all.slice(1)];
+  if (isValidElement<{ children?: ReactNode }>(first) && first.type === Fragment) {
+    const inner = Children.toArray(first.props.children);
+    if (pins(inner[0])) return [inner[0], [...inner.slice(1), ...all.slice(1)]];
+  }
+  return [null, children];
 }
 
 export function Screen({
@@ -129,23 +263,33 @@ export function Screen({
   /** Pour amener l'utilisateur sur une section qui vient d'apparaître. */
   scrollRef?: MutableRefObject<ScrollView | null>;
 }) {
+  // Le titre, la flèche de retour, la salutation, la cloche et le menu restent en haut quand
+  // la page défile (Patrick, 28/12/2026).
+  const [header, body] = takePinnedHeader(children);
+  const compact = useSharedValue(0);
   return (
     <SafeAreaView style={styles.safe} edges={['top', 'left', 'right', 'bottom']}>
+      <FootCompactContext.Provider value={footer ? compact : null}>
       <KeyboardAvoidingView
         style={styles.keyboardAvoider}
         behavior={process.env.EXPO_OS === 'ios' ? 'padding' : 'height'}>
         <KeyboardSafeScrollView
           scrollRef={scrollRef}
           style={styles.scroll}
-          contentContainerStyle={[styles.scrollContent, contentContainerStyle]}
+          contentContainerStyle={[
+            styles.scrollContent,
+            contentContainerStyle,
+            footer ? styles.underFoot : null,
+          ]}
           contentInsetAdjustmentBehavior="automatic"
           automaticallyAdjustKeyboardInsets={process.env.EXPO_OS === 'ios'}
           keyboardDismissMode={process.env.EXPO_OS === 'ios' ? 'interactive' : 'on-drag'}
           keyboardShouldPersistTaps="handled"
+          pinnedHeader={header}
           showsVerticalScrollIndicator={false}>
-          {children}
+          {body}
         </KeyboardSafeScrollView>
-        <View>
+        <View pointerEvents="box-none" style={styles.floatingFoot}>
           {notice ? (
             <View pointerEvents="box-none" style={styles.screenNotice}>
               {notice}
@@ -154,13 +298,33 @@ export function Screen({
           {footer ? <ScreenFooter>{footer}</ScreenFooter> : null}
         </View>
       </KeyboardAvoidingView>
+      </FootCompactContext.Provider>
     </SafeAreaView>
   );
 }
 
-/** Le pied d'un écran, sous le défilement : la barre d'onglets de la fiche et de l'ensemble. */
+/**
+ * Le pied d'un écran : la barre d'onglets, en pastille qui flotte au-dessus de la page.
+ * La page passe dessous, floutée (Patrick, 28/12/2026 : avant, elle semblait « plaquée » en bas).
+ */
 export function ScreenFooter({ children }: { children: ReactNode }) {
-  return <View style={styles.screenFooter}>{children}</View>;
+  const compact = useContext(FootCompactContext);
+  const squeeze = useAnimatedStyle(() => ({
+    marginHorizontal: spacing.screen + (compact ? compact.value * 52 : 0),
+  }));
+  return (
+    <Animated.View style={squeeze}>
+      <BlurView
+        intensity={process.env.EXPO_OS === 'ios' ? 50 : 0}
+        tint="light"
+        style={[
+          styles.screenFooter,
+          process.env.EXPO_OS === 'ios' ? null : styles.screenFooterOpaque,
+        ]}>
+        {children}
+      </BlurView>
+    </Animated.View>
+  );
 }
 
 export function Card({ children, style }: { children: ReactNode; style?: ViewStyle }) {
@@ -616,6 +780,18 @@ const styles = StyleSheet.create({
   dismissContainer: { flexGrow: 1 },
   dismissArea: { flexGrow: 1 },
   scrollContent: { padding: spacing.screen, paddingBottom: 40 },
+  pinnedHeader: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    paddingHorizontal: spacing.screen,
+    paddingTop: spacing.screen,
+    // Pas de fond : on ne doit pas voir un bandeau, seulement le flou à cette hauteur
+    // (Patrick, 28/12/2026). La salutation, la cloche et le M restent chacun posés seuls.
+  },
+  mist: { position: 'absolute', top: 0, left: 0, right: 0 },
+  pinnedHeaderOpaque: { backgroundColor: colors.background },
   screenNotice: {
     position: 'absolute',
     bottom: '100%',
@@ -626,13 +802,19 @@ const styles = StyleSheet.create({
     paddingBottom: 10,
   },
   screenFooter: {
-    backgroundColor: colors.background,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colors.border,
-    paddingHorizontal: spacing.screen,
-    paddingTop: 8,
-    paddingBottom: 4,
+    marginBottom: 6,
+    borderRadius: 30,
+    overflow: 'hidden',
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: 'rgba(255, 255, 255, 0.45)',
+    paddingHorizontal: 6,
+    paddingVertical: 6,
   },
+  screenFooterOpaque: { backgroundColor: colors.card },
+  /** Le pied flotte : il ne prend pas de place, la page lui laisse la sienne en bas. */
+  floatingFoot: { position: 'absolute', left: 0, right: 0, bottom: 0 },
+  underFoot: { paddingBottom: FOOT_ROOM },
   // La carte a le même blanc que la page : son contour est donc la SEULE chose
   // qui la délimite. D'où 1 px plein et non `hairlineWidth` — qui vaut 0,33 px
   // sur un écran 3x, rend de façon irrégulière et peut disparaître selon la

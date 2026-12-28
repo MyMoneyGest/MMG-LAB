@@ -73,7 +73,7 @@ assert.match(ui, /keyboardDismissMode=/);
 // rend le clavier, effacée pour VoiceOver, et qui reçoit le style du contenu.
 assert.match(
   ui,
-  /<Pressable\s+accessible=\{false\}\s+onPress=\{\(\) => Keyboard\.dismiss\(\)\}\s+style=\{\[styles\.dismissArea, contentContainerStyle\]\}>/,
+  /<Pressable\s+accessible=\{false\}\s+onPress=\{\(\) => Keyboard\.dismiss\(\)\}\s+style=\{\[\s*styles\.dismissArea,\s*contentContainerStyle,\s*pinnedHeader \? \{ paddingTop: headerHeight \} : null,\s*\]\}>/,
 );
 assert.match(ui, /contentContainerStyle=\{styles\.dismissContainer\}/);
 assert.match(ui, /dismissContainer: \{ flexGrow: 1 \}/);

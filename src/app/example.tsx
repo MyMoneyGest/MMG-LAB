@@ -110,7 +110,7 @@ export default function ExampleScreen() {
           déjà empilée (deux formulaires montés après l'aller-retour).
           Venu du menu, il n'y a aucun formulaire derrière : on y va. */}
       <Button
-        label="Créer mon projet"
+        label={from === 'welcome' ? "J'ai compris" : 'Créer mon projet'}
         onPress={() => {
           if (from === 'new-goal' && router.canGoBack()) router.back();
           else if (!country) {

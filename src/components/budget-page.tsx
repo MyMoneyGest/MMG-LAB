@@ -22,7 +22,7 @@ import { Button, Card, Eyebrow } from './ui';
 // Depuis le 28/12/2026 elle s'ouvre aussi du menu (`/budget`), donc avec un seul projet ou
 // aucun : les phrases suivent.
 
-export function BudgetPage({ showBack = false }: { showBack?: boolean }) {
+export function BudgetPage() {
   const router = useRouter();
   const goals = useStore((s) => s.goals);
   const budget = useStore((s) => s.budget);
@@ -47,8 +47,6 @@ export function BudgetPage({ showBack = false }: { showBack?: boolean }) {
 
   return (
     <>
-      <AppHeader title="Mon budget" showBack={showBack} menuKey="/budget" />
-
       <Card>
         <Eyebrow>Mon mois</Eyebrow>
         {monthlyAmount ? (
@@ -227,3 +225,9 @@ const styles = StyleSheet.create({
   verdict: { ...type.label, color: colors.textSecondary, marginTop: 12 },
   verdictOver: { ...type.labelStrong, color: colors.accent },
 });
+
+/** L'en-tête de la page, à part : il reste en haut pendant que la page défile dessous. */
+export function BudgetHeader({ showBack = false }: { showBack?: boolean }) {
+  return <AppHeader title="Mon budget" showBack={showBack} menuKey="/budget" />;
+}
+BudgetHeader.pinsToTop = true;

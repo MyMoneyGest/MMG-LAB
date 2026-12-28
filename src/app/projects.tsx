@@ -1,11 +1,11 @@
 import { Redirect, useIsFocused, useRouter } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Animated, { useAnimatedProps } from 'react-native-reanimated';
 import Svg, { Circle } from 'react-native-svg';
 
 import { AppHeader } from '@/components/app-header';
-import { BudgetPage } from '@/components/budget-page';
+import { BudgetHeader, BudgetPage } from '@/components/budget-page';
 import { HistoryList, balanceChange } from '@/components/history-list';
 import { RemindersOffLine, useRemindersOff } from '@/components/reminders-off';
 import { useDailyRefill, useRingProgress } from '@/components/ring-progress';
@@ -384,7 +384,14 @@ export default function ProjectsScreen() {
         activeKey={tab}
         onChange={setTab}
         firstPageScrollRef={overviewScroll}
-        pages={[overviewPage, historyPage, <BudgetPage key="budget" />]}
+        pages={[
+          overviewPage,
+          historyPage,
+          <Fragment key="budget">
+            <BudgetHeader />
+            <BudgetPage />
+          </Fragment>,
+        ]}
       />
       <WithdrawNoticeDialog />
     </ScreenTips>
