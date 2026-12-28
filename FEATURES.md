@@ -195,7 +195,7 @@ Dernière mise à jour : 2026-08-11 (Claude Code).
   - **Aujourd'hui** : « Action du mois » (montant conseillé + date de rappel), boutons
     **Versement fait (montant dans la devise active)** (1 tap), puis trois petits boutons côte à
     côte, icône à gauche du mot, **Autre montant**, **Reporter**, **Imprévu** (`action-tiles.tsx`,
-    vert, bleu et ocre ; l'un sous l'autre en très gros texte ; deux seulement en épargne libre), puis
+    aux couleurs de l'app, les mêmes pour les trois ; l'un sous l'autre en très gros texte ; deux seulement en épargne libre), puis
     **Mettre à jour le solde réel** accompagné d'un bouton d'information. Celui-ci explique
     dans une petite fenêtre MMG qu'il s'agit du montant réellement présent sur le compte,
     tous projets confondus, déclaré sans connexion bancaire. Les deux prochaines échéances sont reprises
@@ -407,7 +407,9 @@ Dernière mise à jour : 2026-08-11 (Claude Code).
     pas (ni « verse », ni « ajoute », ni « mets »), aucun reproche d'être absent, nom du projet
     toujours présent. Le texte avance d'un cran quand une même étape revient, au lieu d'être tiré au
     sort : tiré au sort, il se répétait trois fois de suite dans le premier essai.
-  - **Discret** : passif sur iOS, importance basse sur Android, aucun bouton.
+  - **Visible** : bandeau et son habituels sur iOS (Patrick, 28/12/2026 ; « passif », le message
+    n'apparaissait que dans le centre de notifications). Importance basse sur Android, à revoir sur un
+    vrai téléphone. Aucun bouton.
   - **Planification** (`src/lib/nudge-planner.ts`) : module PUR, tout s'y teste. `scheduleNudges()`
     annule d'après la liste du **téléphone** et non du store, et passe un appel après l'autre : sinon
     des messages en double pourraient partir sans que personne ne sache les annuler.

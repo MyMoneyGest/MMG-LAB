@@ -69,7 +69,7 @@ function getNotifications(): NotificationsModule | null {
 }
 
 const CHANNEL_ID = 'reminders';
-// Canal distinct, importance basse : un petit point arrive sans son ni bannière
+// Android. Canal distinct, importance basse : un petit point arrive sans son ni bannière
 // intrusive, et l'utilisateur peut le couper sans toucher au canal des vrais
 // rappels mensuels. L'identifiant date de l'ancien message de mi-parcours : le
 // garder évite de rallumer les messages de quelqu'un qui a coupé ce canal.
@@ -322,9 +322,12 @@ function stepsForGoal(goal: Goal): NudgeStep[] {
 
 /**
  * Programme un petit point de test quelques secondes après le geste. Il est
- * volontairement IDENTIQUE au vrai (canal dédié à importance basse + niveau iOS
- * passif, aucune action native, `reminderKind: 'mid_cycle_nudge'`) : le but est
- * justement de laisser vérifier son caractère discret en quelques secondes.
+ * volontairement IDENTIQUE au vrai (canal dédié à importance basse sur Android, bandeau et
+ * son habituels sur iOS, aucune action native, `reminderKind: 'mid_cycle_nudge'`) : le but est
+ * justement de laisser voir en quelques secondes ce que la personne recevra.
+ *
+ * iOS : « passif » le rangeait dans le centre de notifications sans rien montrer. Patrick,
+ * téléphone en main, n'a rien vu (28/12/2026) : un message qui doit faire revenir se voit.
  * `isTest` garantit qu'il n'alimente jamais la mesure de rétention.
  */
 export async function scheduleTestNudge(goal: Goal): Promise<TestReminderResult> {
@@ -350,7 +353,7 @@ export async function scheduleTestNudge(goal: Goal): Promise<TestReminderResult>
       content: {
         title: nudgeTitle(previewSeed + 1),
         body: nudgeMessage(nudgeContext, previewSeed),
-        interruptionLevel: 'passive',
+        interruptionLevel: 'active',
         data: {
           goalId: goal.id,
           url: `mmg://goal/${goal.id}`,
@@ -497,7 +500,7 @@ async function rescheduleNudges(): Promise<void> {
           content: {
             title: nudgeTitle(hashSeed(`${installId}:${nudge.at}`), nudge.step),
             body,
-            interruptionLevel: 'passive',
+            interruptionLevel: 'active',
             data: {
               goalId: goal.id,
               url: `mmg://goal/${goal.id}`,

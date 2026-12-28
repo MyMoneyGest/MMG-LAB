@@ -185,7 +185,7 @@ assert.match(screen, /\{canWithdraw \? \(\s*<TipTarget tip="unexpected" style=\{
 // l'objectif soit atteint ou non ; l'historique dit « Imprévu », comme l'ensemble.
 assert.match(goal, /const canWithdraw = savedTotal\(goal\) > 0;/);
 assert.match(goal, /const openWithdraw = \(\) => router\.push\(\{ pathname: '\/withdraw', params: \{ goalId: goal\.id \} \}\);/);
-assert.match(goal, /canWithdraw\s+\? \[\s*\{\s*key: 'unexpected' as const,[\s\S]{0,260}onPress: openWithdraw/);
+assert.match(goal, /canWithdraw\s+\? \[\s*\{\s*key: 'unexpected',[\s\S]{0,260}onPress: openWithdraw/);
 assert.match(goal, /onPress=\{openWithdraw\}[\s\S]{0,200}>Noter un imprévu<\/Text>/);
 assert.equal((goal.match(/\{withdrawLink\}/g) ?? []).length, 1, 'le lien seul reste au projet atteint');
 assert.match(goal, /c\.type === 'deposit'\s+\? 'Versement'\s+: 'Imprévu'/);

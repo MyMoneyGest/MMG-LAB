@@ -607,25 +607,10 @@ assert.match(goal, /<ActionTiles actions=\{otherActions\} \/>/);
   assert.equal(at(402, 1.6), null, "très grosse écriture : l'un sous l'autre");
 }
 {
-  // Une couleur par geste, lisible sur son fond (3 pour 1 au moins pour une icône), sans rouge.
-  const themeSource = read('src/constants/theme.ts');
-  const luminance = (hex) => {
-    const [r, g, b] = [1, 3, 5].map((i) => {
-      const c = parseInt(hex.slice(i, i + 2), 16) / 255;
-      return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
-    });
-    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-  };
-  const inks = new Set();
-  for (const key of ['amount', 'postpone', 'unexpected']) {
-    const [, ink, fill] = themeSource.match(
-      new RegExp(`${key}: \\{ ink: '(#[0-9A-F]{6})', fill: '(#[0-9A-F]{6})'`)
-    );
-    const contrast = (luminance(fill) + 0.05) / (luminance(ink) + 0.05);
-    assert.ok(contrast >= 3, `${key} : contraste ${contrast.toFixed(1)}`);
-    inks.add(ink);
-  }
-  assert.equal(inks.size, 3);
+  // Aux couleurs de l'app : pas de teinte propre à un bouton (Patrick, 28/12/2026).
+  const tiles = read('src/components/action-tiles.tsx');
+  assert.match(tiles, /<Icon color=\{colors\.accent\} \/>/);
+  assert.doesNotMatch(tiles, /#[0-9A-Fa-f]{6}|colors\.action/);
 }
 assert.doesNotMatch(goal, /Ajouter un montant libre|label="Reporter"/);
 assert.match(goal, /Aucun montant imposé/);

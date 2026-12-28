@@ -56,15 +56,6 @@ export const colors = {
     complete: '#3F7D59',
   },
 
-  // Les trois gestes à côté de « J'ai mis de côté » (Patrick, 28/12/2026) : vert pour
-  // l'argent ajouté, bleu pour la date, ocre pour l'imprévu. Pas de rouge : noter un
-  // imprévu n'est pas une faute. La couleur aide à repérer, le libellé reste en noir.
-  action: {
-    amount: { ink: '#3F7D59', fill: '#E8EFEB', line: '#B2CBBD' },
-    postpone: { ink: '#3A6EA5', fill: '#E7EEF4', line: '#B0C5DB' },
-    unexpected: { ink: '#96641F', fill: '#F6EFE2', line: '#E6D0AB' },
-  },
-
   category: {
     emergency: '#2E7D8A',
     car: '#3A6EA5',

@@ -475,8 +475,8 @@ export default function GoalScreen() {
     nudgeStep === 'first_amount' || nudgeStep === 'small_amount' || nudgeStep === 'new_year';
   // Tout près du but, plus aucune pastille ne convient : la carte n'aurait rien à toucher.
   const emptyCard = smallAmountCard && remaining <= currency.smallAmounts[0];
-  // Aperçu d'un petit point : sans effet (notification passive, aucune action, jamais
-  // dans la mesure), pour vérifier son caractère discret en quelques secondes.
+  // Aperçu d'un petit point : sans effet (aucune action, jamais dans la mesure), pour voir en
+  // quelques secondes ce que la personne recevra.
   const previewMidCycleNudge = async () => {
     if (nudgeTestPending) return;
     setNudgeTestPending(true);
@@ -515,7 +515,7 @@ export default function GoalScreen() {
       ? []
       : [
           {
-            key: 'amount' as const,
+            key: 'amount',
             label: 'Autre montant',
             spoken: 'Noter un autre montant',
             Icon: PlusIcon,
@@ -538,7 +538,7 @@ export default function GoalScreen() {
     ...(canWithdraw
       ? [
           {
-            key: 'unexpected' as const,
+            key: 'unexpected',
             label: 'Imprévu',
             spoken: "Noter un imprévu : une dépense prise sur l'argent de ce projet",
             Icon: BoltIcon,

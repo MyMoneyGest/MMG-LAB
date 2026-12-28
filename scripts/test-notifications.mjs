@@ -129,7 +129,8 @@ assert.match(
 assert.match(scheduleNudges, /latest\.trigger === 'season' && [\s\S]*?> SEASON_CARD_MS/, 'pas de « Joyeuses fêtes » en retard');
 assert.match(scheduleNudges, /planNudges\(/, 'la décision vient du planificateur pur');
 assert.match(scheduleNudges, /channelId: NUDGE_CHANNEL_ID/, 'canal dédié');
-assert.match(scheduleNudges, /interruptionLevel: 'passive'/, 'passif sur iOS');
+assert.match(scheduleNudges, /interruptionLevel: 'active'/, 'visible sur iOS : un bandeau (Patrick, 28/12/2026)');
+assert.doesNotMatch(scheduleNudges, /sound:/, 'le son habituel reste');
 assert.match(scheduleNudges, /reminderKind: 'mid_cycle_nudge'/);
 assert.match(scheduleNudges, /nudgeTrigger: nudge\.trigger/, 'déclencheur transmis dans les données');
 assert.match(scheduleNudges, /const body = nudgeMessage\(context, seed\)/, 'corps tiré du pool qui tourne');
@@ -175,7 +176,7 @@ const nudgeTest = notificationsSource.match(
 )?.[0];
 assert.ok(nudgeTest, 'scheduleTestNudge doit exister');
 assert.match(nudgeTest, /reminderKind: 'mid_cycle_nudge'/);
-assert.match(nudgeTest, /interruptionLevel: 'passive'/);
+assert.match(nudgeTest, /interruptionLevel: 'active'/, 'l’aperçu montre ce qui arrivera vraiment');
 assert.match(nudgeTest, /channelId: NUDGE_CHANNEL_ID/, 'l’aperçu utilise le canal discret réel');
 // L'aperçu pioche dans le même pool, avec un aléa pour montrer la variété.
 assert.match(nudgeTest, /body: nudgeMessage\(nudgeContext, previewSeed\)/);
