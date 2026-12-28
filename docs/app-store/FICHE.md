@@ -1,6 +1,6 @@
 # Fiche App Store de MMG (français)
 
-Préparée le 25 décembre 2026, reprise le 28 décembre pour la prochaine version (écran « Mes projets », versement
+Préparée le 25 décembre 2026, reprise le 28 décembre pour la version **2.4.0** (écran « Mes projets », versement
 réparti, imprévu, « Mon budget »). **Rien n'a été envoyé à Apple.**
 Chaque bloc gris se copie tel quel dans App Store Connect. Les longueurs sont vérifiées par
 `node docs/app-store/verifier-fiche.mjs`. Ce que tu dois trancher est dans [DECISIONS.md](DECISIONS.md).
@@ -198,32 +198,35 @@ MMG is an independent project. Contact: contact@mymoneygest.com
 
 ## 7. Captures
 
-Refaites le 28 décembre 2026 dans le simulateur (iOS 26.5), avec le code de la branche `claude/prochaine-version` servi
-sans les outils de développement. Prénom, projets et montants sont inventés, et les calculs sont ceux de l'app. Le projet
-s'appelle « Prochain voyage », sans ville ni pays : l'app sert dans plusieurs pays (choix de Patrick). Dix écrans, le
-maximum d'Apple, dans deux tailles, en PNG sans transparence :
+Refaites le 28 décembre 2026 au soir dans le simulateur, avec le code de la version 2.4.0 servi sans les outils de
+développement. Prénom, projets et montants sont inventés, et les calculs sont ceux de l'app. Dix écrans, le maximum
+d'Apple, dans deux tailles, en PNG sans transparence :
 
-- [captures/iphone-6.9-pouces/](captures/iphone-6.9-pouces/) : 1320 × 2868
-- [captures/iphone-6.3-pouces/](captures/iphone-6.3-pouces/) : 1206 × 2622
+- [captures/iphone-6.3-pouces/](captures/iphone-6.3-pouces/) : 1206 × 2622, **le format demandé en premier** par App Store Connect (relevé le 28 décembre)
+- [captures/iphone-6.9-pouces/](captures/iphone-6.9-pouces/) : 1320 × 2868, pour les grands écrans
+
+**Deux demandes de Patrick (28 décembre).** Le franc CFA à égalité avec l'euro, et la liste des pays, pour que
+chacun voie tout de suite s'il peut utiliser l'app chez lui. Elle prend la place de « Montant différent », la capture 1
+montrant déjà un montant plus bas que prévu. Les projets, eux, restent sans ville ni pays : « Prochain voyage ».
 
 Les images sont prêtes à l'envoi telles quelles. Les phrases ci-dessous **ne sont pas** posées dessus :
 ce sont des propositions, si tu veux un titre au-dessus de chaque écran.
 
-| Ordre | Écran | Phrase proposée |
-|---|---|---|
-| 1 | 50 € notés au lieu de 90 | Moins que prévu ? C'est noté, on continue. |
-| 2 | Mes projets | Tout ce que tu as mis de côté, d'un coup d'œil. |
-| 3 | Le projet en cours | Tu vois où en est ton projet. |
-| 4 | Saisie d'un autre montant | Le mois est serré ? Note le vrai montant. |
-| 5 | Échéancier | Le reste se répartit sur les mois à venir. |
-| 6 | Répartir un versement | Une somme, trois projets, un seul geste. |
-| 7 | Noter un imprévu | La machine à laver lâche ? Le voyage ne bouge pas. |
-| 8 | Mon budget | Combien mettre de côté sans te serrer ? |
-| 9 | Création | Donne une date, MMG calcule le montant. |
-| 10 | Le projet terminé | Le voyage ? Tout est de côté. |
+| Ordre | Écran | Monnaie | Phrase proposée |
+|---|---|---|---|
+| 1 | 50 € notés au lieu de 90 | Euro | Moins que prévu ? C'est noté, on continue. |
+| 2 | Mes projets | Franc CFA | Tout ce que tu as mis de côté, d'un coup d'œil. |
+| 3 | La liste des pays | Les trois | Ton pays, ta monnaie. |
+| 4 | Le projet en cours | Euro | Tu vois où en est ton projet. |
+| 5 | Échéancier | Euro | Le reste se répartit sur les mois à venir. |
+| 6 | Répartir un versement | Franc CFA | Une somme, trois projets, un seul geste. |
+| 7 | Noter un imprévu | Euro | La machine à laver lâche ? Le voyage ne bouge pas. |
+| 8 | Mon budget | Franc CFA | Combien mettre de côté sans te serrer ? |
+| 9 | Création | Franc CFA | Donne une date, MMG calcule le montant. |
+| 10 | Le projet terminé | Franc CFA | Le voyage ? Tout est de côté. |
 
 Les captures 1, 4 et 5 racontent la même histoire que la description, la 7 montre son imprévu de 80 €, et la 10 le projet
-arrivé au bout.
+arrivé au bout. La capture 3 va de la Belgique au Tchad sur le petit format, au Sénégal sur le grand : la liste continue dessous.
 
 **À refaire** si les textes ou les écrans changent avant l'envoi : une capture doit montrer l'app
 telle qu'elle est livrée (règle 2.3.3).
@@ -235,6 +238,10 @@ telle qu'elle est livrée (règle 2.3.3).
 - **Chiffrement** : déjà déclaré dans l'app (`ITSAppUsesNonExemptEncryption: false`).
 - **Droits sur le contenu** : pas de contenu de tiers.
 - **Mise en ligne** : choisir « manuellement », pour garder la main sur la date.
-- **Pays** : à toi de choisir la liste. Les textes ne promettent aucun nombre de pays.
-- **Build** : le build 8 ne contient aucun des écrans de ces captures, et garde les textes « phase de test ».
-  Il faut donc un nouveau build, fait depuis la branche `claude/prochaine-version`.
+- **Pays** : à toi de choisir la liste. L'app en propose seize, et l'App Store existe dans treize d'entre eux. Il
+  n'existe **pas** au Togo, en République centrafricaine ni en Guinée équatoriale (page d'Apple 118205, lue le 28
+  décembre). Les textes ne promettent aucun nombre de pays.
+- **Build** : version 2.4.0, build **9**, fabriqué et reçu par Apple le 28 décembre depuis `claude/prochaine-version` (commit `c9a82b3`), en
+  même temps que l'Android (code 7). Le build 8 (2.3.0) ne doit pas être envoyé : il n'a aucun des écrans de ces captures.
+- **Avertissement d'Apple sur le build 9** (ITMS-90725, sans effet aujourd'hui) : à partir d'avril 2027, toute app envoyée devra être
+  fabriquée avec Xcode 27 et le SDK d'iOS 27. Le build 9 l'est avec celui d'iOS 26.5.
