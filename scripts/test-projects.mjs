@@ -67,7 +67,7 @@ assert.match(screen, /const ordered = \[\.\.\.pending, \.\.\.\(active \? \[activ
 // Mis de côté sur objectif, l'état du mois, le petit anneau à la teinte de la fiche.
 assert.match(screen, /<Text style=\{styles\.rowSaved\}>\{glance\(saved\)\}<\/Text> sur \{glance\(goal\.targetAmount\)\}/);
 assert.match(screen, /const status = statusLine\(overviewStatus\(goal, now, currencyCode\), glance\);/);
-assert.match(screen, /<MiniRing pct=\{progressPct\(goal\)\} text=\{pctLabel\} \/>/);
+assert.match(screen, /<MiniRing\s+pct=\{progressPct\(goal\)\}\s+text=\{pctLabel\}\s+refill=\{refill\}\s+paused=\{!ringsVisible\}/);
 assert.match(screen, /const color = progressColor\(target\);/);
 // Les six états, du plus pressant au plus calme, sans mentir sur le rappel.
 assert.match(screen, /text: '✓ Objectif atteint', tone: colors\.success/);

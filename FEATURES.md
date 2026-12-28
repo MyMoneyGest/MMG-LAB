@@ -176,6 +176,11 @@ Dernière mise à jour : 2026-08-11 (Claude Code).
 - **Où** : `src/app/onboarding/mode.tsx`, `src/app/onboarding/new-goal.tsx`, `src/app/adjust-goal.tsx`,
   `src/lib/actions.ts` (`createGoal`, `changeReminderDay`),
   `src/components/plan-summary.tsx`.
+- **Le type suit le nom** (Patrick, 28/12/2026) : choisir « Voiture » dans la liste remplit le nom. Effacer
+  ce nom pour écrire autre chose annule le type, et l'icône devient 🎯 ; le préciser (« Voiture de maman »)
+  le garde. L'icône est affichée à côté du nom : avant, un type choisi par erreur ne se voyait qu'une fois
+  le projet créé. Ouvrir la liste après avoir écrit son propre nom ne l'efface plus.
+  **Où** : `src/lib/project-type.ts`, `src/app/onboarding/new-goal.tsx`.
 
 ## 5. Écran projet (cœur de l'app)
 
@@ -218,6 +223,21 @@ Dernière mise à jour : 2026-08-11 (Claude Code).
   priorité, tandis qu'un surplus ne supprime pas le rappel mensuel.
 - **Où** : `src/app/goal/[id].tsx`, `src/lib/plan.ts` (`suggestedAmount`, `upcomingSchedule`,
   `savedTotal`…), `src/lib/actions.ts` (`confirmContribution`, `reconcileGlobalBalance`).
+- **Étiquette sur « Où ? »** (Patrick, 28/12/2026) : « Banque, espèces, mobile money : note où est ton
+  argent. » Montrée une fois, seulement si l'endroit n'est pas encore noté ; toucher le bouton ouvre
+  directement la fenêtre. **Où** : `src/lib/tips.ts`, `src/components/screen-tips.tsx`.
+- **L'anneau avance devant la personne** (Patrick, 28/12/2026 : « sinon c'est comme si tu n'avais rien
+  fait ») : après un versement, « Continuer » ramène en haut de la fiche. L'anneau y montre encore son
+  niveau d'avant, puis monte jusqu'au nouveau : la part ajoutée se dessine en vert un instant, avec
+  « + 100 € » écrit au centre. Avant, il
+  avançait pendant que « C'est noté » le recouvrait. À l'ouverture, les anneaux partent
+  de zéro et s'arrêtent où la personne en est ; pareil au premier retour du jour quand l'app était restée
+  en mémoire.
+  L'enregistrement et « C'est noté » partagent une même fenêtre, qui arrive et repart en fondu : avant,
+  la fiche blanche réapparaissait un instant entre les deux. Même règle pour les deux questions posées
+  quand un versement vient d'être noté (`question-modal.tsx`).
+  **Où** : `src/lib/ring-move.ts`, `src/components/ring-progress.ts`, `src/app/goal/[id].tsx`,
+  `src/app/projects.tsx`.
 
 ## 6. Confirmation de versement (« moment marquant »)
 
@@ -229,12 +249,11 @@ Dernière mise à jour : 2026-08-11 (Claude Code).
 - **Animation** : la confirmation se révèle en une séquence courte — coche, montant et message,
   cycle concerné, prochain rappel, puis bouton. Lorsque la cible est financée, une capsule
   « Objectif atteint » et un message dédié marquent l'événement sans confettis ni animation
-  permanente. La barre de progression anime sa nouvelle valeur et effectue une célébration
-  sobre de 0 à 100 lorsque l'objectif est atteint. La séquence complète dure environ une
-  seconde ; la barre progresse en 650 ms, ou 1,4 seconde pour un objectif atteint. Toutes ces
-  entrées respectent le réglage système de réduction des animations.
-- **Traitements et succès** : l'enregistrement d'un versement affiche une fenêtre de traitement
-  différée, puis cet écran sombre. Les opérations plus courtes (report, jour de rappel, solde
+  permanente. L'anneau avance ensuite sur la fiche, en 1,1 seconde, et effectue une célébration
+  sobre de 0 à 100 lorsque l'objectif est atteint (1,4 seconde). Les mouvements respectent le
+  réglage système de réduction des animations ; les fondus restent.
+- **Traitements et succès** : l'enregistrement d'un versement se passe sur cet écran sombre, dans
+  la même fenêtre que le résultat. Les opérations plus courtes (report, jour de rappel, solde
   réel et rééquilibrage) conservent le bouton visible avec spinner et libellé explicite, puis
   affichent une bannière de succès animée pendant 4,2 secondes sur l'écran projet. Leur
   chargement reste visible au moins 900 ms. Les boutons sont désactivés durant l'attente afin
@@ -302,8 +321,8 @@ Dernière mise à jour : 2026-08-11 (Claude Code).
   propose des dates cibles compatibles avec la capacité globale. L'utilisateur choisit
   explicitement **Garder mes plans** ou **Appliquer**.
 - **Où** : `src/components/amount-modal.tsx`, `src/components/balance-modal.tsx`,
-  `src/components/rebalance-modal.tsx`, `src/components/recent-contribution-modal.tsx`,
-  `src/components/contribution-choice-modal.tsx`, `src/lib/plan.ts` (`recentDeposits`,
+  `src/components/rebalance-modal.tsx`, `src/components/recent-contribution-sheet.tsx`,
+  `src/components/contribution-choice-sheet.tsx`, `src/lib/plan.ts` (`recentDeposits`,
   `contributionPlan`, `settleReminderCycle`, `estimatedGlobalBalance`,
   `allocateGlobalBalance`, `buildGlobalRebalanceProposal`), `src/lib/actions.ts`.
 

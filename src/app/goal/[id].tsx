@@ -1,20 +1,20 @@
-import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
+import { Redirect, useIsFocused, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { ActionLoadingOverlay } from '@/components/action-loading-overlay';
 import { AppDialog } from '@/components/app-dialog';
 import { AmountModal } from '@/components/amount-modal';
 import { AppHeader } from '@/components/app-header';
 import { BalanceModal } from '@/components/balance-modal';
 import { ConfirmationOverlay } from '@/components/confirmation-overlay';
-import { ContributionChoiceModal } from '@/components/contribution-choice-modal';
+import { ContributionChoiceSheet } from '@/components/contribution-choice-sheet';
 import { FeedbackBanner } from '@/components/feedback-banner';
 import type { FeedbackMessage } from '@/components/feedback-banner';
 import { NudgeCard } from '@/components/nudge-card';
 import { NUDGE_RHYTHM_LABELS, NudgeRhythmModal } from '@/components/nudge-rhythm-modal';
 import { ReportModal } from '@/components/report-modal';
-import { RecentContributionModal } from '@/components/recent-contribution-modal';
+import { QuestionModal } from '@/components/question-modal';
+import { RecentContributionSheet } from '@/components/recent-contribution-sheet';
 import { RebalanceModal } from '@/components/rebalance-modal';
 import { HelpDot } from '@/components/help-dot';
 import { ReminderDayModal } from '@/components/reminder-day-modal';
@@ -24,6 +24,7 @@ import { SmallAmounts } from '@/components/small-amounts';
 import { CalendarIcon, ClockIcon, HomeIcon } from '@/components/tab-icons';
 import { TabBar } from '@/components/tab-pager';
 import type { TabDef } from '@/components/tab-pager';
+import { useDailyRefill } from '@/components/ring-progress';
 import { Button, Card, Eyebrow, ProgressRing, Screen } from '@/components/ui';
 import { colors, radius, type } from '@/constants/theme';
 import {
@@ -169,6 +170,27 @@ export default function GoalScreen() {
     intent: ContributionIntent;
   } | null>(null);
   const scrollRef = useRef<ScrollView | null>(null);
+  // « C'est noté » recouvre la fiche : l'anneau y garde son niveau d'avant, puis
+  // avance quand la personne revient (Patrick, 28/12/2026 : « sinon c'est comme si
+  // tu n'avais rien fait »).
+  const [ringBefore, setRingBefore] = useState<{ pct: number; text: string; saved: number } | null>(
+    null
+  );
+  const [gain, setGain] = useState<{ amount: number; from: number } | null>(null);
+  useEffect(() => {
+    if (gain === null) return;
+    const timer = ringBefore
+      ? setTimeout(() => setRingBefore(null), 180)
+      : setTimeout(() => setGain(null), 3_200);
+    return () => clearTimeout(timer);
+  }, [gain, ringBefore]);
+  /** « C'est noté » couvre encore tout : la page remonte sans que ça se voie. */
+  const showRing = () => scrollRef.current?.scrollTo({ y: 0, animated: false });
+  const closeConfirmation = () => {
+    if (confirmation && ringBefore) setGain({ amount: confirmation.amount, from: ringBefore.pct });
+    else setRingBefore(null);
+    setConfirmation(null);
+  };
   // « Revoir les explications » est une demande : elle passe même quand un rappel
   // a ouvert la fiche, et elle ramène sur l'onglet où sont les boutons présentés.
   const replaying = useStore((s) => s.seenTips?.length === 0);
@@ -268,6 +290,13 @@ export default function GoalScreen() {
     if (!currentGoal) return;
     setAmountModal(null);
     const loadingStartedAt = Date.now();
+    let noted = false;
+    setGain(null);
+    setRingBefore({
+      pct: progressPct(currentGoal),
+      text: progressText(currentGoal),
+      saved: savedTotal(currentGoal),
+    });
     setActionLoading(true);
     try {
       const expected = suggestedAmount(currentGoal, undefined, currencyCode);
@@ -283,7 +312,9 @@ export default function GoalScreen() {
         cycleAnchorAt: plan.cycleAnchorAt,
         verdict: depositVerdict(amount, expected, plan.allocation),
       });
+      noted = true;
     } finally {
+      if (!noted) setRingBefore(null);
       await waitForMinimumLoading(loadingStartedAt);
       setActionLoading(false);
     }
@@ -346,6 +377,26 @@ export default function GoalScreen() {
       }
     }
   }, [goal?.id, notificationAction, notificationIsTest, responseKey]);
+
+  /** Rien ne recouvre la fiche : ni fenêtre, ni message, ni enregistrement. */
+  const calm =
+    !arriving &&
+    !feedbackMessage &&
+    !actionLoading &&
+    !confirmation &&
+    !pendingContribution &&
+    !amountModal &&
+    !reportOpen &&
+    !balanceOpen &&
+    !rebalanceProposal &&
+    !reminderDayOpen &&
+    !nudgeRhythmOpen &&
+    !savingsLocationOpen &&
+    !ringBefore &&
+    gain === null;
+  const focused = useIsFocused();
+  // Avec un seul projet, la fiche est l'accueil : c'est elle qui se remplit chaque jour.
+  const refill = useDailyRefill(hydrated && focused && calm && goals.length === 1);
 
   if (!hydrated) return null;
   if (!goal) return <Redirect href="/" />;
@@ -491,20 +542,7 @@ export default function GoalScreen() {
 
   // Qui vient d'un rappel a quelque chose à faire : on ne l'arrête pas pour lui
   // présenter l'écran. Ce sera pour la prochaine ouverture.
-  const tipsReady =
-    !arriving &&
-    (!from || tipsAsked) &&
-    !feedbackMessage &&
-    !actionLoading &&
-    !confirmation &&
-    !pendingContribution &&
-    !amountModal &&
-    !reportOpen &&
-    !balanceOpen &&
-    !rebalanceProposal &&
-    !reminderDayOpen &&
-    !nudgeRhythmOpen &&
-    !savingsLocationOpen;
+  const tipsReady = calm && (!from || tipsAsked);
 
   const page = (
     <Screen footer={tabBar} scrollRef={scrollRef}>
@@ -599,7 +637,21 @@ export default function GoalScreen() {
         {/* L'anneau affiche le montant mis de côté et le pourcentage en son centre
             (fitFontSize interne gère les gros montants FCFA sans déborder). Les
             trois repères chiffrés sont regroupés en dessous. */}
-        <ProgressRing pct={pct} pctText={progressText(goal)} amount={glance(saved)} />
+        <ProgressRing
+          pct={ringBefore?.pct ?? pct}
+          pctText={ringBefore?.text ?? progressText(goal)}
+          amount={glance(ringBefore?.saved ?? saved)}
+          gain={
+            gain
+              ? {
+                  from: gain.from,
+                  text: ringBefore || hideAmounts ? undefined : `+ ${glance(gain.amount)}`,
+                }
+              : undefined
+          }
+          refill={refill}
+          paused={!focused}
+        />
 
         {/* L'œil est le seul endroit d'où l'on commande le masquage. Il est posé
             sous l'anneau, contre les chiffres qu'il protège, plutôt qu'enfoui
@@ -646,25 +698,27 @@ export default function GoalScreen() {
           </View>
         </View>
 
-        <Pressable
-          accessibilityRole="button"
-          hitSlop={5}
-          accessibilityLabel={
-            goal.savingsLocation
-              ? `Lieu de l'épargne : ${goal.savingsLocation}. Modifier`
-              : "Indiquer où l'épargne de ce projet est conservée"
-          }
-          onPress={() => setSavingsLocationOpen(true)}
-          style={({ pressed }) => [
-            styles.savingsLocation,
-            pressed && styles.savingsLocationPressed,
-          ]}>
-          <Text style={styles.savingsLocationLabel}>Où ?</Text>
-          <Text numberOfLines={1} style={styles.savingsLocationValue}>
-            {goal.savingsLocation ?? 'Ajouter'}
-          </Text>
-          <Text style={styles.savingsLocationArrow}>›</Text>
-        </Pressable>
+        <TipTarget tip="where" style={styles.whereTarget}>
+          <Pressable
+            accessibilityRole="button"
+            hitSlop={5}
+            accessibilityLabel={
+              goal.savingsLocation
+                ? `Lieu de l'épargne : ${goal.savingsLocation}. Modifier`
+                : "Indiquer où l'épargne de ce projet est conservée"
+            }
+            onPress={() => setSavingsLocationOpen(true)}
+            style={({ pressed }) => [
+              styles.savingsLocation,
+              pressed && styles.savingsLocationPressed,
+            ]}>
+            <Text style={styles.savingsLocationLabel}>Où ?</Text>
+            <Text numberOfLines={1} style={styles.savingsLocationValue}>
+              {goal.savingsLocation ?? 'Ajouter'}
+            </Text>
+            <Text style={styles.savingsLocationArrow}>›</Text>
+          </Pressable>
+        </TipTarget>
 
         {/* Dès le deuxième projet, le chemin vers les panneaux part de la fiche
             elle-même, pas seulement du menu (Patrick, 26/12/2026). */}
@@ -1064,6 +1118,7 @@ export default function GoalScreen() {
         }}
       />
       <ConfirmationOverlay
+        saving={actionLoading}
         visible={confirmation !== null}
         amount={confirmation?.amount ?? 0}
         goalName={goal.name}
@@ -1073,49 +1128,51 @@ export default function GoalScreen() {
         cycleAnchorAt={confirmation?.cycleAnchorAt}
         verdict={confirmation?.verdict}
         freeMode={freeMode}
-        onClose={() => setConfirmation(null)}
+        onLeave={showRing}
+        onClose={closeConfirmation}
       />
-      <RecentContributionModal
-        visible={pendingContribution?.stage === 'recent'}
-        amount={pendingContribution?.amount ?? 0}
-        contributions={pendingContribution?.recent ?? []}
-        onClose={() => setPendingContribution(null)}
-        onConfirm={() => {
-          const pendingDeposit = pendingContribution;
-          if (!pendingDeposit) return;
-          if (pendingDeposit.choiceAnchorAt) {
-            setPendingContribution({ ...pendingDeposit, stage: 'choice' });
-          } else {
-            setPendingContribution(null);
-            void performConfirm(pendingDeposit.amount, pendingDeposit.source);
-          }
-        }}
-      />
-      <ContributionChoiceModal
-        visible={pendingContribution?.stage === 'choice'}
-        anchorAt={pendingContribution?.choiceAnchorAt}
-        value={pendingContribution?.intent ?? 'surplus'}
-        onChange={(intent) =>
-          setPendingContribution((current) => (current ? { ...current, intent } : current))
-        }
-        onClose={() => setPendingContribution(null)}
-        onConfirm={() => {
-          const pendingDeposit = pendingContribution;
-          setPendingContribution(null);
-          if (pendingDeposit) {
-            void performConfirm(
-              pendingDeposit.amount,
-              pendingDeposit.source,
-              pendingDeposit.intent
-            );
-          }
-        }}
-      />
-      <ActionLoadingOverlay
-        visible={actionLoading}
-        title="Enregistrement du versement…"
-        detail="Mise à jour de la progression et du prochain rappel."
-      />
+      <QuestionModal
+        visible={pendingContribution !== null}
+        step={pendingContribution?.stage}
+        onClose={() => setPendingContribution(null)}>
+        {pendingContribution?.stage === 'recent' ? (
+          <RecentContributionSheet
+            amount={pendingContribution?.amount ?? 0}
+            contributions={pendingContribution?.recent ?? []}
+            onClose={() => setPendingContribution(null)}
+            onConfirm={() => {
+              const pendingDeposit = pendingContribution;
+              if (!pendingDeposit) return;
+              if (pendingDeposit.choiceAnchorAt) {
+                setPendingContribution({ ...pendingDeposit, stage: 'choice' });
+              } else {
+                setPendingContribution(null);
+                void performConfirm(pendingDeposit.amount, pendingDeposit.source);
+              }
+            }}
+          />
+        ) : pendingContribution?.stage === 'choice' ? (
+          <ContributionChoiceSheet
+            anchorAt={pendingContribution?.choiceAnchorAt}
+            value={pendingContribution?.intent ?? 'surplus'}
+            onChange={(intent) =>
+              setPendingContribution((current) => (current ? { ...current, intent } : current))
+            }
+            onClose={() => setPendingContribution(null)}
+            onConfirm={() => {
+              const pendingDeposit = pendingContribution;
+              setPendingContribution(null);
+              if (pendingDeposit) {
+                void performConfirm(
+                  pendingDeposit.amount,
+                  pendingDeposit.source,
+                  pendingDeposit.intent
+                );
+              }
+            }}
+          />
+        ) : null}
+      </QuestionModal>
     </Screen>
   );
 
@@ -1125,10 +1182,14 @@ export default function GoalScreen() {
       ready={tipsReady}
       available={{
         amounts: hideAmounts,
+        where: !goal.savingsLocation,
         deposit: tab === 'today' && !reached && !waitingToStart,
         menu: true,
       }}
-      onTarget={{ amounts: () => setHideAmounts(false) }}
+      onTarget={{
+        amounts: () => setHideAmounts(false),
+        where: () => setSavingsLocationOpen(true),
+      }}
       scrollRef={scrollRef}>
       {page}
     </ScreenTips>
@@ -1221,9 +1282,8 @@ const styles = StyleSheet.create({
     color: colors.text,
     minHeight: type.bodyStrong.lineHeight + 1,
   },
+  whereTarget: { alignSelf: 'flex-start', maxWidth: '100%', marginBottom: 8 },
   savingsLocation: {
-    alignSelf: 'flex-start',
-    maxWidth: '100%',
     minHeight: 34,
     flexDirection: 'row',
     alignItems: 'center',
@@ -1234,7 +1294,6 @@ const styles = StyleSheet.create({
     borderRadius: 17,
     paddingHorizontal: 12,
     paddingVertical: 8,
-    marginBottom: 8,
   },
   savingsLocationPressed: { opacity: 0.72 },
   savingsLocationLabel: { ...type.label, color: colors.textSecondary },

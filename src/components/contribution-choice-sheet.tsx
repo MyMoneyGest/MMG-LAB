@@ -1,19 +1,17 @@
-import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { fonts, colors, radius } from '@/constants/theme';
 import { formatDate, formatMonth } from '@/lib/format';
 import type { ContributionIntent } from '@/lib/plan';
 import { Button } from './ui';
 
-export function ContributionChoiceModal({
-  visible,
+export function ContributionChoiceSheet({
   anchorAt,
   value,
   onChange,
   onConfirm,
   onClose,
 }: {
-  visible: boolean;
   anchorAt?: string;
   value: ContributionIntent;
   onChange: (value: ContributionIntent) => void;
@@ -42,39 +40,29 @@ export function ContributionChoiceModal({
   };
 
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      <View style={styles.backdrop}>
-        <View accessibilityViewIsModal style={styles.sheet}>
-          <Text style={styles.eyebrow}>Ce versement</Text>
-          <Text style={styles.title}>Comment veux-tu le compter ?</Text>
-          <Text style={styles.body}>L’extra est sélectionné par défaut pour préserver ton rituel.</Text>
-          <View accessibilityRole="radiogroup" style={styles.options}>
-            {option(
-              'surplus',
-              `C’est un extra — mon rappel du ${formatDate(anchor)} est maintenu`
-            )}
-            {option(
-              'settle_current',
-              `C’est mon versement de ${formatMonth(anchor)} — prochain rappel le ${formatDate(following)}`
-            )}
-          </View>
-          <View style={styles.buttons}>
-            <Button label="Annuler" variant="secondary" onPress={onClose} style={{ flex: 1 }} />
-            <Button label="Confirmer ce versement" onPress={onConfirm} style={{ flex: 1 }} />
-          </View>
-        </View>
+    <View accessibilityViewIsModal style={styles.sheet}>
+      <Text style={styles.eyebrow}>Ce versement</Text>
+      <Text style={styles.title}>Comment veux-tu le compter ?</Text>
+      <Text style={styles.body}>L’extra est sélectionné par défaut pour préserver ton rituel.</Text>
+      <View accessibilityRole="radiogroup" style={styles.options}>
+        {option(
+          'surplus',
+          `C’est un extra — mon rappel du ${formatDate(anchor)} est maintenu`
+        )}
+        {option(
+          'settle_current',
+          `C’est mon versement de ${formatMonth(anchor)} — prochain rappel le ${formatDate(following)}`
+        )}
       </View>
-    </Modal>
+      <View style={styles.buttons}>
+        <Button label="Annuler" variant="secondary" onPress={onClose} style={{ flex: 1 }} />
+        <Button label="Confirmer ce versement" onPress={onConfirm} style={{ flex: 1 }} />
+      </View>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  backdrop: {
-    flex: 1,
-    justifyContent: 'center',
-    padding: 20,
-    backgroundColor: 'rgba(30, 22, 16, 0.45)',
-  },
   sheet: { backgroundColor: colors.card, borderRadius: radius.card, padding: 20, gap: 10 },
   eyebrow: {
     color: colors.accent,

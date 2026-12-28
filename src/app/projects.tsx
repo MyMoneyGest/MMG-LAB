@@ -1,11 +1,13 @@
-import { Redirect, useRouter } from 'expo-router';
+import { Redirect, useIsFocused, useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import Animated, { useAnimatedProps } from 'react-native-reanimated';
 import Svg, { Circle } from 'react-native-svg';
 
 import { AppHeader } from '@/components/app-header';
 import { BudgetPage } from '@/components/budget-page';
 import { HistoryList } from '@/components/history-list';
+import { useDailyRefill, useRingProgress } from '@/components/ring-progress';
 import { ScreenTips, TipTarget } from '@/components/screen-tips';
 import { ClockIcon, GridIcon, WalletIcon } from '@/components/tab-icons';
 import { PagedScreen } from '@/components/tab-pager';
@@ -90,6 +92,11 @@ export default function ProjectsScreen() {
   useEffect(() => {
     if (replaying) setTab('projects');
   }, [replaying]);
+
+  // Les anneaux avancent sous les yeux de la personne : à l'ouverture, et au retour
+  // d'un versement.
+  const ringsVisible = useIsFocused() && tab === 'projects';
+  const refill = useDailyRefill(hydrated && ringsVisible && goals.length >= 2);
 
   if (!hydrated) return null;
   if (goals.length < 2) return <Redirect href="/" />;
@@ -276,7 +283,12 @@ export default function ProjectsScreen() {
                   {status.text}
                 </Text>
               </View>
-              <MiniRing pct={progressPct(goal)} text={pctLabel} />
+              <MiniRing
+                pct={progressPct(goal)}
+                text={pctLabel}
+                refill={refill}
+                paused={!ringsVisible}
+              />
             </Card>
           </Pressable>
         );
@@ -402,15 +414,21 @@ export function budgetLineText(line: BudgetLine, glance: (amount: number) => str
   return `Tes projets dépassent ta capacité prudente de ${glance(line.amount)} par mois`;
 }
 
-/** Le petit anneau d'une ligne : la même teinte que l'anneau de la fiche, sans animation. */
+const AnimatedCircle = Animated.createAnimatedComponent(Circle);
+
+/** Le petit anneau d'une ligne : la même teinte et les mêmes mouvements que celui de la fiche. */
 function MiniRing({
   pct,
   text,
+  refill,
+  paused,
   size = 56,
   strokeWidth = 6,
 }: {
   pct: number;
   text: string;
+  refill: number;
+  paused: boolean;
   size?: number;
   strokeWidth?: number;
 }) {
@@ -418,6 +436,10 @@ function MiniRing({
   const radiusPx = (size - strokeWidth) / 2;
   const circumference = radiusPx * 2 * Math.PI;
   const color = progressColor(target);
+  const progress = useRingProgress(target, { refill, paused });
+  const animatedCircleProps = useAnimatedProps(() => ({
+    strokeDashoffset: circumference - (progress.value / 100) * circumference,
+  }));
   return (
     <View style={[styles.ring, { width: size, height: size }]}>
       <Svg width={size} height={size} style={StyleSheet.absoluteFill}>
@@ -429,7 +451,7 @@ function MiniRing({
           strokeWidth={strokeWidth}
           fill="none"
         />
-        <Circle
+        <AnimatedCircle
           cx={size / 2}
           cy={size / 2}
           r={radiusPx}
@@ -437,7 +459,7 @@ function MiniRing({
           strokeWidth={strokeWidth}
           fill="none"
           strokeDasharray={circumference}
-          strokeDashoffset={circumference - (target / 100) * circumference}
+          animatedProps={animatedCircleProps}
           strokeLinecap="round"
           transform={`rotate(-90 ${size / 2} ${size / 2})`}
         />

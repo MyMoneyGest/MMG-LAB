@@ -262,7 +262,7 @@ assert.match(ui, /export function StepIndicator/);
 assert.match(ui, /ActivityIndicator/);
 assert.match(ui, /loadingLabel\?: string/);
 assert.match(ui, /styles\.buttonLoadingContent/);
-assert.match(ui, /withTiming/);
+assert.match(ui, /useRingProgress\(target, \{ refill, paused \}\)/);
 // L'anneau change de teinte selon l'avancement, et la teinte vient d'une seule
 // source (`progressColor`). C'est la duplication entre deux composants qui
 // avait fait perdre la couleur en passant de la barre à l'anneau.
@@ -276,8 +276,7 @@ assert.doesNotMatch(
 );
 assert.doesNotMatch(ui, /export function ProgressBar/, 'la barre remplacée ne doit pas subsister');
 assert.match(ui, /fontVariant: \['tabular-nums'\]/);
-assert.match(ui, /duration: target >= 100 \? 1_400 : 650/);
-assert.match(ui, /ReduceMotion\.System/);
+assert.match(read('src/components/ring-progress.ts'), /reduceMotion: ReduceMotion\.System/);
 assert.match(ui, /numberOfLines=\{1\}/);
 assert.match(ui, /adjustsFontSizeToFit/);
 assert.match(ui, /minimumFontScale=\{0\.82\}/);
@@ -587,7 +586,7 @@ assert.match(goal, /Aucune action n’est attendue avant le démarrage/);
 assert.match(goal, /freeMode \? 'Montant libre'/);
 assert.match(goal, /loading=\{actionLoading\}/);
 assert.match(goal, /loadingLabel="Enregistrement…"/);
-assert.match(goal, /<ActionLoadingOverlay/);
+assert.match(goal, /<ConfirmationOverlay\s+saving=\{actionLoading\}/, "l'enregistrement et « C'est noté » dans la même fenêtre");
 assert.match(goal, /<FeedbackBanner/);
 assert.match(goal, /Rappel reporté/);
 assert.match(goal, /'Rappel modifié'/);
@@ -616,7 +615,7 @@ assert.match(read('src/components/tab-icons.tsx'), /export function HomeIcon/);
 // Masquage des montants (chantier liv-solde-masque). `glance` masque, `money`
 // ne masque pas : la distinction est le cœur de la fonctionnalité, et les trois
 // montants lisibles sans rien toucher doivent passer par `glance`.
-assert.match(goal, /<ProgressRing pct=\{pct\} pctText=\{progressText\(goal\)\} amount=\{glance\(saved\)\}/);
+assert.match(goal, /pctText=\{ringBefore\?\.text \?\? progressText\(goal\)\}\s+amount=\{glance\(ringBefore\?\.saved \?\? saved\)\}/);
 assert.match(goal, /\{glance\(goal\.targetAmount\)\}/);
 assert.match(goal, /\{glance\(remaining\)\}/);
 assert.match(menu, /\{glance\(remainingAmount\(g\)\)\} restants/);
@@ -784,7 +783,7 @@ assert.equal(confirmation.match(/Même moins que prévu/g).length, 1, 'une seule
   assert.match(goalPage, /verdict: depositVerdict\(amount, expected, plan\.allocation\)/);
 }
 // Heure et batterie lisibles sur le fond sombre, et rendues dès la fermeture.
-assert.match(confirmation, /\{visible \? <StatusBar style="light" \/> : null\}/);
+assert.match(confirmation, /\{open && !leaving \? <StatusBar style="light" \/> : null\}/);
 // Retour haptique : à l'apparition de l'écran, et distinct quand l'objectif
 // est atteint. Il ne doit rester qu'à cet endroit — vibrer sur la navigation
 // ordinaire userait l'effet.
@@ -869,11 +868,11 @@ for (const chemin of [
   'src/app/onboarding/country.tsx',
   'src/components/app-dialog.tsx',
   'src/components/balance-modal.tsx',
-  'src/components/contribution-choice-modal.tsx',
+  'src/components/contribution-choice-sheet.tsx',
   'src/components/expense-estimate-modal.tsx',
   'src/components/name-modal.tsx',
   'src/components/rebalance-modal.tsx',
-  'src/components/recent-contribution-modal.tsx',
+  'src/components/recent-contribution-sheet.tsx',
   'src/components/reminder-day-modal.tsx',
   'src/components/report-modal.tsx',
   'src/components/savings-location-modal.tsx',
@@ -949,7 +948,7 @@ for (const m of goal.matchAll(/\bgap: (\d+)/g)) {
 }
 // L'écran de création suit, converti le 02/12 : même échelle, même grille.
 assert.match(newGoal, /import \{ colors, radius, type \} from '@\/constants\/theme'/);
-assert.equal((newGoal.match(/fontSize: \d+/g) ?? []).length, 1, 'seul le chevron garde une taille');
+assert.equal((newGoal.match(/fontSize: \d+/g) ?? []).length, 2, "seuls l'icône du projet et le chevron gardent une taille");
 assert.doesNotMatch(newGoal, /fontWeight:/);
 for (const m of newGoal.matchAll(/(?:margin|padding)(?:Top|Bottom|Left|Right|Vertical|Horizontal)?: (\d+)/g)) {
   assert.equal(Number(m[1]) % 4, 0, `création, espacement hors grille : ${m[0]}`);

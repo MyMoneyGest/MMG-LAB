@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import ts from 'typescript';
 
-// Les six étiquettes et l'écran d'accueil (Patrick, 28/12/2026). Trois niveaux :
+// Les sept étiquettes et l'écran d'accueil (Patrick, 28/12/2026). Trois niveaux :
 // les règles, pures ; ce que le téléphone retient ; la forme des écrans.
 
 const read = (file) => fs.readFileSync(path.join(process.cwd(), file), 'utf8');
@@ -18,8 +18,8 @@ new Function(
 const { SCREEN_TIPS, TIPS, pendingTips, scrollDelta, tipSide, withSeenTips } = mod.exports;
 
 // --- Les règles --------------------------------------------------------------------
-// Six, pas une de plus : c'est ce que Patrick a validé. En ajouter une se décide.
-assert.deepEqual(Object.keys(TIPS), ['amounts', 'deposit', 'menu', 'split', 'unexpected', 'tabs']);
+// Six validées par Patrick, puis celle de « Où ? » à sa demande. En ajouter une se décide.
+assert.deepEqual(Object.keys(TIPS), ['amounts', 'where', 'deposit', 'menu', 'split', 'unexpected', 'tabs']);
 assert.deepEqual(
   [...SCREEN_TIPS.goal, ...SCREEN_TIPS.projects].sort(),
   Object.keys(TIPS).sort(),
@@ -30,9 +30,10 @@ for (const [key, { name, text }] of Object.entries(TIPS)) {
   assert.ok(text.length <= 60, `${key} : une phrase qui se lit d'un coup d'œil`);
   assert.doesNotMatch(text, /—/);
 }
-const all = { amounts: true, deposit: true, menu: true, split: true, unexpected: true, tabs: true };
-assert.deepEqual(pendingTips('goal', undefined, all), ['amounts', 'deposit', 'menu'], 'nouvel utilisateur comme ancien : aucune vue');
-assert.deepEqual(pendingTips('goal', ['amounts'], all), ['deposit', 'menu']);
+const all = { amounts: true, where: true, deposit: true, menu: true, split: true, unexpected: true, tabs: true };
+assert.deepEqual(pendingTips('goal', undefined, all), ['amounts', 'where', 'deposit', 'menu'], 'nouvel utilisateur comme ancien : aucune vue');
+assert.deepEqual(pendingTips('goal', ['amounts'], all), ['where', 'deposit', 'menu']);
+assert.deepEqual(pendingTips('goal', ['amounts', 'deposit', 'menu'], all), ['where'], 'qui a vu les autres ne voit que la nouvelle');
 assert.deepEqual(pendingTips('projects', ['amounts', 'deposit', 'menu'], all), ['split', 'unexpected', 'tabs']);
 assert.deepEqual(pendingTips('projects', SCREEN_TIPS.projects, all), [], 'jamais deux fois');
 // Un bouton absent attend, sans être perdu ni montré dans le vide.
@@ -72,13 +73,18 @@ const screen = read('src/app/projects.tsx');
 const header = read('src/components/app-header.tsx');
 assert.match(goal, /<ScreenTips\s+screen="goal"\s+ready=\{tipsReady\}/);
 // Un rappel ouvert ou un message en cours passent avant.
-assert.match(goal, /const tipsReady =\s*!arriving &&\s*\(!from \|\| tipsAsked\) &&\s*!feedbackMessage/);
+assert.match(goal, /const calm =\s*!arriving &&\s*!feedbackMessage/);
+assert.match(goal, /const tipsReady = calm && \(!from \|\| tipsAsked\);/);
 assert.match(goal, /if \(!replaying\) return;\s*setTipsAsked\(true\);\s*setTab\('today'\);/, 'revoir les explications marche partout');
-assert.match(goal, /amounts: hideAmounts,\s*deposit: tab === 'today' && !reached && !waitingToStart,/);
-// Seul l'œil agit quand on touche le bouton présenté : rien ne s'enregistre par surprise.
-assert.match(goal, /onTarget=\{\{ amounts: \(\) => setHideAmounts\(false\) \}\}/);
+assert.match(goal, /amounts: hideAmounts,\s*where: !goal\.savingsLocation,\s*deposit: tab === 'today' && !reached && !waitingToStart,/);
+// L'œil et « Où ? » agissent quand on les touche : rien ne s'enregistre par surprise.
+assert.match(
+  goal,
+  /onTarget=\{\{\s*amounts: \(\) => setHideAmounts\(false\),\s*where: \(\) => setSavingsLocationOpen\(true\),\s*\}\}/
+);
 assert.doesNotMatch(screen, /onTarget=/);
 assert.equal((goal.match(/<TipTarget tip="deposit">/g) ?? []).length, 2, 'plan guidé et épargne libre');
+assert.match(goal, /<TipTarget tip="where"/);
 assert.match(goal, /<TipTarget tip="amounts"/);
 assert.equal((header.match(/<TipTarget tip="menu">/g) ?? []).length, 2, 'le M et les trois points');
 assert.match(screen, /available=\{\{ split: canSplit, unexpected: canWithdraw, tabs: true \}\}/);

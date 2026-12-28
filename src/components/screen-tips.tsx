@@ -309,7 +309,7 @@ function Label({
   return (
     <>
       {/* Toucher le bouton présenté vaut « Compris » : il n'enregistre rien par
-          surprise pendant qu'on lit. Seul l'œil agit, il ne fait que montrer. */}
+          surprise pendant qu'on lit. L'œil montre et « Où ? » ouvre sa fenêtre : ceux-là agissent. */}
       <Pressable
         accessible={false}
         onPress={onTarget}

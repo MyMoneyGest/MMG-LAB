@@ -1,13 +1,14 @@
 // Les étiquettes qui présentent les boutons importants (Patrick, 28/12/2026 :
 // « quelqu'un qui se connecte pour la première fois, il ne va pas comprendre »).
-// Six, pas une de plus : une étiquette par geste qu'on ne devine pas seul,
-// montrée la première fois que son écran s'ouvre, et une seule à la fois.
+// Une étiquette par geste qu'on ne devine pas seul, montrée la première fois que son
+// écran s'ouvre, et une seule à la fois. Six au départ ; Patrick a demandé celle de
+// « Où ? » le jour même. En ajouter une se décide avec Patrick.
 //
 // Elles ne remplacent pas un bon libellé : un bouton qu'on peut nommer plus
 // clairement se renomme. Et rien n'est imposé : « Passer » les range toutes, le
 // menu permet de les revoir.
 
-export type TipKey = 'amounts' | 'deposit' | 'menu' | 'split' | 'unexpected' | 'tabs';
+export type TipKey = 'amounts' | 'where' | 'deposit' | 'menu' | 'split' | 'unexpected' | 'tabs';
 export type TipScreen = 'goal' | 'projects';
 
 export interface Tip {
@@ -20,6 +21,10 @@ export const TIPS: Record<TipKey, Tip> = {
   amounts: {
     name: 'Afficher les montants',
     text: 'Tes montants sont cachés. Touche ici pour les voir.',
+  },
+  where: {
+    name: 'Où est ton argent',
+    text: 'Banque, espèces, mobile money : note où est ton argent.',
   },
   deposit: {
     name: "J'ai mis de côté",
@@ -45,7 +50,7 @@ export const TIPS: Record<TipKey, Tip> = {
 
 /** L'ordre de lecture de chaque écran. Le menu ferme la marche : il ramène en haut de la fiche. */
 export const SCREEN_TIPS: Record<TipScreen, readonly TipKey[]> = {
-  goal: ['amounts', 'deposit', 'menu'],
+  goal: ['amounts', 'where', 'deposit', 'menu'],
   projects: ['split', 'unexpected', 'tabs'],
 };
 

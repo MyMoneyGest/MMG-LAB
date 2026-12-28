@@ -36,10 +36,12 @@ import {
   suggestedAmount,
 } from '@/lib/plan';
 import { usePendingFeedbackStore } from '@/lib/pending-feedback';
+import { typeForName } from '@/lib/project-type';
 import { useStore } from '@/lib/store';
 import { waitForMinimumLoading } from '@/lib/timing';
 import {
   CATEGORY_DESCRIPTIONS,
+  CATEGORY_EMOJI,
   CATEGORY_LABELS,
   GoalCategory,
   MAX_GOAL_NAME_LENGTH,
@@ -128,10 +130,12 @@ export default function NewGoalScreen() {
   // « Autre projet » tant que la personne n'a rien choisi. Le défaut était « Fonds
   // d'urgence » : un nom tapé à la main sans ouvrir la liste donnait une bouée et
   // une phrase sur la « réserve de sécurité » à n'importe quel projet.
-  const [category, setCategory] = useState<GoalCategory>(idea?.category ?? 'other');
+  const [pickedCategory, setPickedCategory] = useState<GoalCategory>(idea?.category ?? 'other');
   const [categoryPickerOpen, setCategoryPickerOpen] = useState(false);
   const [name, setName] = useState(idea?.name ?? '');
-  const [nameIsSuggested, setNameIsSuggested] = useState(Boolean(idea));
+  // Type choisi pour un nom que la personne avait déjà écrit (cf. project-type.ts).
+  const [typePinned, setTypePinned] = useState(false);
+  const category = typeForName(name, pickedCategory, typePinned);
   const [target, setTarget] = useState('');
   const [available, setAvailable] = useState('');
   const [durationKey, setDurationKey] = useState<DurationKey>(idea ? 'custom' : '6m');
@@ -169,18 +173,16 @@ export default function NewGoalScreen() {
   const parsedStartDate = startDate;
   const reminderDay = Math.min(28, Math.max(1, Number(reminderDayText) || 1));
 
-  // Choisir un type dans la liste écrase le nom : le choix explicite de
-  // l'utilisateur prime sur ce qu'il avait déjà tapé (il peut toujours le
-  // réécrire ensuite). « Autre projet » n'a pas de nom à proposer, donc vide.
+  // Choisir un type propose son nom, et remplace celui d'un choix précédent. Un nom
+  // que la personne a écrit reste : l'écraser l'obligeait à le retaper, et le retaper
+  // annulait le type. « Autre projet » n'a pas de nom à proposer, donc vide.
   const selectCategory = (nextCategory: GoalCategory) => {
-    setCategory(nextCategory);
-    if (nextCategory === 'other') {
-      setName('');
-      setNameIsSuggested(false);
-    } else {
-      setName(CATEGORY_LABELS[nextCategory]);
-      setNameIsSuggested(true);
-    }
+    const written = tidyText(name);
+    const ownName =
+      written !== '' && written !== CATEGORY_LABELS[pickedCategory] && written !== idea?.name;
+    setPickedCategory(nextCategory);
+    setTypePinned(ownName);
+    if (!ownName) setName(nextCategory === 'other' ? '' : CATEGORY_LABELS[nextCategory]);
     setError(null);
   };
 
@@ -422,7 +424,8 @@ export default function NewGoalScreen() {
               value={name}
               onChangeText={(t) => {
                 setName(t);
-                setNameIsSuggested(false);
+                // Tout effacer annule le type choisi, l'icône avec.
+                if (!t.trim()) setTypePinned(false);
                 setError(null);
               }}
               placeholder={
@@ -439,6 +442,9 @@ export default function NewGoalScreen() {
               accessibilityLabel={`Type de projet : ${CATEGORY_LABELS[category]}. Modifier`}
               onPress={() => setCategoryPickerOpen(true)}
               style={styles.nameRowCategory}>
+              {/* L'icône que portera le projet : sans elle, un type choisi par erreur
+                  ne se voyait qu'une fois le projet créé. */}
+              <Text style={styles.nameRowEmoji}>{CATEGORY_EMOJI[category]}</Text>
               <Text style={styles.nameRowChevron}>⌄</Text>
             </Pressable>
           </View>
@@ -1110,7 +1116,15 @@ const styles = StyleSheet.create({
     paddingRight: 12,
     marginBottom: 12,
   },
-  nameRowCategory: { alignItems: 'center', justifyContent: 'center', paddingVertical: 12, paddingHorizontal: 4 },
+  nameRowCategory: {
+    flexDirection: 'row',
+    gap: 4,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 12,
+    paddingHorizontal: 4,
+  },
+  nameRowEmoji: { fontSize: 19 },
   nameRowChevron: { fontSize: 16, color: colors.textSecondary },
   nameRowDivider: { width: 1, alignSelf: 'stretch', backgroundColor: colors.border, marginRight: 12 },
   nameRowInput: { ...type.bodyStrong, flex: 1,

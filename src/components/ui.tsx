@@ -25,6 +25,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Animated, {
+  FadeIn,
   ReduceMotion,
   useAnimatedProps,
   useSharedValue,
@@ -35,6 +36,7 @@ import Svg, { Circle } from 'react-native-svg';
 
 import { colors, fonts, progressColor, radius, spacing } from '@/constants/theme';
 import { fitFontSize, formatDate } from '@/lib/format';
+import { useRingProgress } from './ring-progress';
 
 const KeyboardScrollContext = createContext<(target: number) => void>(() => {});
 const KEYBOARD_FIELD_GAP = 64;
@@ -46,6 +48,7 @@ const KEYBOARD_FIELD_GAP = 64;
  */
 export const dismissKeyboard = () => Keyboard.dismiss();
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
+const RING_TEXT_IN = FadeIn.duration(500).reduceMotion(ReduceMotion.Never);
 
 /**
  * ScrollView qui révèle le champ dès le focus, puis une seconde fois à la fin
@@ -379,6 +382,9 @@ export function ProgressRing({
   pctText,
   amount,
   amountLabel = 'mis de côté',
+  gain,
+  refill,
+  paused,
   size = 180,
   strokeWidth = 14,
 }: {
@@ -387,6 +393,16 @@ export function ProgressRing({
   pctText?: string;
   amount: string;
   amountLabel?: string;
+  /**
+   * Juste après un versement : « + 100 € » prend un instant la place du libellé, et la
+   * part ajoutée depuis `from` se dessine en vert. De 33 à 38 %, l'avancée seule passait
+   * inaperçue.
+   */
+  gain?: { from: number; text?: string };
+  /** cf. useDailyRefill */
+  refill?: number;
+  /** L'écran est caché : l'anneau attend le retour pour avancer. */
+  paused?: boolean;
   size?: number;
   strokeWidth?: number;
 }) {
@@ -396,15 +412,7 @@ export function ProgressRing({
   // vienne pas lécher le tracé.
   const innerWidth = size - strokeWidth * 2 - 16;
   const circumference = radiusPx * 2 * Math.PI;
-  const progress = useSharedValue(0);
-
-  useEffect(() => {
-    if (target >= 100) progress.value = 0;
-    progress.value = withTiming(target, {
-      duration: target >= 100 ? 1_400 : 650,
-      reduceMotion: ReduceMotion.System,
-    });
-  }, [target]);
+  const progress = useRingProgress(target, { refill, paused });
 
   // L'anneau change de teinte en avançant, comme le faisait la barre qu'il
   // remplace : brun discret au départ, terracotta en rythme de croisière, ocre
@@ -417,6 +425,28 @@ export function ProgressRing({
 
   const animatedCircleProps = useAnimatedProps(() => ({
     strokeDashoffset: circumference - (progress.value / 100) * circumference,
+  }));
+  // La part ajoutée : l'anneau d'avant garde sa teinte, le nouveau morceau est vert.
+  // Les deux s'effacent ensemble et découvrent l'anneau du nouveau niveau, au lieu de
+  // changer de couleur d'un coup.
+  const gainFrom = gain?.from;
+  const [from, setFrom] = useState(0);
+  const cover = useSharedValue(0);
+  useEffect(() => {
+    if (gainFrom === undefined) {
+      cover.value = withTiming(0, { duration: 700, reduceMotion: ReduceMotion.Never });
+      return;
+    }
+    setFrom(gainFrom);
+    cover.value = 1;
+  }, [gainFrom]);
+  const animatedGainProps = useAnimatedProps(() => ({
+    opacity: cover.value,
+    strokeDashoffset: circumference - (Math.max(0, progress.value - from) / 100) * circumference,
+  }));
+  const animatedBeforeProps = useAnimatedProps(() => ({
+    opacity: cover.value,
+    strokeDashoffset: circumference - (Math.min(progress.value, from) / 100) * circumference,
   }));
 
   return (
@@ -442,6 +472,34 @@ export function ProgressRing({
           strokeLinecap="round"
           transform={`rotate(-90 ${size / 2} ${size / 2})`}
         />
+        {target > from && target < 100 ? (
+          <AnimatedCircle
+            cx={size / 2}
+            cy={size / 2}
+            r={radiusPx}
+            stroke={colors.success}
+            strokeWidth={strokeWidth}
+            fill="none"
+            strokeDasharray={circumference}
+            animatedProps={animatedGainProps}
+            strokeLinecap="round"
+            transform={`rotate(${from * 3.6 - 90} ${size / 2} ${size / 2})`}
+          />
+        ) : null}
+        {from > 0 && target < 100 ? (
+          <AnimatedCircle
+            cx={size / 2}
+            cy={size / 2}
+            r={radiusPx}
+            stroke={progressColor(from)}
+            strokeWidth={strokeWidth}
+            fill="none"
+            strokeDasharray={circumference}
+            animatedProps={animatedBeforeProps}
+            strokeLinecap="round"
+            transform={`rotate(-90 ${size / 2} ${size / 2})`}
+          />
+        ) : null}
       </Svg>
       {/* Le texte est BORNÉ par le diamètre intérieur de l'anneau, moins une
           marge. Sans cette largeur, le conteneur absolu ne contraint rien et un
@@ -450,15 +508,27 @@ export function ProgressRing({
       <View
         style={[styles.ringTextContainer, { width: innerWidth }]}
         pointerEvents="none">
-        <Text
+        {/* La clé suit le texte : un chiffre qui change arrive en fondu. */}
+        <Animated.Text
+          key={`amount-${amount}`}
+          entering={RING_TEXT_IN}
           numberOfLines={1}
           style={[styles.ringAmount, { fontSize: fitFontSize(amount, 26, innerWidth) }]}>
           {amount}
-        </Text>
-        <Text style={styles.ringAmountLabel}>{amountLabel}</Text>
-        <Text style={[styles.ringPercentage, { color: ringColor }]}>
+        </Animated.Text>
+        <Animated.Text
+          key={`label-${gain?.text ?? amountLabel}`}
+          entering={RING_TEXT_IN}
+          numberOfLines={1}
+          style={[styles.ringAmountLabel, gain?.text ? styles.ringGain : null]}>
+          {gain?.text ?? amountLabel}
+        </Animated.Text>
+        <Animated.Text
+          key={`pct-${pctText ?? target}`}
+          entering={RING_TEXT_IN}
+          style={[styles.ringPercentage, { color: ringColor }]}>
           {pctText ?? Math.round(target)}%
-        </Text>
+        </Animated.Text>
         <Text style={styles.ringAttain}>ATTEINT</Text>
       </View>
     </View>
@@ -589,6 +659,7 @@ const styles = StyleSheet.create({
     color: colors.text,
     fontVariant: ['tabular-nums'],
   },
+  ringGain: { fontFamily: fonts.sansBold, color: colors.success },
   ringAmountLabel: {
     fontFamily: fonts.sansRegular,
     fontSize: 12,
