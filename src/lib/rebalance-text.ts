@@ -38,22 +38,90 @@ function unchanged(goal: GoalRebalanceProposal): boolean {
   return Math.abs(gap) < 31 * DAY_MS;
 }
 
+/**
+ * Rien à ajuster : les plans tiennent déjà et la proposition retombe dessus. Garder ses
+ * plans n'est alors pas un choix à revoir, et rien ne le rappelle 14 jours plus tard.
+ */
+export function rhythmHolds(proposal: GlobalRebalanceProposal): boolean {
+  return (
+    proposal.possible &&
+    proposal.currentEffort <= proposal.capacity &&
+    proposal.goals.every(unchanged)
+  );
+}
+
+type Money = (amount: number) => string;
+
+/** « Environ » : au franc ou à l'euro près, les centimes n'aident pas à choisir. */
+const about = (amount: number, money: Money) =>
+  `environ ${money(amount >= 10 ? Math.round(amount) : amount)}`;
+
+/** « 138,75 € par mois », « jusqu'à environ 175 € par mois en tout ». */
+function neededText(proposal: GlobalRebalanceProposal, money: Money): string {
+  const { currentEffort, projectCount, varying } = proposal;
+  // Additionnés, les montants arrondis de chaque projet laissent un centime de trop.
+  const amount = projectCount === 1 ? money(currentEffort) : about(currentEffort, money);
+  return `${varying ? "jusqu'à " : ''}${amount} par mois${projectCount === 1 ? '' : ' en tout'}`;
+}
+
+const NOTHING_LEFT = "D'après ton budget, il ne reste rien à mettre de côté pour le moment.";
+
+/** La fiche d'un projet, quand les plans demandent plus que ce que le budget prévoit. */
+export function overBudgetText(proposal: GlobalRebalanceProposal, money: Money): string {
+  const single = proposal.projectCount === 1;
+  return [
+    `${single ? 'Ton plan demande' : 'Tes plans demandent'} ${neededText(proposal, money)}.`,
+    proposal.capacity > 0
+      ? `D'après ton budget, ${money(proposal.capacity)}${single ? '' : ' en tout'} serait plus confortable.`
+      : NOTHING_LEFT,
+  ].join(' ');
+}
+
+/** L'avis donné à la création d'un projet, face au budget. */
+export function newPlanText(
+  plan: {
+    /** Ce mois-ci et au mois le plus haut, projets en cours compris. */
+    monthly: number;
+    peak: number;
+    capacity: number;
+    /** Combien de projets en cours attendent déjà une mensualité. */
+    others: number;
+    fits: boolean;
+  },
+  money: Money
+): { title: string; body: string } {
+  const { monthly, peak, capacity, others, fits } = plan;
+  const start = others > 0 ? 'Avec tes autres projets, tu mettrais' : 'Tu mettrais';
+  const amounts =
+    peak > monthly + 0.01
+      ? `${money(monthly)} de côté par mois au début, et jusqu'à ${money(peak)} ensuite.`
+      : `${money(monthly)} de côté par mois.`;
+  if (fits) {
+    return {
+      title: 'Ce plan tient dans ton budget',
+      body: `${start} ${amounts} D'après ton budget, tu pourrais aller jusqu'à ${money(capacity)}.`,
+    };
+  }
+  const comfortable =
+    capacity > 0 ? `D'après ton budget, ${money(capacity)} serait plus confortable.` : NOTHING_LEFT;
+  return {
+    title: 'Ce plan est serré pour ton budget',
+    body: `${start} ${amounts} ${comfortable} Tu peux quand même le créer, et l'ajuster plus tard.`,
+  };
+}
+
 export function rebalanceText(
   proposal: GlobalRebalanceProposal,
   reason: RebalanceWindowReason,
-  money: (amount: number) => string
+  money: Money
 ): RebalanceText {
   const { goals, capacity, currentEffort } = proposal;
   const eyebrow = EYEBROWS[reason];
   const one = goals.length === 1 ? goals[0] : null;
   const single = proposal.projectCount === 1;
   const relax = currentEffort > capacity;
-  /** « Environ » : au franc ou à l'euro près, les centimes n'aident pas à choisir. */
-  const about = (amount: number) => `environ ${money(amount >= 10 ? Math.round(amount) : amount)}`;
-  const upTo = goals.some((goal) => goal.rhythm === 'varying') ? "jusqu'à " : '';
   const total = single ? '' : ' en tout';
-  // Additionnés, les montants arrondis de chaque projet laissent un centime de trop.
-  const needed = `${upTo}${single ? money(currentEffort) : about(currentEffort)} par mois${total}`;
+  const needed = neededText(proposal, money);
   const before = reason === 'review' ? `La dernière fois, tu as gardé ${single ? 'ta date' : 'tes dates'}. ` : '';
 
   // Un montant fixé tient tout seul, c'est sa date qui bouge : « pour garder ta date »
@@ -73,7 +141,7 @@ export function rebalanceText(
         ? `${comfortable} Aucune autre date ne tient dans ce montant.`
         : reason === 'monthly'
           ? comfortable
-          : "D'après ton budget, il ne reste rien à mettre de côté pour le moment.";
+          : NOTHING_LEFT;
     return {
       eyebrow,
       title: single ? "On garde ta date pour l'instant" : "On garde tes dates pour l'instant",
@@ -83,7 +151,7 @@ export function rebalanceText(
     };
   }
 
-  if (!relax && goals.every(unchanged)) {
+  if (rhythmHolds(proposal)) {
     return {
       eyebrow,
       title: 'Ton rythme tient',
@@ -107,7 +175,7 @@ export function rebalanceText(
     return {
       eyebrow,
       title,
-      body: `${before}${asks} ${room} ${move} ${formatLongDate(one.proposedTargetDate)}, ${there} ${about(one.proposedMonthly)} par mois.${free}`,
+      body: `${before}${asks} ${room} ${move} ${formatLongDate(one.proposedTargetDate)}, ${there} ${about(one.proposedMonthly, money)} par mois.${free}`,
       rows: [],
       canApply: true,
     };
@@ -122,8 +190,8 @@ export function rebalanceText(
       dates: `${formatLongDate(goal.currentTargetDate)} → ${formatLongDate(goal.proposedTargetDate)}`,
       monthly:
         goal.rhythm === 'varying'
-          ? `${about(goal.proposedMonthly)} au prochain rappel`
-          : `${about(goal.proposedMonthly)} par mois`,
+          ? `${about(goal.proposedMonthly, money)} au prochain rappel`
+          : `${about(goal.proposedMonthly, money)} par mois`,
     })),
     canApply: true,
   };

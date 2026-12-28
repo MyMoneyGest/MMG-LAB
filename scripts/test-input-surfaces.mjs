@@ -174,7 +174,7 @@ assert.match(reminderDayModal, /Jour du mois \(1 à 28\)/);
 assert.match(reminderDayModal, /day < 1 \|\| day > 28/);
 assert.match(reminderDayModal, /loadingLabel="Mise à jour…"/);
 assert.match(goalScreen, /Mettre à jour le solde réel/);
-assert.match(goalScreen, /Ton échéancier mérite une vérification/);
+assert.match(goalScreen, /On refait le point \?/);
 assert.match(goalScreen, /label="Dans 14 jours"/);
 assert.match(goalScreen, /rebalanceReviewDue\(rebalanceReview\)/);
 assert.doesNotMatch(goalScreen, /label="Retrait"/);
@@ -250,7 +250,6 @@ assert.match(budgetScreen, /pas aux entrées d'un compte ou portefeuille particu
 // Depuis le lot G, le cumul des mensualités est dit à côté du mois le plus haut.
 assert.match(newGoal, /de mensualités cumulées/);
 assert.match(newGoal, /au mois le plus élevé/);
-assert.match(newGoal, /au-dessus de ton reste\s*disponible/);
 assert.match(adjustGoal, /<DatePickerField/);
 assert.match(adjustGoal, /minDate=\{minTargetDate\}/);
 assert.match(adjustGoal, /label="Jour de rappel \(1 à 28\)"/);

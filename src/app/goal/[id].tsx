@@ -96,6 +96,7 @@ import { CATEGORY_EMOJI } from '@/lib/types';
 import type { Contribution, Goal, NudgeRhythm } from '@/lib/types';
 import type { RebalanceReason } from '@/lib/types';
 import { asksSmallAmount, smallAmountsFor } from '@/lib/small-amounts';
+import { overBudgetText, rhythmHolds } from '@/lib/rebalance-text';
 import { useMoney } from '@/lib/use-money';
 import { useWithdrawNotice } from '@/lib/withdraw-notice';
 
@@ -485,7 +486,8 @@ export default function GoalScreen() {
   const reviewDue = Boolean(
     rebalanceReviewDue(rebalanceReview) &&
       globalPlan &&
-      (globalPlan.goals.length > 0 || !globalPlan.possible)
+      (globalPlan.goals.length > 0 || !globalPlan.possible) &&
+      !rhythmHolds(globalPlan)
   );
   const now = new Date();
   const schedule = upcomingSchedule(goal, now, undefined, currencyCode);
@@ -708,10 +710,12 @@ export default function GoalScreen() {
 
       {reviewDue && globalPlan && rebalanceReview ? (
         <View style={styles.reviewBanner}>
-          <Text style={styles.reviewTitle}>Ton échéancier mérite une vérification</Text>
+          <Text style={styles.reviewTitle}>On refait le point ?</Text>
           <Text style={styles.reviewText}>
-            Tu avais conservé tes anciens plans après un changement. Revois la proposition pour
-            éviter qu'ils reposent trop longtemps sur une situation dépassée.
+            {globalPlan.projectCount === 1
+              ? 'La dernière fois, tu as gardé ton plan.'
+              : 'La dernière fois, tu as gardé tes plans.'}{' '}
+            Si ta situation a bougé, tu peux revoir la proposition.
           </Text>
           <View style={styles.reviewButtons}>
             <Button
@@ -732,11 +736,7 @@ export default function GoalScreen() {
         </View>
       ) : capacityExceeded && globalPlan && !rebalanceReview ? (
         <View style={styles.capacityWarning}>
-          <Text style={styles.capacityWarningText}>
-            Au mois le plus exigeant, tes plans demandent {glance(globalPlan.currentEffort)},
-            mais ta capacité prudente globale est de {glance(globalPlan.capacity)}. Un
-            réajustement est recommandé.
-          </Text>
+          <Text style={styles.capacityWarningText}>{overBudgetText(globalPlan, glance)}</Text>
         </View>
       ) : null}
 
@@ -1178,10 +1178,12 @@ export default function GoalScreen() {
         proposal={rebalanceProposal}
         reason={rebalanceReason}
         onKeep={() => {
-          deferGlobalRebalance(
-            rebalanceReason === 'review' ? rebalanceReview?.reason ?? 'balance' : rebalanceReason,
-            rebalanceReason === 'review' ? 'deferred' : 'kept'
-          );
+          if (rebalanceProposal && rhythmHolds(rebalanceProposal)) clearGlobalRebalanceReview();
+          else
+            deferGlobalRebalance(
+              rebalanceReason === 'review' ? rebalanceReview?.reason ?? 'balance' : rebalanceReason,
+              rebalanceReason === 'review' ? 'deferred' : 'kept'
+            );
           setRebalanceProposal(null);
           if (rebalanceReason === 'balance') sayNewBalance();
         }}

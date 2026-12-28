@@ -104,7 +104,9 @@ Dernière mise à jour : 2026-08-11 (Claude Code).
   uniquement si l'utilisateur le valide. Le détail n'est ni persisté ni transmis ; l'aide
   rappelle de ne pas recompter les charges fixes.
 - **Refus non oublié** : si l'utilisateur conserve ses anciens plans, MMG mémorise ce choix et
-  attend 14 jours. Une bannière non bloquante propose alors **Revoir** ou **Dans 14 jours**.
+  attend 14 jours. Une bannière non bloquante (« On refait le point ? ») propose alors **Revoir**
+  ou **Dans 14 jours**. Quand le rythme tenait déjà, garder ses plans ne programme aucune relance,
+  et une relance devenue sans objet ne s'affiche pas (`rhythmHolds`).
   Aucune notification système n'est envoyée. Appliquer le réajustement efface la relance.
 - **Parcours visible** : Budget est un écran autonome, sans numérotation d'étape. Il précède la
   première création d'un **plan guidé**, mais il est entièrement ignoré par le mode libre. Son

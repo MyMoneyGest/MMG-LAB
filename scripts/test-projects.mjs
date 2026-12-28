@@ -285,8 +285,8 @@ assert.match(newGoal, /const existingMonthly = activeExistingGoals\.reduce\(\(su
 assert.match(newGoal, /const globalMonthly = preview \? existingMonthly \+ preview\.first : existingMonthly;/);
 assert.match(newGoal, /const previewDiagnostic = preview \? diagnostic\(globalPeak, budget\) : null;/);
 assert.match(newGoal, /\{money\(globalMonthly\)\} de mensualités cumulées,\{' '\}\s*\{money\(globalPeak\)\} au mois le plus élevé/);
-assert.match(newGoal, /tes mensualités font \{money\(globalMonthly\)\} par mois,\s*et le mois le plus haut reste à \{money\(globalPeak\)\}/);
-assert.match(newGoal, /tes mensualités font \{money\(globalMonthly\)\} par mois,\s*et le mois le plus haut monte à \{money\(globalPeak\)\}, au-dessus de ton reste\s*disponible\./);
+// Les phrases de l'avis sont testées dans test-rebalance-text.mjs.
+assert.match(newGoal, /monthly: globalMonthly,\s*peak: globalPeak,\s*capacity: prudentCapacity\(budget\),\s*others: activeExistingGoals\.length,/);
 assert.match(newGoal, /previewDiagnostic === 'Trop serré'\s*\? "Créer malgré l'écart"\s*: 'Créer le plan'/);
 assert.match(newGoal, /savingsMode === 'free'\s*\? 'Créer le projet'/, 'un projet libre n’a pas de plan à mesurer');
 
@@ -333,8 +333,8 @@ assert.match(screen, /\{budgetStatus \? \(\s*<Pressable[\s\S]{0,200}onPress=\{\(
 assert.match(screen, /accessibilityLabel=\{budgetLineText\(budgetStatus, glance\)\}/, 'le lecteur d’écran lit la phrase, pas le chevron');
 assert.match(screen, /budgetStatus\.kind === 'over' && styles\.budgetLineOver/);
 assert.match(screen, /return `Marge après tes projets · \$\{glance\(line\.amount\)\} par mois`;/);
-assert.match(screen, /return 'Tes projets prennent toute ta capacité prudente';/);
-assert.match(screen, /return `Tes projets dépassent ta capacité prudente de \$\{glance\(line\.amount\)\} par mois`;/);
+assert.match(screen, /return 'Tes projets tiennent tout juste dans ton budget';/);
+assert.match(screen, /return `Tes projets attendent \$\{glance\(line\.amount\)\} de plus par mois que ce que ton budget permet`;/);
 
 // --- D5 : dès deux projets, une notification ouvre la fiche -----------------------
 // L'ensemble est l'accueil dès deux projets, mais un rappel parle d'un projet :

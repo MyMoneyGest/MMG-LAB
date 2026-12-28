@@ -181,18 +181,19 @@ export function budgetVerdict(
   /** Un seul projet : la même chose, au singulier. */
   single = false
 ): string {
-  const what = reference === 'monthly' ? 'ton mois' : 'ta capacité prudente';
+  if (reference === 'capacity') {
+    if (gap > 0) return `D'après ton budget, il te reste ${glance(gap)} par mois après ${single ? 'ton projet' : 'tes projets'}.`;
+    if (gap === 0) return `${single ? 'Ton projet tient' : 'Tes projets tiennent'} tout juste dans ton budget.`;
+    return `${single ? 'Ton projet attend' : 'Tes projets attendent'} ${glance(-gap)} de plus par mois que ce que ton budget permet.`;
+  }
+  const what = 'ton mois';
   if (single) {
     if (gap > 0) return `Il te reste ${glance(gap)} par mois après ton projet, sur ${what}.`;
     if (gap === 0) return `Ton projet prend exactement ${what}.`;
     return `Ton projet attend ${glance(-gap)} de plus que ${what}.`;
   }
   if (gap > 0) return `Il te reste ${glance(gap)} par mois après tes projets, sur ${what}.`;
-  if (gap === 0) {
-    return reference === 'monthly'
-      ? 'Tes projets prennent exactement ton mois.'
-      : 'Tes projets prennent toute ta capacité prudente.';
-  }
+  if (gap === 0) return `Tes projets prennent exactement ${what}.`;
   return `Tes projets attendent ${glance(-gap)} de plus que ${what}.`;
 }
 

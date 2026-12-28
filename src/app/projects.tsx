@@ -416,7 +416,6 @@ export function statusLine(
   }
 }
 
-/** La ligne budget en une phrase : la marge, ou le dépassement, contre la capacité prudente. */
 /** La ligne « Mon mois », en mots : le montant de la personne face à ses projets. */
 export function monthlyLineText(line: MonthlyLine, glance: (amount: number) => string): string {
   switch (line.kind) {
@@ -431,10 +430,11 @@ export function monthlyLineText(line: MonthlyLine, glance: (amount: number) => s
   }
 }
 
+/** La ligne budget en une phrase : la marge, ou le dépassement, contre la capacité prudente. */
 export function budgetLineText(line: BudgetLine, glance: (amount: number) => string): string {
   if (line.kind === 'margin') return `Marge après tes projets · ${glance(line.amount)} par mois`;
-  if (line.kind === 'exact') return 'Tes projets prennent toute ta capacité prudente';
-  return `Tes projets dépassent ta capacité prudente de ${glance(line.amount)} par mois`;
+  if (line.kind === 'exact') return 'Tes projets tiennent tout juste dans ton budget';
+  return `Tes projets attendent ${glance(line.amount)} de plus par mois que ce que ton budget permet`;
 }
 
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);

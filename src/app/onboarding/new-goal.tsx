@@ -48,6 +48,7 @@ import {
   SavingsMode,
   SavingsRhythm,
 } from '@/lib/types';
+import { newPlanText } from '@/lib/rebalance-text';
 import { useMoney } from '@/lib/use-money';
 
 const CATEGORIES: GoalCategory[] = [
@@ -296,6 +297,20 @@ export default function NewGoalScreen() {
   const existingMonthly = activeExistingGoals.reduce((sum, goal) => sum + suggestedAmount(goal, undefined, currencyCode), 0);
   const globalMonthly = preview ? existingMonthly + preview.first : existingMonthly;
   const previewDiagnostic = preview ? diagnostic(globalPeak, budget) : null;
+  // « Juste » ne dit rien de plus que son étiquette : l'avis parle quand ça tient, ou pas.
+  const planAdvice =
+    budget && (previewDiagnostic === 'Confortable' || previewDiagnostic === 'Trop serré')
+      ? newPlanText(
+          {
+            monthly: globalMonthly,
+            peak: globalPeak,
+            capacity: prudentCapacity(budget),
+            others: activeExistingGoals.length,
+            fits: previewDiagnostic === 'Confortable',
+          },
+          money
+        )
+      : null;
   const remainingAfterExistingGoals = budget
     ? Math.round(
         (budget.income - budget.fixedCharges - budget.variableExpenses - existingEffort) * 100
@@ -898,25 +913,10 @@ export default function NewGoalScreen() {
                       : RHYTHMS.find((option) => option.key === rhythm)!.title
                 }
               />
-              {previewDiagnostic === 'Confortable' && budget ? (
+              {planAdvice ? (
                 <View style={styles.compatCard}>
-                  <Text style={styles.compatTitle}>Plan compatible avec ton budget</Text>
-                  <Text style={styles.compatBody}>
-                    Avec tes autres projets, tes mensualités font {money(globalMonthly)} par mois,
-                    et le mois le plus haut reste à {money(globalPeak)}, pour une capacité prudente
-                    globale de {money(prudentCapacity(budget))}.
-                  </Text>
-                </View>
-              ) : null}
-              {previewDiagnostic === 'Trop serré' && budget ? (
-                <View style={styles.compatCard}>
-                  <Text style={styles.compatTitle}>Plan au-dessus de ta capacité</Text>
-                  <Text style={styles.compatBody}>
-                    Avec tes autres projets, tes mensualités font {money(globalMonthly)} par mois,
-                    et le mois le plus haut monte à {money(globalPeak)}, au-dessus de ton reste
-                    disponible. Tu peux quand même créer ce plan : MMG te signalera qu'un
-                    réajustement est nécessaire.
-                  </Text>
+                  <Text style={styles.compatTitle}>{planAdvice.title}</Text>
+                  <Text style={styles.compatBody}>{planAdvice.body}</Text>
                 </View>
               ) : null}
             </>

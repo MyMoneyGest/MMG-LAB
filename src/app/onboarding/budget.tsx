@@ -24,6 +24,7 @@ import type { GlobalRebalanceProposal } from '@/lib/plan';
 import { scheduleNudges } from '@/lib/notifications';
 import { useStore } from '@/lib/store';
 import { MIN_INLINE_LOADING_MS, waitForMinimumLoading } from '@/lib/timing';
+import { rhythmHolds } from '@/lib/rebalance-text';
 import { useMoney } from '@/lib/use-money';
 
 export default function BudgetScreen() {
@@ -182,7 +183,8 @@ export default function BudgetScreen() {
         proposal={rebalanceProposal}
         reason="budget"
         onKeep={() => {
-          deferGlobalRebalance('budget');
+          if (rebalanceProposal && rhythmHolds(rebalanceProposal)) clearGlobalRebalanceReview();
+          else deferGlobalRebalance('budget');
           setRebalanceProposal(null);
           router.back();
         }}

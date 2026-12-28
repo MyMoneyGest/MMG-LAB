@@ -966,6 +966,8 @@ export interface GlobalRebalanceProposal {
   possible: boolean;
   /** Les projets en cours, y compris ceux pour qui aucune date ne tient. */
   projectCount: number;
+  /** Au moins un de ces projets a des mensualités qui changent en route. */
+  varying: boolean;
   goals: GoalRebalanceProposal[];
 }
 
@@ -1011,6 +1013,11 @@ function targetDateForCapacity(
     }
   }
   return null;
+}
+
+function rhythmKind(goal: Goal): GoalRebalanceProposal['rhythm'] {
+  if (goalPlannedMonthly(goal) !== null) return 'fixed';
+  return (goal.rhythm ?? 'stable') === 'stable' ? 'stable' : 'varying';
 }
 
 /** Proposition globale : la somme des parts n'excède jamais la capacité prudente. */
@@ -1062,12 +1069,7 @@ export function buildRebalanceProposalForCapacity(
       proposedTargetDate: target.date.toISOString(),
       currentMonthly: currentAmounts[index],
       proposedMonthly: target.monthly,
-      rhythm:
-        goalPlannedMonthly(goal) !== null
-          ? 'fixed'
-          : (goal.rhythm ?? 'stable') === 'stable'
-            ? 'stable'
-            : 'varying',
+      rhythm: rhythmKind(goal),
     });
   });
 
@@ -1077,6 +1079,7 @@ export function buildRebalanceProposalForCapacity(
     direction: capacity >= currentEffort ? 'accelerate' : 'relax',
     possible,
     projectCount: active.length,
+    varying: active.some((goal) => rhythmKind(goal) === 'varying'),
     goals: goalsProposal,
   };
 }

@@ -19,7 +19,7 @@ const load = (name) => {
   );
   return (cache[name] = loaded.exports);
 };
-const { rebalanceText } = load('rebalance-text');
+const { newPlanText, overBudgetText, rebalanceText, rhythmHolds } = load('rebalance-text');
 const { buildRebalanceProposalForCapacity } = load('plan');
 const { formatLongDate } = load('format');
 
@@ -115,6 +115,69 @@ for (const reason of ['budget', 'balance', 'review', 'monthly'])
       all.push(said);
     }
 assert.ok(all.length === 96);
+
+// --- La fiche du projet, quand les plans demandent plus que le budget -----------------------
+const over = (goals, capacity) =>
+  overBudgetText(buildRebalanceProposalForCapacity(goals, capacity, now, 'EUR'), euros);
+assert.equal(
+  over([goal('voyage', 90, 1200)], 80),
+  "Ton plan demande 138,75 € par mois. D'après ton budget, 80 € serait plus confortable."
+);
+assert.match(
+  over([goal('voyage', 90, 1200), goal('rentree', 60, 600)], 100),
+  /^Tes plans demandent environ \d+ € par mois en tout\. D'après ton budget, 100 € en tout serait plus confortable\.$/
+);
+assert.match(over([goal('voyage', 90, 1200)], -50), /il ne reste rien à mettre de côté pour le moment\.$/);
+assert.match(over([goal('voyage', 90, 1200, { rhythm: 'progressive' })], 0), /^Ton plan demande jusqu'à /);
+
+// --- Rien à changer : garder ses plans n'est pas un choix à revoir 14 jours plus tard ---------
+const holds = (goals, capacity) =>
+  rhythmHolds(buildRebalanceProposalForCapacity(goals, capacity, now, 'EUR'));
+assert.equal(holds([goal('voyage', 300, 1200)], 118), true);
+assert.equal(holds([goal('voyage', 300, 1200)], 80), false, 'les plans demandent plus');
+assert.equal(holds([goal('voyage', 300, 1200)], 300), false, 'une autre date est proposée');
+assert.equal(holds([goal('voyage', 300, 1200)], 0), false, 'aucune date ne tient');
+const goalScreen = read('src/app/goal/[id].tsx');
+const budgetScreen = read('src/app/onboarding/budget.tsx');
+for (const screen of [goalScreen, budgetScreen])
+  assert.match(
+    screen,
+    /if \(rebalanceProposal && rhythmHolds\(rebalanceProposal\)\) clearGlobalRebalanceReview\(\);\s*else\s*deferGlobalRebalance\(/
+  );
+assert.match(goalScreen, /!globalPlan\.possible\) &&\s*!rhythmHolds\(globalPlan\)/, 'un rappel devenu sans objet se tait');
+
+// --- L'avis à la création d'un projet --------------------------------------------------------
+const plan = { monthly: 100, peak: 100, capacity: 150, others: 0, fits: true };
+assert.deepEqual(newPlanText(plan, euros), {
+  title: 'Ce plan tient dans ton budget',
+  body: "Tu mettrais 100 € de côté par mois. D'après ton budget, tu pourrais aller jusqu'à 150 €.",
+});
+assert.deepEqual(newPlanText({ ...plan, monthly: 200, peak: 260, others: 1, fits: false }, euros), {
+  title: 'Ce plan est serré pour ton budget',
+  body: "Avec tes autres projets, tu mettrais 200 € de côté par mois au début, et jusqu'à 260 € ensuite. D'après ton budget, 150 € serait plus confortable. Tu peux quand même le créer, et l'ajuster plus tard.",
+});
+assert.match(newPlanText({ ...plan, capacity: 0, fits: false }, euros).body, /il ne reste rien à mettre de côté pour le moment\. Tu peux/);
+
+// --- « Mes projets » et « Mon budget » disent la même chose, avec les mêmes mots ----------------
+const source = read('src/components/budget-page.tsx');
+const verdictSource = source.slice(source.indexOf('export function budgetVerdict'), source.indexOf('const styles'));
+const verdictModule = { exports: {} };
+new Function('exports', ts.transpileModule(verdictSource, { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText)(verdictModule.exports);
+const { budgetVerdict } = verdictModule.exports;
+assert.equal(budgetVerdict(-61.25, 'capacity', euros), 'Tes projets attendent 61,25 € de plus par mois que ce que ton budget permet.');
+assert.equal(budgetVerdict(-20, 'capacity', euros, true), 'Ton projet attend 20 € de plus par mois que ce que ton budget permet.');
+assert.equal(budgetVerdict(0, 'capacity', euros), 'Tes projets tiennent tout juste dans ton budget.');
+assert.equal(budgetVerdict(30, 'capacity', euros, true), "D'après ton budget, il te reste 30 € par mois après ton projet.");
+assert.equal(budgetVerdict(0, 'monthly', euros), 'Tes projets prennent exactement ton mois.');
+assert.equal(budgetVerdict(-20, 'monthly', euros), 'Tes projets attendent 20 € de plus que ton mois.');
+
+// Les phrases d'avant ne reviennent nulle part à l'écran.
+for (const file of ['src/app/goal/[id].tsx', 'src/app/projects.tsx', 'src/components/budget-page.tsx', 'src/app/onboarding/new-goal.tsx'])
+  assert.doesNotMatch(
+    read(file),
+    /mois le plus exigeant|capacité prudente\s*globale|dépassent ta capacité|toute ta capacité|mérite une vérification|réajustement est/,
+    file
+  );
 
 const modal = read('src/components/rebalance-modal.tsx');
 assert.match(modal, /label="Garder mes plans"/);
