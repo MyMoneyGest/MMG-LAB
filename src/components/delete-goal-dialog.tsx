@@ -5,7 +5,7 @@ import { colors, radius, type } from '@/constants/theme';
 import { carryTargets, moneyAnswers } from '@/lib/goal-money';
 import type { DeletionChoice, MoneyAnswer } from '@/lib/goal-money';
 import { totalSaved } from '@/lib/overview';
-import { savedTotal } from '@/lib/plan';
+import { remainingAmount, savedTotal } from '@/lib/plan';
 import { useStore } from '@/lib/store';
 import type { Goal } from '@/lib/types';
 import { useMoney } from '@/lib/use-money';
@@ -26,6 +26,7 @@ export function DeleteGoalDialog({
   error,
   onClose,
   onConfirm,
+  onEdit,
 }: {
   /** Le projet à supprimer ; `null` ferme la fenêtre. */
   goal: Goal | null;
@@ -33,6 +34,8 @@ export function DeleteGoalDialog({
   error: string | null;
   onClose: () => void;
   onConfirm: (choice?: DeletionChoice) => void;
+  /** La personne voulait juste changer de projet : on l'emmène le modifier. */
+  onEdit: (goal: Goal) => void;
 }) {
   const goals = useStore((s) => s.goals);
   const { money } = useMoney();
@@ -123,6 +126,31 @@ export function DeleteGoalDialog({
         setSettledEffect(effect);
         onConfirm(choice ?? undefined);
       }}>
+      {/* Changer d'idée n'oblige pas à tout refaire (Patrick, 28/12/2026 : « pour
+          quelqu'un qui n'aurait pas le réflexe, ça lui ferait perdre du temps »).
+          Avant la question, parce qu'après y avoir répondu il est trop tard.
+          Un projet atteint n'est pas concerné : son argent est là pour servir. */}
+      {shown && !error && remainingAmount(shown) > 0 ? (
+        <View style={styles.hint}>
+          <Text style={styles.hintTitle}>Tu veux juste changer de projet ?</Text>
+          <Text style={styles.hintBody}>
+            {asking
+              ? "Pas besoin de supprimer : renomme celui-ci. Tu gardes l'argent, l'historique et les rappels."
+              : 'Pas besoin de supprimer : renomme celui-ci. Tu gardes tes réglages et tes rappels.'}
+          </Text>
+          <Pressable
+            accessibilityRole="button"
+            disabled={pending}
+            hitSlop={8}
+            onPress={() => {
+              close();
+              onEdit(shown);
+            }}
+            style={({ pressed }) => pressed && styles.pressed}>
+            <Text style={styles.hintLink}>Modifier ce projet ›</Text>
+          </Pressable>
+        </View>
+      ) : null}
       {asking ? (
         <View accessibilityRole="radiogroup" style={styles.question}>
           <Text style={styles.questionTitle}>Que devient l'argent mis de côté ?</Text>
@@ -184,6 +212,16 @@ export function DeleteGoalDialog({
 
 const styles = StyleSheet.create({
   pressed: { opacity: 0.6 },
+  hint: {
+    marginTop: 14,
+    gap: 4,
+    padding: 12,
+    borderRadius: radius.field,
+    backgroundColor: colors.field,
+  },
+  hintTitle: { ...type.labelStrong, color: colors.text },
+  hintBody: { ...type.label, color: colors.textSecondary },
+  hintLink: { ...type.labelStrong, color: colors.accent, paddingTop: 4 },
   question: { marginTop: 16, gap: 8 },
   questionTitle: { ...type.bodyStrong, color: colors.text },
   amount: { ...type.figure, color: colors.accent, marginTop: -4 },

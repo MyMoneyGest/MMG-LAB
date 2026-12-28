@@ -461,6 +461,11 @@ export function MenuModal({
         error={deleteError}
         onClose={closeDelete}
         onConfirm={(choice) => void confirmDelete(choice)}
+        onEdit={(goal) => {
+          // Déjà sur cet écran : fermer la fenêtre suffit.
+          if (currentKey === '/adjust-goal' && goal.id === currentGoalId) return;
+          go(() => router.push({ pathname: '/adjust-goal', params: { id: goal.id } }));
+        }}
       />
     </>
   );

@@ -11,9 +11,9 @@ import { backupFileName, buildBackup, parseBackup, type BackupFile } from './bac
 import {
   notificationPermissionState,
   requestNotificationPermission,
-  scheduleGoalReminders,
   scheduleNudges,
 } from './notifications';
+import { syncGoalReminders } from './reminder-sync';
 import { remainingAmount } from './plan';
 import { useStore } from './store';
 
@@ -117,10 +117,7 @@ export async function restoreBackup(backup: BackupFile): Promise<RestoredReminde
     await requestNotificationPermission();
     useStore.getState().setNotifPermissionAsked();
   }
-  for (const goal of useStore.getState().goals) {
-    const scheduled = await scheduleGoalReminders(goal);
-    useStore.getState().updateGoal(goal.id, scheduled);
-  }
+  for (const goal of useStore.getState().goals) await syncGoalReminders(goal.id);
   await scheduleNudges();
   if (!expectsReminders) return 'none';
   const permission = await notificationPermissionState();

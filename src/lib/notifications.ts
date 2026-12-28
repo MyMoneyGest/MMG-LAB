@@ -4,12 +4,14 @@ import { Platform } from 'react-native';
 import { DEFAULT_CURRENCY, formatMoney } from './currency';
 import {
   goalActivationDate,
+  cyclesToSchedule,
   goalSavingsMode,
   goalReminderHour,
   nextReminderFromCycles,
   normalizedReminderCycles,
   nudgeEnabled,
   remainingAmount,
+  remindersAhead,
   reminderAtForCycle,
   savedTotal,
   suggestedAmount,
@@ -219,7 +221,7 @@ export async function notificationPermissionState(): Promise<NotificationPermiss
  * Retourne leurs identifiants natifs éventuels.
  *
  * Chaque rappel annonce le montant que l'app affichera CE JOUR-LÀ si rien n'est
- * noté d'ici là, et non celui du jour de la programmation : trois rappels sont
+ * noté d'ici là, et non celui du jour de la programmation : plusieurs rappels sont
  * posés d'avance, et ils annonçaient tous le montant du premier. Tout versement,
  * report ou réglage reprogramme, donc le texte reste juste.
  */
@@ -250,8 +252,13 @@ export async function scheduleGoalReminders(goal: Goal): Promise<ScheduledGoalRe
     await ensureAndroidChannel(N);
     await ensureReminderActions(N);
     const currencyCode = useStore.getState().currencyCode ?? DEFAULT_CURRENCY;
+    const toSchedule = new Set(
+      cyclesToSchedule(goal, now, remindersAhead(useStore.getState().goals)).map(
+        (cycle) => cycle.id
+      )
+    );
     const scheduleCycle = async (cycle: ReminderCycle): Promise<ReminderCycle> => {
-      if (cycle.settledAt) return cycle;
+      if (!toSchedule.has(cycle.id)) return cycle;
       let scheduledCycle = cycle;
       const when = reminderAtForCycle(cycle);
       if (when > now) {
@@ -395,6 +402,8 @@ async function rescheduleNudges(): Promise<void> {
   for (const scheduled of fired) {
     track('nudge_shown', { goalId: scheduled.goalId, metadata: { trigger: scheduled.trigger } });
   }
+  // Ouvrir l'app les retire du téléphone : la cloche en garde le texte.
+  store.addPastNudges(fired);
   // Le dernier message arrivé attend sur la fiche du projet, que la personne
   // soit venue en le touchant ou en ouvrant l'app elle-même. « Regarde où tu en
   // es » n'a pas besoin de carte : la fiche le montre déjà.
@@ -482,11 +491,12 @@ async function rescheduleNudges(): Promise<void> {
       // Le texte avance d'un cran à chaque retour de la même étape : tiré au sort,
       // il se répétait. Le point de départ varie d'une personne à l'autre.
       const seed = hashSeed(`${installId}:${goal.id}:${nudge.step}`) + nudge.round;
+      const body = nudgeMessage(context, seed);
       try {
         const id = await N.scheduleNotificationAsync({
           content: {
             title: nudgeTitle(hashSeed(`${installId}:${nudge.at}`), nudge.step),
-            body: nudgeMessage(context, seed),
+            body,
             interruptionLevel: 'passive',
             data: {
               goalId: goal.id,
@@ -507,6 +517,7 @@ async function rescheduleNudges(): Promise<void> {
           trigger: nudge.trigger,
           step: nudge.step,
           goalId: goal.id,
+          body,
         });
       } catch {
         // Un message qui échoue n'empêche pas les autres.
@@ -561,10 +572,37 @@ export function addReminderReceivedListener(
   return () => subscription.remove();
 }
 
+/**
+ * Les rappels du mois que le téléphone a réellement en attente, projet par projet.
+ * `null` : on ne sait pas (web, erreur de lecture), donc on ne conclut rien.
+ */
+export async function scheduledReminderIds(): Promise<Map<string, Set<string>> | null> {
+  const N = getNotifications();
+  if (!N) return null;
+  try {
+    const byGoal = new Map<string, Set<string>>();
+    for (const { identifier, content } of await N.getAllScheduledNotificationsAsync()) {
+      const goalId = content.data?.goalId;
+      if (typeof goalId !== 'string' || content.data?.reminderKind === 'mid_cycle_nudge') continue;
+      byGoal.set(goalId, (byGoal.get(goalId) ?? new Set()).add(identifier));
+    }
+    return byGoal;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Retire les rappels à venir d'un projet : ceux que le projet connaît, et ceux
+ * que le téléphone garde pour lui. Un rappel posé juste avant une fermeture
+ * brutale n'est écrit nulle part, et sonnerait en double.
+ */
 export async function cancelGoalReminder(goal: Goal): Promise<void> {
   const N = getNotifications();
   if (!N) return;
+  const onPhone = (await scheduledReminderIds())?.get(goal.id) ?? [];
   const ids = [
+    ...onPhone,
     goal.notificationId,
     goal.followingNotificationId,
     ...(goal.reminderCycles ?? []).flatMap((cycle) => [
@@ -575,7 +613,9 @@ export async function cancelGoalReminder(goal: Goal): Promise<void> {
   ].filter(
     (id): id is string => Boolean(id)
   );
-  await Promise.all(ids.map((id) => N.cancelScheduledNotificationAsync(id).catch(() => {})));
+  await Promise.all(
+    [...new Set(ids)].map((id) => N.cancelScheduledNotificationAsync(id).catch(() => {}))
+  );
 }
 
 /** Retire uniquement une notification déjà affichée pour le cycle qui vient d'être soldé. */

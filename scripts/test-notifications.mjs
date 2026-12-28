@@ -132,7 +132,10 @@ assert.match(scheduleNudges, /channelId: NUDGE_CHANNEL_ID/, 'canal dédié');
 assert.match(scheduleNudges, /interruptionLevel: 'passive'/, 'passif sur iOS');
 assert.match(scheduleNudges, /reminderKind: 'mid_cycle_nudge'/);
 assert.match(scheduleNudges, /nudgeTrigger: nudge\.trigger/, 'déclencheur transmis dans les données');
-assert.match(scheduleNudges, /body: nudgeMessage\(context, seed\)/, 'corps tiré du pool qui tourne');
+assert.match(scheduleNudges, /const body = nudgeMessage\(context, seed\)/, 'corps tiré du pool qui tourne');
+// La cloche remontre le texte exact qui est parti.
+assert.match(scheduleNudges, /store\.addPastNudges\(fired\)/);
+assert.match(scheduleNudges, /goalId: goal\.id,\s*body,\s*\}\);/);
 assert.match(scheduleNudges, /nudge\.step\}`\) \+ nudge\.round/, 'une étape qui revient change de texte');
 assert.match(scheduleNudges, /title: nudgeTitle\(hashSeed\(/, 'titre varié');
 assert.doesNotMatch(scheduleNudges, /categoryIdentifier/, 'aucune action native');

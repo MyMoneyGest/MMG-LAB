@@ -19,6 +19,7 @@ import {
   RebalanceReview,
   NudgeRhythm,
   OpenNudge,
+  PastNudge,
   ScheduledNudge,
 } from './types';
 
@@ -59,6 +60,10 @@ interface MMGState {
   lastSeason?: string;
   /** Dernier petit point arrivé, tant que sa carte est à montrer sur le projet. */
   openNudge?: OpenNudge;
+  /** Petits points déjà arrivés, pour la cloche : les plus récents d'abord. */
+  pastNudges?: PastNudge[];
+  /** Messages déjà vus dans la cloche ou ouverts depuis le téléphone. */
+  readNotices?: string[];
   /**
    * Mesure d'usage autorisée sur ce téléphone. Vrai par défaut (intérêt légitime),
    * coupé depuis l'écran Confidentialité : l'opposition doit être aussi simple
@@ -130,6 +135,8 @@ interface MMGState {
   setNudgeRhythm: (rhythm: NudgeRhythm) => void;
   setNudgePlan: (plan: ScheduledNudge[]) => void;
   setOpenNudge: (nudge?: OpenNudge) => void;
+  addPastNudges: (nudges: readonly PastNudge[]) => void;
+  markNoticesRead: (ids: readonly string[]) => void;
   setLastSeason: (lastSeason: string) => void;
   /**
    * Remplace les données utilisateur par celles d'une sauvegarde.
@@ -151,6 +158,11 @@ interface MMGState {
  * sans borne finirait par peser sur le stockage local d'un téléphone.
  */
 const MAX_PENDING_EVENTS = 300;
+
+/** Deux mois de petits points, même au rythme le plus serré. */
+const MAX_PAST_NUDGES = 30;
+/** Large : un identifiant oublié rallumerait la cloche pour un message déjà vu. */
+const MAX_READ_NOTICES = 200;
 
 export const useStore = create<MMGState>()(
   persist(
@@ -263,6 +275,26 @@ export const useStore = create<MMGState>()(
 
       setOpenNudge: (openNudge) => set({ openNudge }),
 
+      addPastNudges: (nudges) => {
+        const known = get().pastNudges ?? [];
+        // Sans texte (posé par une version d'avant la cloche), rien à remontrer.
+        const added = nudges
+          .filter(({ id, body }) => body && !known.some((nudge) => nudge.id === id))
+          .map(({ id, at, step, goalId, body }) => ({ id, at, step, goalId, body }));
+        if (!added.length) return;
+        set({
+          pastNudges: [...added, ...known]
+            .sort((a, b) => (a.at < b.at ? 1 : -1))
+            .slice(0, MAX_PAST_NUDGES),
+        });
+      },
+
+      markNoticesRead: (ids) => {
+        const read = get().readNotices ?? [];
+        const added = ids.filter((id) => !read.includes(id));
+        if (added.length) set({ readNotices: [...read, ...added].slice(-MAX_READ_NOTICES) });
+      },
+
       setLastSeason: (lastSeason) => set({ lastSeason }),
 
       restoreUserData: (data) =>
@@ -284,6 +316,8 @@ export const useStore = create<MMGState>()(
           // appareil : on repart de zéro, la reprogrammation le reconstruira.
           nudgePlan: undefined,
           openNudge: undefined,
+          pastNudges: undefined,
+          readNotices: undefined,
         }),
 
       // Mesure coupée pendant un envoi : l'échec arrive après, on ne le garde pas.

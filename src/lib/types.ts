@@ -229,7 +229,12 @@ export interface ScheduledNudge {
   /** Absente sur un plan posé par une version ≤ 2.3.0. */
   step?: NudgeStep;
   goalId: string;
+  /** Texte envoyé, que la cloche remontre tel quel. Absent avant le 28/12/2026. */
+  body?: string;
 }
+
+/** Un petit point déjà arrivé, gardé pour la cloche. Ne quitte pas le téléphone. */
+export type PastNudge = Pick<ScheduledNudge, 'id' | 'at' | 'step' | 'goalId' | 'body'>;
 
 export const CATEGORY_LABELS: Record<GoalCategory, string> = {
   emergency: "Fonds d'urgence",

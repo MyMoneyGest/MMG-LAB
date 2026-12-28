@@ -352,13 +352,20 @@ export function reminderAtForCycle(cycle: ReminderCycle): Date {
 }
 
 /**
- * Migration paresseuse des anciens projets puis ajout de trois ancres d'avance.
+ * Rappels du mois posés d'avance pour un projet. Six et non plus trois (Patrick,
+ * 28/12/2026) : c'est le temps pendant lequel MMG écrit encore à quelqu'un qui
+ * n'ouvre plus du tout l'app.
+ */
+export const REMINDERS_AHEAD = 6;
+
+/**
+ * Migration paresseuse des anciens projets puis ajout des ancres d'avance.
  * Les anciens champs ne sont lus qu'ici ; les cycles deviennent ensuite la source de vérité.
  */
 export function normalizedReminderCycles(
   goal: Goal,
   now: Date = new Date(),
-  futureCount: number = 3
+  futureCount: number = REMINDERS_AHEAD
 ): ReminderCycle[] {
   let cycles = (goal.reminderCycles ?? []).map((cycle) => ({ ...cycle }));
   if (!cycles.length) {
@@ -394,11 +401,44 @@ export function normalizedReminderCycles(
     cursor = nextReminderAfter(cursor, goal.reminderDay, goalReminderHour(goal));
     const next = cycleFromAnchor(cursor);
     if (!cycles.some((cycle) => cycle.id === next.id)) cycles.push(next);
-    future += 1;
+    // Seul un mois à venir compte. Au retour d'une longue absence, les mois passés
+    // étaient comptés comme « d'avance » : il ne restait plus aucun rappel à poser.
+    // Écrit à l'envers pour qu'une date illisible fasse avancer la boucle.
+    if (!(cursor <= now)) future += 1;
   }
   return cycles.sort(
     (a, b) => new Date(a.anchorAt).getTime() - new Date(b.anchorAt).getTime()
   );
+}
+
+/**
+ * Combien de rappels poser d'avance par projet, selon le nombre de projets en cours.
+ *
+ * iOS ne garde que 64 notifications programmées par app et jette les autres sans
+ * le dire. On en réserve neuf aux petits points et à l'aperçu de test : jusqu'à
+ * neuf projets, chacun a ses six rappels ; au-delà, on les partage.
+ */
+export function remindersAhead(goals: readonly Goal[]): number {
+  const active = goals.filter((goal) => remainingAmount(goal) > 0).length;
+  return Math.max(1, Math.min(REMINDERS_AHEAD, Math.floor((64 - 9) / Math.max(1, active))));
+}
+
+/** Les rappels que le téléphone doit avoir pour ce projet, du plus proche au plus lointain. */
+export function cyclesToSchedule(
+  goal: Goal,
+  now: Date = new Date(),
+  ahead: number = REMINDERS_AHEAD
+): ReminderCycle[] {
+  if (remainingAmount(goal) <= 0) return [];
+  return normalizedReminderCycles(goal, now)
+    .filter((cycle) => !cycle.settledAt && reminderAtForCycle(cycle) > now)
+    .sort((a, b) => reminderAtForCycle(a).getTime() - reminderAtForCycle(b).getTime())
+    .slice(0, ahead);
+}
+
+/** Identifiant natif du rappel d'un cycle, report compris. */
+export function reminderIdOfCycle(cycle: ReminderCycle): string | undefined {
+  return cycle.postponedTo ? cycle.postponedNotificationId : cycle.anchorNotificationId;
 }
 
 export function nextReminderFromCycles(cycles: ReminderCycle[]): Date {
@@ -733,7 +773,7 @@ export function cyclesAfterReminderDayChange(
   const first = candidate > scheduleReference ? cycleFromAnchor(candidate) : kept;
   const rebuilt = [...pastOrDue, first];
   let cursor = new Date(first.anchorAt);
-  for (let index = 0; index < 3; index += 1) {
+  for (let index = 1; index < REMINDERS_AHEAD; index += 1) {
     cursor = nextReminderAfter(cursor, day, hour);
     rebuilt.push(cycleFromAnchor(cursor));
   }

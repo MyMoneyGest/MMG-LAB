@@ -66,7 +66,7 @@ assert.match(layout, /track\('reminder_opened'[\s\S]{0,120}source: 'in_app'/);
 // enregistre l'engagement, jamais la simple exposition (même règle que nudge_shown).
 assert.match(
   layout,
-  /if \(choice === 'ignore'\) return;\s*if \(!reminder\.isTest\) \{\s*track\('reminder_opened'/,
+  /if \(choice === 'ignore'\) return;[\s\S]{0,420}?if \(!reminder\.isTest\) \{\s*track\('reminder_opened'/,
   'fermer la fenêtre sans agir ne doit pas compter comme un rappel ouvert',
 );
 assert.match(actions, /state\.addBalanceSnapshot\(snapshot\);\s*track\('balance_confirmed'\);/s);

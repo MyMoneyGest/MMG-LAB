@@ -234,7 +234,7 @@ assert.equal((withdrawAction.match(/scheduleNudges\(\)/g) ?? []).length, 1);
 assert.match(withdrawAction, /return splitId;/);
 const recordAction = actions.match(/async function recordWithdrawal[\s\S]*?\n}/)?.[0];
 assert.ok(recordAction, 'recordWithdrawal doit exister');
-assert.match(recordAction, /await reschedule\(goal\.id\);/);
+assert.match(recordAction, /await syncGoalReminders\(goal\.id\);/);
 assert.doesNotMatch(recordAction, /scheduleNudges/);
 
 // --- Changer de régime à un toucher après un imprévu (suite de D3) -------------------

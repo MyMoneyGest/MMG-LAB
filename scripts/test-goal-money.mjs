@@ -162,7 +162,7 @@ assert.match(appDialog, /style=\{StyleSheet\.absoluteFill\}[\s\S]*?\/>\s*<Animat
 const actions = read('src/lib/actions.ts');
 const removeGoal = actions.slice(actions.indexOf('export async function removeGoal'));
 assert.match(removeGoal, /state\.deleteGoal\(goal\.id, carry\);/, 'suppression et reprise en un seul temps');
-assert.match(removeGoal, /if \(carry\) await reschedule\(carry\.goalId\);/);
+assert.match(removeGoal, /if \(carry\) await syncGoalReminders\(carry\.goalId\);/);
 assert.doesNotMatch(removeGoal, /contribution_logged/, 'une reprise n’est pas un versement pour la mesure');
 assert.match(
   removeGoal,

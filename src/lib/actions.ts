@@ -29,9 +29,9 @@ import {
   hasNotificationPermission,
   notificationPermissionState,
   requestNotificationPermission,
-  scheduleGoalReminders,
   scheduleNudges,
 } from './notifications';
+import { renewReminders, syncGoalReminders } from './reminder-sync';
 import { newGoalId, useStore } from './store';
 import { Contribution, Goal, GoalCategory, NudgeRhythm, PlanFields, SavingsMode, SavingsRhythm } from './types';
 import type { RebalanceReason } from './types';
@@ -80,10 +80,7 @@ export async function changeLocale(
   } else {
     state.setLocale({ country, currencyCode });
   }
-  for (const goal of useStore.getState().goals) {
-    const scheduled = await scheduleGoalReminders(goal);
-    useStore.getState().updateGoal(goal.id, scheduled);
-  }
+  for (const goal of useStore.getState().goals) await syncGoalReminders(goal.id);
   await scheduleNudges();
 }
 
@@ -122,8 +119,7 @@ export async function createGoal(input: NewGoalInput): Promise<Goal> {
   const notifPermission = await notificationPermissionState();
 
   state.addGoal(goal);
-  const scheduled = await scheduleGoalReminders(goal);
-  state.updateGoal(goal.id, scheduled);
+  await syncGoalReminders(goal.id);
   await scheduleNudges();
 
   track('goal_created', {
@@ -140,13 +136,6 @@ export async function createGoal(input: NewGoalInput): Promise<Goal> {
     },
   });
   return goal;
-}
-
-async function reschedule(goalId: string): Promise<void> {
-  const goal = useStore.getState().goals.find((g) => g.id === goalId);
-  if (!goal) return;
-  const scheduled = await scheduleGoalReminders(goal);
-  useStore.getState().updateGoal(goalId, scheduled);
 }
 
 /**
@@ -189,7 +178,7 @@ export async function confirmContribution(
     skippedRegularReminderAt: undefined,
     canIgnoreCurrentReminder: false,
   });
-  await reschedule(goal.id);
+  await syncGoalReminders(goal.id);
   await scheduleNudges();
   // Le test modifie bien le plan, mais n'alimente pas la mesure de rétention.
   if (source !== 'test_notification') {
@@ -242,7 +231,7 @@ export async function logSmallAmount(goal: Goal, amount: number): Promise<Contri
     normalizeMoney(amount, state.currencyCode),
     'surplus'
   );
-  await reschedule(goal.id);
+  await syncGoalReminders(goal.id);
   await scheduleNudges();
   track('contribution_logged', {
     goalId: goal.id,
@@ -287,7 +276,7 @@ async function removeContributionsHonestly(
       ? { targetDate: change.before.targetDate, plannedMonthly: change.before.plannedMonthly }
       : {}),
   });
-  await reschedule(goalId);
+  await syncGoalReminders(goalId);
 }
 
 /**
@@ -380,7 +369,7 @@ async function recordWithdrawal(
       ),
     });
   }
-  await reschedule(goal.id);
+  await syncGoalReminders(goal.id);
   track('contribution_logged', {
     goalId: goal.id,
     metadata: {
@@ -449,7 +438,7 @@ export async function reconcileGlobalBalance(
   }
   state.addBalanceSnapshot(snapshot);
   track('balance_confirmed');
-  for (const goal of state.goals) await reschedule(goal.id);
+  for (const goal of state.goals) await syncGoalReminders(goal.id);
   await scheduleNudges();
   const updatedGoals = useStore.getState().goals;
   const { budget, currencyCode } = useStore.getState();
@@ -489,7 +478,7 @@ export async function applyGlobalRebalance(
       ...(keepsFixedMonthly ? { plannedMonthly: item.proposedMonthly } : null),
     });
   }
-  for (const item of proposal.goals) await reschedule(item.goalId);
+  for (const item of proposal.goals) await syncGoalReminders(item.goalId);
   await scheduleNudges();
   clearGlobalRebalanceReview();
   track('rebalance_decided', { metadata: { choice: 'applied' } });
@@ -516,7 +505,7 @@ export async function postponeReminder(
     canIgnoreCurrentReminder: false,
     skippedRegularReminderAt: undefined,
   });
-  await reschedule(goal.id);
+  await syncGoalReminders(goal.id);
   await scheduleNudges();
   if (options.source !== 'test_notification') {
     track('reminder_postponed', { goalId: goal.id, metadata: { goalId: goal.id } });
@@ -551,7 +540,7 @@ export async function changeReminderDay(
     canIgnoreCurrentReminder: false,
     skippedRegularReminderAt: undefined,
   });
-  await reschedule(goal.id);
+  await syncGoalReminders(goal.id);
   await scheduleNudges();
 }
 
@@ -574,6 +563,8 @@ export async function changeNudgeRhythm(
     }
   }
   useStore.getState().setNudgeRhythm(rhythm);
+  // La permission vient peut-être d'être donnée : les rappels du mois suivent.
+  await renewReminders();
   await scheduleNudges();
   return { ok: true };
 }
@@ -595,7 +586,7 @@ export async function removeGoal(goal: Goal, keepOnGoalId?: string): Promise<voi
       : undefined;
   state.deleteGoal(goal.id, carry);
   // Le projet qui reprend la somme a un plan plus léger : ses rappels suivent.
-  if (carry) await reschedule(carry.goalId);
+  if (carry) await syncGoalReminders(carry.goalId);
   await scheduleNudges();
   track('goal_deleted', { goalId: goal.id, metadata: { goalId: goal.id } });
 }

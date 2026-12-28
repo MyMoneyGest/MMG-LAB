@@ -66,6 +66,21 @@ export function WalletIcon({ color }: { color: string }) {
   );
 }
 
+/** Une cloche : les messages reçus. */
+export function BellIcon({ color }: { color: string }) {
+  return (
+    <Svg width={SIZE} height={SIZE} viewBox="0 0 24 24" fill="none">
+      <Path
+        d="M6 10a6 6 0 0 1 12 0c0 4.5 1.8 6.2 1.8 6.2H4.2S6 14.5 6 10Z"
+        stroke={color}
+        strokeWidth={STROKE}
+        strokeLinejoin="round"
+      />
+      <Path d="M10 19.5a2.2 2.2 0 0 0 4 0" stroke={color} strokeWidth={STROKE} strokeLinecap="round" />
+    </Svg>
+  );
+}
+
 export function ClockIcon({ color }: { color: string }) {
   return (
     <Svg width={SIZE} height={SIZE} viewBox="0 0 24 24" fill="none">

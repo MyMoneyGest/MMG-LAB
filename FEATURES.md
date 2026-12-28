@@ -323,6 +323,24 @@ Dernière mise à jour : 2026-08-11 (Claude Code).
   **Fait** ouvre la saisie du montant réel, puisque aucune mensualité n'existe à confirmer.
 - **Mode libre** : le rappel ne contient aucun faux montant nul. Il invite à saisir ce qui
   convient aujourd'hui ; les surplus déjà enregistrés peuvent être rappelés sans culpabiliser.
+- **Six rappels d'avance, renouvelés à chaque ouverture** (Patrick, 28/12/2026) : chaque projet a
+  ses propres rappels, posés six mois à l'avance (trois avant). À chaque passage au premier plan,
+  `renewReminders` compare avec ce que le téléphone a vraiment en attente et complète les projets
+  auxquels il en manque. Avant, rien ne les renouvelait sans un geste sur le plan : après trois
+  mois sans rien noter, plus aucun rappel. Couvre aussi les notifications refusées puis autorisées,
+  et le retour après une longue absence (les mois passés étaient comptés comme « d'avance »).
+  iOS ne garde que 64 notifications par app : au-delà de neuf projets, les rappels se partagent
+  (`remindersAhead`). Toute écriture passe par `src/lib/reminder-sync.ts`, un projet à la fois, et
+  recommence si le projet a changé entre-temps : un « Fait » touché dans la notification ne peut
+  pas être effacé par le renouvellement.
+- **La cloche** (Patrick, 28/12/2026) : à gauche du M, sur « Mes projets » et sur la fiche d'un projet
+  unique. Elle compte ce qui a été **manqué** (ni noté, ni ouvert depuis le téléphone, ni vu) et
+  ouvre `/notifications` : les rappels et petits points des 60 derniers jours. Les rappels se lisent
+  dans les cycles du projet, donc sans pouvoir contredire la fiche ; les petits points gardent le
+  texte envoyé (`pastNudges`, sur le téléphone seulement, absent des sauvegardes). Aucun montant :
+  deux rappels manqués ne font pas une dette. L'écran dit aussi quand les notifications sont coupées,
+  avec le bouton pour les activer. Rien n'est ajouté à la mesure.
+  **Où** : `src/lib/notices.ts`, `src/components/notice-bell.tsx`, `src/app/notifications.tsx`.
 - **Test caché retiré (28/12/2026)** : l'appui long sur le **M** ne programme plus de rappel test,
   dans aucune version. Le M ouvre le menu ou reste un élément de marque.
 - **Message contextuel** : les surplus du cycle sont additionnés dans le rappel d'ancre
@@ -431,6 +449,10 @@ Dernière mise à jour : 2026-08-11 (Claude Code).
 - **Où** : `src/components/menu-modal.tsx`, `src/components/app-dialog.tsx`,
   `src/components/delete-goal-dialog.tsx`, `src/lib/goal-money.ts`,
   `src/lib/use-goal-deletion.ts`, `src/components/app-header.tsx` et `src/app/goal/[id].tsx`.
+- **Changer de projet sans le supprimer** (Patrick, 28/12/2026) : avant la question sur l'argent, la
+  fenêtre de suppression rappelle qu'il suffit de renommer le projet, avec un lien vers « Ajuster ».
+  Pas pour un projet atteint. « Ajuster » permet maintenant de changer aussi le **type** : l'icône et
+  la couleur en viennent. Un nom d'origine suit le type, un nom choisi n'est jamais remplacé.
 
 ## 11. Exemple et pages légales
 

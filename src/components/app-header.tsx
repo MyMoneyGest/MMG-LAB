@@ -6,6 +6,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { colors, fonts } from '@/constants/theme';
 import { useStore } from '@/lib/store';
 import { MenuModal } from './menu-modal';
+import { NoticeBell } from './notice-bell';
 import { TipTarget } from './screen-tips';
 
 export function AppHeader({
@@ -57,6 +58,7 @@ export function AppHeader({
             {userName ? `${userName} ✨` : 'Bonjour ✨'}
           </Text>
         </View>
+        <NoticeBell />
         <TipTarget tip="menu">
           <Pressable
             accessibilityRole="button"

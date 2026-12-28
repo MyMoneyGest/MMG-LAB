@@ -1,6 +1,6 @@
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { AppState, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { ActionLoadingOverlay } from '@/components/action-loading-overlay';
 import { AppDialog } from '@/components/app-dialog';
@@ -119,7 +119,7 @@ export default function GoalScreen() {
     notificationAction?: 'done' | 'edit' | 'postpone';
     notificationIsTest?: string;
     responseKey?: string;
-    feedback?: 'created' | 'adjusted' | 'renamed' | 'deleted';
+    feedback?: 'created' | 'adjusted' | 'renamed' | 'retyped' | 'deleted';
     feedbackId?: string;
     feedbackName?: string;
     /** Ce que la personne a dit de l'argent du projet supprimé. */
@@ -231,6 +231,12 @@ export default function GoalScreen() {
             title: 'Plan mis à jour',
             detail: 'Les montants et les prochains rappels ont été recalculés.',
           }
+        : routeFeedback === 'retyped'
+        ? {
+            key: feedbackId,
+            title: 'Type de projet modifié',
+            detail: "Son icône et sa couleur changent partout dans l'app.",
+          }
         : {
             key: feedbackId,
             ...deletionMessage(feedbackName ?? 'Le projet', feedbackAnswer, goal?.name),
@@ -240,7 +246,16 @@ export default function GoalScreen() {
 
   useEffect(() => {
     if (!notificationsSupported) return; // web : pas de rappels, pas de bannière
-    hasNotificationPermission().then((granted) => setNotifBlocked(!granted));
+    const check = () =>
+      hasNotificationPermission()
+        .then((granted) => setNotifBlocked(!granted))
+        .catch(() => {});
+    void check();
+    // Autorisées depuis les réglages : la bannière s'efface au retour.
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state === 'active') void check();
+    });
+    return () => subscription.remove();
   }, []);
 
   const performConfirm = async (

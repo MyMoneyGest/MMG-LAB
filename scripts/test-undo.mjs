@@ -134,7 +134,7 @@ const smallAmounts = read('src/components/small-amounts.tsx');
 const honest = actions.match(/async function removeContributionsHonestly[\s\S]*?\n}/)?.[0];
 assert.ok(honest, 'le chemin unique de retrait doit exister');
 assert.match(honest, /reopenCyclesSettledBy\(goal\.reminderCycles, contributionIds\)/);
-assert.match(honest, /await reschedule\(goalId\)/, 'les rappels sont reprogrammés depuis l’état rouvert');
+assert.match(honest, /await syncGoalReminders\(goalId\)/, 'les rappels sont reprogrammés depuis l’état rouvert');
 assert.doesNotMatch(honest, /track\(/, 'rien n’est tracé : le geste a été compté quand il a été noté');
 assert.match(honest, /if \(contributions\.length === goal\.contributions\.length\) return;/, 'un identifiant inconnu ne fait rien');
 // Pas de liste vide inventée aux anciens projets sans cycles.

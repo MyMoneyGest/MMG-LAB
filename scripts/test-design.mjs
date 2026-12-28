@@ -206,7 +206,7 @@ assert.match(menu, /tone=\{pendingRestore \? 'danger' : 'info'\}/);
 assert.match(menu, /onConfirm=\{\(\) => void \(pendingRestore \? confirmRestore\(\) : startPick\(\)\)\}/);
 // Et les rappels sont reprogrammés après coup, sinon le plan restauré
 // n'émettrait plus jamais la moindre notification.
-assert.match(backupIo, /scheduleGoalReminders\(goal\)/);
+assert.match(backupIo, /await syncGoalReminders\(goal\.id\)/);
 assert.match(backupIo, /await scheduleNudges\(\);/);
 // Sur un téléphone neuf, la permission n'a jamais été demandée : sans cette
 // demande, les rappels « reprogrammés » ne sonnaient pas (iPhone, 25/12/2026).
@@ -247,7 +247,7 @@ for (const [label, key] of [
 }
 assert.match(actions, /state\.setLocale\(\{ country, currencyCode \}\)/);
 assert.match(actions, /state\.convertLocale\(\{ country, currencyCode, rate: conversionRate \}\)/);
-assert.match(actions, /scheduleGoalReminders\(goal\)/);
+assert.match(actions, /goals\) await syncGoalReminders\(goal\.id\);/);
 
 // Le choix guidé/libre n'est plus un écran séparé : un bascule inline sur
 // l'écran 2 (jour de rappel) remplace l'ancien /onboarding/mode.
@@ -542,7 +542,7 @@ assert.doesNotMatch(adjustGoal, /restent inchangés/);
 // Une erreur se lit aussi à côté du bouton, pas seulement sous un champ hors de vue.
 assert.match(adjustGoal, /accessibilityRole="alert" style=\{styles\.saveError\}/);
 // Renommer n'annonce pas un recalcul qui n'a pas eu lieu.
-assert.match(adjustGoal, /feedback: planChanged \? 'adjusted' : 'renamed'/);
+assert.match(adjustGoal, /feedback: planChanged \? 'adjusted' : nameChanged \? 'renamed' : 'retyped'/);
 assert.match(adjustGoal, /label="Nouveau montant cible"/);
 assert.match(adjustGoal, /label="Nouvelle date cible"/);
 assert.match(adjustGoal, /label="Jour de rappel \(1 à 28\)"/);
@@ -723,7 +723,7 @@ assert.match(newGoal, /pas tout ton argent/);
 // d'en semer partout — un écran couvert de « i » dit que rien n'est clair.
 const helpDotCount = (src) => (src.match(/<HelpDot/g) ?? []).length;
 assert.equal(helpDotCount(newGoal) + helpDotCount(goal), 2, 'deux bulles, pas plus');
-assert.match(goal, /feedback\?: 'created' \| 'adjusted' \| 'renamed' \| 'deleted'/);
+assert.match(goal, /feedback\?: 'created' \| 'adjusted' \| 'renamed' \| 'retyped' \| 'deleted'/);
 assert.doesNotMatch(goal, /Alert\.alert|\bAlert\b/);
 
 assert.match(menu, /justifyContent: 'flex-end'/);

@@ -27,6 +27,8 @@ import {
   scheduleNudges,
   takePresentedReminders,
 } from '@/lib/notifications';
+import { reminderNoticeId } from '@/lib/notices';
+import { renewReminders } from '@/lib/reminder-sync';
 import { useRestoreReport } from '@/lib/restore-report';
 import { useStore } from '@/lib/store';
 
@@ -106,8 +108,9 @@ function RootNavigation() {
     else return useStore.persist.onFinishHydration(() => void send());
   }, [country, currencyCode]);
 
-  // Repart de cette ouverture et reprogramme tous les petits points à chaque
-  // passage au premier plan : on n'écrit pas à quelqu'un qui vient de venir. Trace aussi, une fois,
+  // Complète les rappels du mois de tous les projets, puis repart de cette
+  // ouverture et reprogramme tous les petits points, à chaque passage au premier
+  // plan : on n'écrit pas à quelqu'un qui vient de venir. Trace aussi, une fois,
   // ceux dont l'heure est passée depuis la dernière fois.
   useEffect(() => {
     const refresh = async () => {
@@ -118,6 +121,7 @@ function RootNavigation() {
       // rien : un échec laisse simplement la file en place.
       void flushPendingEvents();
       void forwardLastCrash();
+      await renewReminders();
       await scheduleNudges();
     };
     void refresh();
@@ -138,6 +142,10 @@ function RootNavigation() {
           const cycle = reminder.cycleId
             ? goal?.reminderCycles?.find((candidate) => candidate.id === reminder.cycleId)
             : undefined;
+          // Ouvert depuis le téléphone : la cloche ne le comptera pas comme manqué.
+          useStore
+            .getState()
+            .markNoticesRead([cycle ? reminderNoticeId(goalId, cycle) : notificationId]);
           if (!goal || cycle?.settledAt) return;
           setPendingReminders((current) =>
             current.filter((reminder) => reminder.notificationId !== notificationId)
@@ -252,7 +260,13 @@ function RootNavigation() {
     const reminder = pendingReminders[0];
     if (!reminder) return;
     setPendingReminders((current) => current.slice(1));
+    // « Fermer pour le moment » le laisse dans la cloche, encore à voir.
     if (choice === 'ignore') return;
+    const cycle = useStore
+      .getState()
+      .goals.find((goal) => goal.id === reminder.goalId)
+      ?.reminderCycles?.find((candidate) => candidate.id === reminder.cycleId);
+    if (cycle) useStore.getState().markNoticesRead([reminderNoticeId(reminder.goalId, cycle)]);
     if (!reminder.isTest) {
       track('reminder_opened', {
         goalId: reminder.goalId,

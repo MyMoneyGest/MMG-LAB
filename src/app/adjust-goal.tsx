@@ -1,6 +1,6 @@
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
-import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useRef, useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { ActionLoadingOverlay } from '@/components/action-loading-overlay';
 import { AppHeader } from '@/components/app-header';
@@ -21,11 +21,19 @@ import {
   savedTotal,
   suggestedAmount,
 } from '@/lib/plan';
-import { scheduleGoalReminders, scheduleNudges } from '@/lib/notifications';
+import { scheduleNudges } from '@/lib/notifications';
+import { syncGoalReminders } from '@/lib/reminder-sync';
 import { useStore } from '@/lib/store';
 import { useGoalDeletion } from '@/lib/use-goal-deletion';
 import { waitForMinimumLoading } from '@/lib/timing';
-import { MAX_GOAL_NAME_LENGTH, type Goal, type SavingsRhythm } from '@/lib/types';
+import {
+  CATEGORY_EMOJI,
+  CATEGORY_LABELS,
+  MAX_GOAL_NAME_LENGTH,
+  type Goal,
+  type GoalCategory,
+  type SavingsRhythm,
+} from '@/lib/types';
 import { useMoney } from '@/lib/use-money';
 
 const RHYTHMS: { key: SavingsRhythm; label: string }[] = [
@@ -33,6 +41,8 @@ const RHYTHMS: { key: SavingsRhythm; label: string }[] = [
   { key: 'progressive', label: 'Progressif' },
   { key: 'regressive', label: 'Régressif' },
 ];
+
+const CATEGORIES = Object.keys(CATEGORY_LABELS) as GoalCategory[];
 
 export default function AdjustGoalScreen() {
   const { currency, currencyCode, money, amountInput } = useMoney();
@@ -43,6 +53,8 @@ export default function AdjustGoalScreen() {
   const updateGoal = useStore((state) => state.updateGoal);
 
   const [name, setName] = useState(goal?.name ?? '');
+  const [category, setCategory] = useState<GoalCategory>(goal?.category ?? 'other');
+  const scrollRef = useRef<ScrollView | null>(null);
   const [target, setTarget] = useState(goal ? amountInput(String(goal.targetAmount)) : '');
   const [targetDate, setTargetDate] = useState<Date | null>(
     goal ? new Date(goal.targetDate) : null
@@ -106,15 +118,33 @@ export default function AdjustGoalScreen() {
   const nextPeak = previewGoal ? peakScheduledAmount(previewGoal, now, currencyCode) : null;
   const cleanName = tidyText(name);
   const nameChanged = cleanName !== goal.name;
+  const categoryChanged = category !== goal.category;
   const planChanged =
     parsedTarget !== goal.targetAmount ||
     (parsedDate ? parsedDate.toISOString() !== goal.targetDate : true) ||
     reminderDayText !== String(goal.reminderDay) ||
     (!freeMode && rhythm !== (goal.rhythm ?? 'stable'));
-  const hasChanges = nameChanged || planChanged;
+  const hasChanges = nameChanged || categoryChanged || planChanged;
+  /** Un nom d'origine (« Déménagement ») suit le type ; un nom choisi reste. */
+  const chooseCategory = (next: GoalCategory) => {
+    if (next !== 'other' && (!cleanName || cleanName === CATEGORY_LABELS[category])) {
+      setName(CATEGORY_LABELS[next]);
+      setError(null);
+    }
+    setCategory(next);
+  };
   const comparisons = [
     ...(nameChanged
       ? [{ label: 'Nom du projet', before: goal.name, after: cleanName || 'À compléter' }]
+      : []),
+    ...(categoryChanged
+      ? [
+          {
+            label: 'Type de projet',
+            before: `${CATEGORY_EMOJI[goal.category] ?? CATEGORY_EMOJI.other} ${CATEGORY_LABELS[goal.category] ?? CATEGORY_LABELS.other}`,
+            after: `${CATEGORY_EMOJI[category]} ${CATEGORY_LABELS[category]}`,
+          },
+        ]
       : []),
     {
       label: 'Montant cible',
@@ -173,6 +203,7 @@ export default function AdjustGoalScreen() {
     try {
       updateGoal(goal.id, {
         name: cleanName,
+        category,
         targetAmount: parsedTarget!,
         targetDate: parsedDate!.toISOString(),
         rhythm,
@@ -182,8 +213,7 @@ export default function AdjustGoalScreen() {
       if (reminderDay !== goal.reminderDay) {
         await changeReminderDay(updated, reminderDay);
       } else {
-        const scheduled = await scheduleGoalReminders(updated);
-        updateGoal(goal.id, scheduled);
+        await syncGoalReminders(goal.id);
         // Le nom est écrit DANS les notifications déjà posées. Les rappels
         // viennent d'être refaits ; sans cette ligne, les petits points
         // continueraient d'appeler le projet par son ancien nom.
@@ -198,8 +228,8 @@ export default function AdjustGoalScreen() {
         params: {
           id: goal.id,
           // « Les montants ont été recalculés » serait faux après un simple
-          // changement de nom.
-          feedback: planChanged ? 'adjusted' : 'renamed',
+          // changement de nom ou de type.
+          feedback: planChanged ? 'adjusted' : nameChanged ? 'renamed' : 'retyped',
           feedbackId: String(Date.now()),
         },
       });
@@ -210,7 +240,7 @@ export default function AdjustGoalScreen() {
   };
 
   return (
-    <Screen>
+    <Screen scrollRef={scrollRef}>
       <AppHeader
         showBack
         currentGoalId={goal.id}
@@ -241,6 +271,27 @@ export default function AdjustGoalScreen() {
           maxLength={MAX_GOAL_NAME_LENGTH}
           error={error?.startsWith('Donne un nom') ? error : null}
         />
+        {/* Le nom seul ne suffisait pas pour changer de projet : l'icône et la
+            couleur viennent du type, qui ne se modifiait nulle part. */}
+        <Text style={styles.fieldLabel}>
+          Type de projet : <Text style={styles.categoryName}>{CATEGORY_LABELS[category]}</Text>
+        </Text>
+        <View accessibilityRole="radiogroup" style={styles.categories}>
+          {CATEGORIES.map((option) => {
+            const selected = category === option;
+            return (
+              <Pressable
+                key={option}
+                accessibilityRole="radio"
+                accessibilityLabel={CATEGORY_LABELS[option]}
+                accessibilityState={{ checked: selected }}
+                onPress={() => chooseCategory(option)}
+                style={[styles.category, selected && styles.rhythmSelected]}>
+                <Text style={styles.categoryEmoji}>{CATEGORY_EMOJI[option]}</Text>
+              </Pressable>
+            );
+          })}
+        </View>
         <Field
           label="Nouveau montant cible"
           value={target}
@@ -377,6 +428,8 @@ export default function AdjustGoalScreen() {
         error={deleteError}
         onClose={closeDelete}
         onConfirm={(choice) => void confirmDelete(choice)}
+        // On est déjà sur l'écran qui modifie : le nom est en haut.
+        onEdit={() => scrollRef.current?.scrollTo({ y: 0, animated: true })}
       />
     </Screen>
   );
@@ -397,6 +450,19 @@ const styles = StyleSheet.create({
   savedLabel: { fontSize: 13, fontWeight: '700', color: colors.textSecondary },
   savedValue: { fontSize: 16, fontWeight: '800', color: colors.text },
   fieldLabel: { fontSize: 14, fontWeight: '700', color: colors.text, marginBottom: 7 },
+  categoryName: { color: colors.accent },
+  categories: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 14 },
+  category: {
+    width: 46,
+    height: 46,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radius.field,
+    backgroundColor: colors.card,
+  },
+  categoryEmoji: { fontSize: 20 },
   rhythms: { flexDirection: 'row', gap: 7 },
   rhythm: {
     flex: 1,
