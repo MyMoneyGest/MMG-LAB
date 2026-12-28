@@ -272,7 +272,8 @@ export function undoMessage(
   planChanged: boolean = false
 ): string {
   if (gesture.kind === 'balance') {
-    const who = gesture.parts.length > 1 ? 'Chaque projet retrouvera' : 'Ton projet retrouvera';
+    const who =
+      gesture.parts.length > 1 ? 'Chaque projet retrouvera' : `« ${gesture.parts[0].name} » retrouvera`;
     const what = planChanged ? "son montant et son échéance d'avant" : "son montant d'avant";
     return `${who} ${what}, et ce que tu as noté depuis reste compté. Le total reviendra à ${glance(totalAfter)}.`;
   }

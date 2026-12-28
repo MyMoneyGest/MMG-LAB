@@ -9,9 +9,9 @@ import Animated, {
 
 import { fonts, colors, radius, type } from '@/constants/theme';
 import {
+  balanceShares,
   reviewBalance,
   reviewMessage,
-  splitBalance,
   surplusMessage,
   surplusOptions,
 } from '@/lib/balance';
@@ -23,7 +23,7 @@ import { useMoney } from '@/lib/use-money';
 import { RadioOption } from './radio-option';
 import { Button, Field, KeyboardSafeScrollView, dismissKeyboard } from './ui';
 
-// Le solde réel. Un nouveau solde s'enregistre d'un geste ; la fenêtre ne demande
+// Le solde réel d'UN projet : celui de la page ouverte. Un nouveau solde s'enregistre d'un geste ; la fenêtre ne demande
 // quelque chose que dans deux cas (Patrick, 28/12/2026) : un écart énorme, qui
 // ressemble à une faute de frappe, ou de l'argent en plus qui pourrait servir à un
 // autre projet. Dépasser son objectif n'en est pas un : c'est une information, et la
@@ -38,15 +38,14 @@ const SURPLUS_CHOICES: readonly SurplusChoice[] = ['keep', 'share'];
 export function BalanceModal({
   visible,
   goals: currentGoals,
-  estimatedBalance,
-  lastConfirmedAt,
+  goalId,
   onConfirm,
   onClose,
 }: {
   visible: boolean;
   goals: readonly Goal[];
-  estimatedBalance: number;
-  lastConfirmedAt?: string;
+  /** Le projet de la page : le montant écrit est le sien, pas un total. */
+  goalId: string;
   onConfirm: (amount: number, surplus: SurplusChoice) => Promise<void> | void;
   onClose: () => void;
 }) {
@@ -56,17 +55,18 @@ export function BalanceModal({
   const [saving, setSaving] = useState(false);
   const [review, setReview] = useState<BalanceReview | null>(null);
   const [choice, setChoice] = useState<SurplusChoice | null>(null);
-  // Les projets et l'estimation tels qu'à l'ouverture : relus pendant l'enregistrement,
-  // « avant » deviendrait « après » sous les yeux de la personne.
-  const [opened, setOpened] = useState({ goals: currentGoals, estimatedBalance, lastConfirmedAt });
-  const { goals } = opened;
+  // Les projets tels qu'à l'ouverture : relus pendant l'enregistrement, « avant »
+  // deviendrait « après » sous les yeux de la personne.
+  const [goals, setGoals] = useState(currentGoals);
+  const goal = goals.find((candidate) => candidate.id === goalId);
+  const several = goals.length > 1;
   const cardOpacity = useSharedValue(1);
   const cardStyle = useAnimatedStyle(() => ({ opacity: cardOpacity.get() }));
 
   const [wasVisible, setWasVisible] = useState(visible);
   if (visible !== wasVisible) {
     setWasVisible(visible);
-    if (visible) setOpened({ goals: currentGoals, estimatedBalance, lastConfirmedAt });
+    if (visible) setGoals(currentGoals);
   }
 
   useEffect(() => {
@@ -104,7 +104,7 @@ export function BalanceModal({
       setError(`Entre un solde valide, même s’il est de ${money(0)}.`);
       return;
     }
-    const toAsk = reviewBalance(goals, opened.estimatedBalance, amount, currencyCode);
+    const toAsk = reviewBalance(goals, goalId, amount, currencyCode);
     if (toAsk) await goTo(toAsk);
     else await save(amount, 'keep');
   };
@@ -133,6 +133,7 @@ export function BalanceModal({
                   <Check
                     review={review}
                     goals={goals}
+                    goalId={goalId}
                     choice={choice}
                     saving={saving}
                     onChoose={setChoice}
@@ -141,23 +142,27 @@ export function BalanceModal({
                   />
                 ) : (
                   <>
-                    <Text style={styles.title}>Combien as-tu réellement de côté ?</Text>
+                    <Text style={styles.title}>
+                      {several && goal
+                        ? `Combien as-tu réellement de côté pour « ${goal.name} » ?`
+                        : 'Combien as-tu réellement de côté ?'}
+                    </Text>
                     <Text style={styles.body}>
-                      {goals.length > 1
-                        ? 'Indique le total, tous projets confondus. Tes objectifs ne changent pas : MMG recale ta progression et ton rythme.'
-                        : 'Ton objectif ne change pas : MMG recale ta progression et ton rythme.'}
+                      {several
+                        ? 'Seulement pour ce projet : le cercle affichera ce montant. Ton objectif et tes autres projets ne changent pas.'
+                        : 'Le cercle affichera ce montant. Ton objectif ne change pas.'}
                     </Text>
                     <View style={styles.estimateCard}>
                       <Text style={styles.estimateLabel}>Estimation actuelle</Text>
-                      <Text style={styles.estimateValue}>{money(opened.estimatedBalance)}</Text>
-                      {opened.lastConfirmedAt ? (
+                      <Text style={styles.estimateValue}>{money(goal ? savedTotal(goal) : 0)}</Text>
+                      {goal?.balanceConfirmedAt ? (
                         <Text style={styles.estimateDate}>
-                          Dernière confirmation : {formatDate(opened.lastConfirmedAt)}
+                          Dernière confirmation : {formatDate(goal.balanceConfirmedAt)}
                         </Text>
                       ) : null}
                     </View>
                     <Field
-                      label="Solde réel global"
+                      label={several ? 'Solde réel de ce projet' : 'Solde réel'}
                       value={value}
                       onChangeText={(text) => {
                         setValue(amountInput(text));
@@ -200,6 +205,7 @@ export function BalanceModal({
 function Check({
   review,
   goals,
+  goalId,
   choice,
   saving,
   onChoose,
@@ -208,6 +214,7 @@ function Check({
 }: {
   review: BalanceReview;
   goals: readonly Goal[];
+  goalId: string;
   choice: SurplusChoice | null;
   saving: boolean;
   onChoose: (choice: SurplusChoice) => void;
@@ -218,8 +225,8 @@ function Check({
   const { gap, surplus, amount } = review;
   const options = surplus ? surplusOptions(surplus, money) : null;
   const waiting = options !== null && choice === null;
-  const shares = splitBalance(goals, amount, choice ?? 'keep', currencyCode);
-  const only = goals.length === 1 ? goals[0] : null;
+  const shares = balanceShares(goals, goalId, amount, choice ?? 'keep', currencyCode);
+  const only = surplus ? null : goals.find((goal) => goal.id === goalId);
 
   return (
     <>
@@ -251,11 +258,11 @@ function Check({
         </View>
       ) : null}
 
-      {/* Projet par projet, une fois la réponse donnée : ce qu'on avait, ce qu'on aura,
-          et l'objectif, qui n'a pas bougé. */}
+      {/* Les projets qui changent, une fois la réponse donnée : ce qu'on avait, ce qu'on
+          aura, et l'objectif, qui n'a pas bougé. */}
       {!only && !waiting ? (
         <View accessibilityLiveRegion="polite" style={styles.rows}>
-          {goals.map((goal) => (
+          {goals.filter((goal) => shares[goal.id] !== undefined).map((goal) => (
             <View key={goal.id} accessible style={styles.row}>
               <Text numberOfLines={2} style={styles.rowName}>
                 {goal.name}
@@ -268,13 +275,6 @@ function Check({
               </View>
             </View>
           ))}
-          {choice === 'share' ? null : (
-            <Text style={styles.basis}>
-              {goals.some((goal) => savedTotal(goal) > 0)
-                ? 'Réparti selon ce que chaque projet avait déjà.'
-                : "Réparti selon l'objectif de chaque projet."}
-            </Text>
-          )}
         </View>
       ) : null}
 
@@ -331,6 +331,5 @@ const styles = StyleSheet.create({
   rowFigures: { alignItems: 'flex-end' },
   rowAmount: { ...type.labelStrong, color: colors.text, fontVariant: ['tabular-nums'] },
   rowTarget: { ...type.label, color: colors.textSecondary, fontVariant: ['tabular-nums'] },
-  basis: { ...type.label, color: colors.textSecondary },
   buttons: { flexDirection: 'row', gap: 10 },
 });

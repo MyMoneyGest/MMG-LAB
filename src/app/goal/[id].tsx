@@ -43,12 +43,12 @@ import {
   changeNudgeRhythm,
   changeReminderDay,
   clearGlobalRebalanceReview,
+  confirmGoalBalance,
   confirmContribution,
   deferGlobalRebalance,
-  reconcileGlobalBalance,
 } from '@/lib/actions';
 import type { ContributionSource } from '@/lib/actions';
-import { balanceFeedback } from '@/lib/balance';
+import { balanceFeedback, sharedElsewhere } from '@/lib/balance';
 import { fitFontSize, formatDate, formatDayMonth, formatReminderDay } from '@/lib/format';
 import { createdMessage, renamedMessage } from '@/lib/goal-feedback';
 import { deletionMessage } from '@/lib/goal-money';
@@ -67,10 +67,8 @@ import {
   contributionPlan,
   currentUpcomingCycle,
   depositVerdict,
-  estimatedGlobalBalance,
   goalSavingsMode,
   goalStartsInFuture,
-  latestBalanceSnapshot,
   progressPct,
   progressText,
   rebalanceReviewDue,
@@ -476,9 +474,7 @@ export default function GoalScreen() {
   /** Au-delà de l'objectif : l'objectif ne bouge pas, la fiche dit les deux chiffres. */
   const extra = Math.max(0, Math.round((saved - goal.targetAmount) * 100) / 100);
   const pending = hasPendingAction(goal);
-  const latestSnapshot = latestBalanceSnapshot(balanceSnapshots);
-  const globalBalance = estimatedGlobalBalance(goals, balanceSnapshots);
-  const checkBalance = balanceCheckDue(goals, balanceSnapshots);
+  const checkBalance = balanceCheckDue(goal);
   const globalPlan = budget ? buildGlobalRebalanceProposal(goals, budget, undefined, currencyCode) : null;
   const capacityExceeded = Boolean(
     globalPlan && globalPlan.currentEffort > globalPlan.capacity
@@ -660,11 +656,13 @@ export default function GoalScreen() {
   ].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
   /** Le mot d'après un nouveau solde : ce qu'on a, ce qu'on avait prévu, le nouveau rythme. */
   const sayNewBalance = () => {
-    const current = useStore.getState().goals.find((candidate) => candidate.id === goal.id);
+    const state = useStore.getState();
+    const current = state.goals.find((candidate) => candidate.id === goal.id);
     if (!current) return;
     showFeedback(
       'Solde réel confirmé',
-      balanceFeedback(current, freeMode ? 0 : suggestedAmount(current, undefined, currencyCode), glance)
+      balanceFeedback(current, freeMode ? 0 : suggestedAmount(current, undefined, currencyCode), glance) +
+        sharedElsewhere(state.goals, state.balanceSnapshots ?? [], goal.id, glance)
     );
     playNewBalance();
   };
@@ -1029,7 +1027,7 @@ export default function GoalScreen() {
                 label="Expliquer le solde réel"
                 eyebrow="Solde réel"
                 title="À quoi sert le solde réel ?"
-                message="C’est le total que tu as réellement mis de côté, tous projets confondus. MMG l’utilise pour recaler ta progression. Rien n’est connecté à ta banque : c’est toi qui indiques ce montant."
+                message="C’est ce que tu as réellement de côté pour ce projet. Le cercle affiche ce montant, et MMG recalcule ton rythme. Ton objectif et tes autres projets ne changent pas. Rien n’est connecté à ta banque : c’est toi qui indiques ce montant."
               />
             </View>
           </View>
@@ -1155,13 +1153,12 @@ export default function GoalScreen() {
       <BalanceModal
         visible={balanceOpen}
         goals={goals}
-        estimatedBalance={globalBalance}
-        lastConfirmedAt={latestSnapshot?.date}
+        goalId={goal.id}
         onClose={() => setBalanceOpen(false)}
         onConfirm={async (amount, surplus) => {
           const loadingStartedAt = Date.now();
           holdRing(goal);
-          const proposal = await reconcileGlobalBalance(amount, surplus);
+          const proposal = await confirmGoalBalance(goal.id, amount, surplus);
           hapticSettingApplied();
           await waitForMinimumLoading(loadingStartedAt, MIN_INLINE_LOADING_MS);
           setBalanceOpen(false);

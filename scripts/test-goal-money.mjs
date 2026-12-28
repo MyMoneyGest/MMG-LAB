@@ -24,7 +24,7 @@ function load(file) {
 
 const { carriedContribution, carryTargets, deletionMessage, moneyAnswers, withoutGoal } =
   load('src/lib/goal-money.ts');
-const { estimatedGlobalBalance, oldestUnsettledDebt, recentDeposits, remainingAmount, savedTotal, surplusForCycle } =
+const { oldestUnsettledDebt, recentDeposits, remainingAmount, savedTotal, surplusForCycle } =
   load('src/lib/plan.ts');
 const { allGestures, gestureTitle, monthAdded, totalSaved } = load('src/lib/overview.ts');
 const { convertFinancialData } = load('src/lib/currency-conversion.ts');
@@ -105,21 +105,23 @@ assert.equal(gestureTitle(geste), 'Repris de « Vacances »');
 assert.equal(geste.amount, 350);
 
 // --- Avec un solde réel confirmé ----------------------------------------------
-// 1 000 confirmés le 1er décembre : 300 pour Vacances, 600 pour Maison, 100 non
-// affectés. Depuis, 50 versés sur chacun : 1 100.
+// Un solde d'avant le 28/12/2026, partagé : 300 pour Vacances, 600 pour Maison, 100 non
+// affectés. Depuis, 50 versés sur chacun.
 const confirmedAt = at(2026, 12, 1).toISOString();
 const snapshot = { id: 's', amount: 1000, date: confirmedAt, allocations: { vacances: 300, maison: 600 }, unallocatedAmount: 100 };
 const vConfirme = { ...vacances, confirmedBalance: 300, balanceConfirmedAt: confirmedAt, contributions: [...vacances.contributions, deposit('v2', 50, at(2026, 12, 10))] };
 const mConfirme = { ...maison, confirmedBalance: 600, balanceConfirmedAt: confirmedAt, contributions: [...maison.contributions, deposit('m2', 50, at(2026, 12, 10))] };
 const confirmes = [vConfirme, mConfirme];
-assert.equal(estimatedGlobalBalance(confirmes, [snapshot]), 1100);
 assert.equal(savedTotal(vConfirme), 350);
 const sortiConfirme = withoutGoal(confirmes, [snapshot], 'vacances');
-assert.equal(estimatedGlobalBalance(sortiConfirme.goals, sortiConfirme.balanceSnapshots), 750);
+assert.equal(sortiConfirme.goals.reduce((sum, g) => sum + savedTotal(g), 0), 650);
+assert.equal(sortiConfirme.balanceSnapshots[0].amount, 700, 'la ligne de l’historique ne compte plus sa part');
 const gardeConfirme = withoutGoal(confirmes, [snapshot], 'vacances', { goalId: 'maison', contribution: ligne });
-assert.equal(estimatedGlobalBalance(gardeConfirme.goals, gardeConfirme.balanceSnapshots), 1100, 'ni perdue ni comptée deux fois');
-// Seul le dernier solde est corrigé, et sa date ne bouge pas : la vérification
-// des 90 jours n'est pas repoussée par une suppression.
+assert.equal(gardeConfirme.goals.reduce((sum, g) => sum + savedTotal(g), 0), 1000, 'ni perdue ni comptée deux fois');
+// Le solde d'un autre projet ne change pas quand celui-ci part.
+const autre = { ...snapshot, id: 'autre', allocations: { maison: 640 }, amount: 640, date: at(2026, 12, 15).toISOString() };
+assert.equal(withoutGoal(confirmes, [snapshot, autre], 'vacances').balanceSnapshots[1], autre);
+// Seul le dernier solde du projet est corrigé, et sa date ne bouge pas.
 const ancien = { ...snapshot, id: 'vieux', date: at(2026, 6, 1).toISOString(), amount: 500 };
 const deux = withoutGoal(confirmes, [ancien, snapshot], 'vacances').balanceSnapshots;
 assert.deepEqual(deux[0], ancien);

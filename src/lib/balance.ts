@@ -1,7 +1,7 @@
 import { CURRENCIES, DEFAULT_CURRENCY, normalizeMoney, proposalStep } from './currency';
 import type { CurrencyCode } from './currency';
 import { latestBalanceSnapshot, savedTotal } from './plan';
-import { NO_CAP, allocate, fromUnits, roundShares, toUnits } from './split';
+import { allocate, fromUnits, roundShares, toUnits } from './split';
 import type { BalanceSnapshot, Goal } from './types';
 
 // Le solde réel, 100 % pur (Patrick, 28/12/2026) : « l'objectif ne devrait pas
@@ -9,9 +9,11 @@ import type { BalanceSnapshot, Goal } from './types';
 // comptait, jamais ce que la personne avait prévu ; au-delà de l'objectif, l'argent
 // reste compté et l'écran le dit.
 //
-// Avec plusieurs projets, la base est le DERNIER montant connu de chacun, pas celui
-// de la création : chaque part suit ce que le projet a déjà. Ce qui dépasse un
-// objectif ne part jamais ailleurs sans le demander (« on lui impose rien »).
+// Il se met à jour sur la page d'un projet, et ne concerne que lui : « ça concerne que
+// ce projet-là ». Le montant écrit est celui que le cercle affiche. Avant, c'était un
+// total partagé entre tous les projets, et 433 € devenaient 135,90 € sans que personne
+// comprenne pourquoi. Les autres projets ne bougent que si la
+// personne leur donne ce qui dépasse l'objectif de celui-ci.
 
 /** Ce que devient l'argent qui dépasse un objectif : il reste là, ou il aide les autres. */
 export type SurplusChoice = 'keep' | 'share';
@@ -21,54 +23,52 @@ const GAP_TIMES = 3;
 
 const decimalsOf = (code: CurrencyCode) => (CURRENCIES[code] ?? CURRENCIES[DEFAULT_CURRENCY]).decimals;
 
-/** La nouvelle part de chaque projet. Leur somme est toujours le solde saisi. */
-export function splitBalance(
+const sum = (values: readonly number[]) => values.reduce((total, value) => total + value, 0);
+const missingOf = (goal: Goal) => Math.max(0, goal.targetAmount - savedTotal(goal));
+
+/**
+ * Les nouveaux montants, seulement pour les projets que ce solde change : celui qu'on met
+ * à jour prend exactement le montant écrit. Avec `share`, ce qui dépasse son objectif va
+ * aux autres, selon ce qu'il leur manque ; ce qui ne rentre nulle part reste chez lui.
+ */
+export function balanceShares(
   goals: readonly Goal[],
+  goalId: string,
   amount: number,
   surplus: SurplusChoice,
   currencyCode: CurrencyCode
 ): Record<string, number> {
+  const goal = goals.find((candidate) => candidate.id === goalId);
+  if (!goal) return {};
+  const typed = normalizeMoney(Math.max(0, amount), currencyCode);
+  const others = goals.filter((other) => other.id !== goalId && missingOf(other) > 0);
+  if (surplus === 'keep' || typed <= goal.targetAmount || !others.length) return { [goalId]: typed };
+
   const decimals = decimalsOf(currencyCode);
   const units = (value: number) => toUnits(value, decimals);
-  const total = units(Math.max(0, amount));
-  const saved = goals.map((goal) => units(savedTotal(goal)));
-  const targets = goals.map((goal) => units(Math.max(0, goal.targetAmount)));
-  const none = goals.map(() => NO_CAP);
-  /** Des parts rondes en FCFA, comme partout où l'app propose un montant. */
-  const rounded = (shares: { part: number; cap: number; locked: boolean }[]) => {
-    const free = shares.filter((share) => !share.locked && share.part > 0).map((share) => share.part);
-    if (free.length < 2) return shares.map((share) => share.part);
-    const step = units(proposalStep(normalizeMoney(fromUnits(Math.min(...free), decimals), currencyCode), currencyCode));
-    return roundShares(shares, step);
-  };
-
-  let shares: number[];
-  if (total === saved.reduce((sum, value) => sum + value, 0)) {
-    shares = saved;
-  } else {
-    // Rien de côté nulle part : il ne reste que les objectifs pour se repérer.
-    const weights = saved.some((value) => value > 0) ? saved : targets;
-    const exact = allocate(total, weights, none) ?? saved;
-    shares = rounded(exact.map((part) => ({ part, cap: NO_CAP, locked: false })));
-  }
-
-  if (surplus === 'share') {
-    const extra = shares.map((part, i) => Math.max(0, part - targets[i]));
-    const missing = shares.map((part, i) => Math.max(0, targets[i] - part));
-    const pool = extra.reduce((sum, value) => sum + value, 0);
-    const need = missing.reduce((sum, value) => sum + value, 0);
-    const given = allocate(Math.min(pool, need), missing, missing);
-    const left = allocate(pool - Math.min(pool, need), extra, none);
-    if (pool > 0 && need > 0 && given && left) {
-      const moved = shares.map((part, i) => ({
-        part: extra[i] > 0 ? targets[i] + left[i] : part + given[i],
-        cap: extra[i] > 0 ? NO_CAP : targets[i],
-        locked: extra[i] > 0,
-      }));
-      shares = pool < need ? rounded(moved) : moved.map((share) => share.part);
-    }
-  }
-  return Object.fromEntries(goals.map((goal, i) => [goal.id, fromUnits(shares[i], decimals)]));
+  const missing = others.map((other) => units(missingOf(other)));
+  const extra = units(typed) - units(goal.targetAmount);
+  const given = Math.min(extra, sum(missing));
+  const exact = allocate(given, missing, missing);
+  if (!exact) return { [goalId]: typed };
+  // Des sommes rondes en FCFA, comme partout où l'app propose un montant.
+  const served = exact.filter((part) => part > 0);
+  const parts =
+    given < sum(missing) && served.length > 1
+      ? roundShares(
+          exact.map((part, i) => ({ part, cap: missing[i], locked: false })),
+          units(proposalStep(fromUnits(Math.min(...served), decimals), currencyCode))
+        )
+      : exact;
+  return Object.fromEntries([
+    [goalId, fromUnits(units(typed) - given, decimals)],
+    ...others
+      .map((other, i): [string, number] => [
+        other.id,
+        fromUnits(units(savedTotal(other)) + parts[i], decimals),
+      ])
+      .filter((_, i) => parts[i] > 0),
+  ]);
 }
 
 export interface BalanceReview {
@@ -76,17 +76,15 @@ export interface BalanceReview {
   amount: number;
   /** L'écart qui ressemble à une faute de frappe, sinon rien. */
   gap: { kind: 'more' | 'less'; times: number } | { kind: 'empty' } | null;
-  /** Ce qui dépasse les objectifs et pourrait servir ailleurs, quand il y a un ailleurs. */
+  /** Ce qui dépasse l'objectif et pourrait servir ailleurs, quand il y a un ailleurs. */
   surplus: {
     extra: number;
-    from: { id: string; name: string }[];
+    from: { id: string; name: string };
     to: { id: string; name: string; missing: number }[];
     /** Ce qui dépasserait encore une fois tous les projets remplis. */
     left: number;
   } | null;
 }
-
-const sum = (values: readonly number[]) => values.reduce((total, value) => total + value, 0);
 
 /**
  * Faut-il demander quelque chose avant d'enregistrer ce solde ? `null` : non, et
@@ -95,11 +93,14 @@ const sum = (values: readonly number[]) => values.reduce((total, value) => total
  */
 export function reviewBalance(
   goals: readonly Goal[],
-  estimated: number,
+  goalId: string,
   amount: number,
   currencyCode: CurrencyCode
 ): BalanceReview | null {
+  const goal = goals.find((candidate) => candidate.id === goalId);
+  if (!goal) return null;
   const clean = (value: number) => normalizeMoney(value, currencyCode);
+  const estimated = clean(savedTotal(goal));
   const gap: BalanceReview['gap'] =
     estimated <= 0
       ? null
@@ -111,24 +112,18 @@ export function reviewBalance(
             ? { kind: 'less', times: estimated / amount }
             : null;
 
-  const shares = splitBalance(goals, amount, 'keep', currencyCode);
-  const over = goals.filter((goal) => shares[goal.id] > goal.targetAmount);
-  const short = goals.filter((goal) => shares[goal.id] < goal.targetAmount);
-  const extra = clean(sum(over.map((goal) => shares[goal.id] - goal.targetAmount)));
-  const extraBefore = clean(sum(goals.map((goal) => Math.max(0, savedTotal(goal) - goal.targetAmount))));
-  const missing = clean(sum(short.map((goal) => goal.targetAmount - shares[goal.id])));
+  const extra = clean(Math.max(0, amount - goal.targetAmount));
+  const to = goals
+    .filter((other) => other.id !== goalId && missingOf(other) > 0)
+    .map((other) => ({ id: other.id, name: other.name, missing: clean(missingOf(other)) }));
   // Déjà en trop avant : la personne a choisi de le laisser là, on ne redemande pas.
   const surplus =
-    over.length && short.length && extra > extraBefore
+    to.length && extra > clean(Math.max(0, estimated - goal.targetAmount))
       ? {
           extra,
-          from: over.map(({ id, name }) => ({ id, name })),
-          to: short.map((goal) => ({
-            id: goal.id,
-            name: goal.name,
-            missing: clean(goal.targetAmount - shares[goal.id]),
-          })),
-          left: clean(Math.max(0, extra - missing)),
+          from: { id: goal.id, name: goal.name },
+          to,
+          left: clean(Math.max(0, extra - sum(to.map((other) => other.missing)))),
         }
       : null;
   return gap || surplus ? { estimated, amount, gap, surplus } : null;
@@ -159,9 +154,7 @@ export function surplusMessage(
   { extra, from }: NonNullable<BalanceReview['surplus']>,
   money: (amount: number) => string
 ): string {
-  return from.length === 1
-    ? `« ${from[0].name} » dépasserait son objectif de ${money(extra)}.`
-    : `Tes projets atteints dépasseraient leur objectif de ${money(extra)} en tout.`;
+  return `« ${from.name} » aurait ${money(extra)} de plus que son objectif.`;
 }
 
 /** Les deux réponses possibles pour l'argent en plus. Aucune n'est cochée d'avance. */
@@ -170,12 +163,11 @@ export function surplusOptions(
   money: (amount: number) => string
 ): Record<SurplusChoice, { title: string; body: string }> {
   const { from, to, left } = surplus;
-  const one = from.length === 1;
   const stays = left > 0 ? ` ${money(left)} resteront en plus.` : '';
   return {
     keep: {
-      title: one ? `Les laisser sur « ${from[0].name} »` : 'Les laisser où ils sont',
-      body: one ? 'Il aura plus que prévu.' : 'Ces projets auront plus que prévu.',
+      title: `Les laisser sur « ${from.name} »`,
+      body: 'Il aura plus que prévu.',
     },
     share: {
       title: to.length === 1 ? `Les mettre sur « ${to[0].name} »` : 'Les partager entre mes autres projets',
@@ -203,6 +195,24 @@ export function balanceFeedback(
   return monthly > 0 ? `${where} Ton rythme maintenant : ${money(monthly)} par mois.` : where;
 }
 
+/**
+ * Où est passé l'argent en plus, quand la personne l'a donné ailleurs : elle a écrit
+ * 1 500 € et le cercle dit 1 333 €, le mot d'après doit dire pourquoi.
+ */
+export function sharedElsewhere(
+  goals: readonly Goal[],
+  snapshots: readonly BalanceSnapshot[],
+  goalId: string,
+  money: (amount: number) => string
+): string {
+  const gifts = (balanceMoves(goals, snapshots)[0]?.parts ?? []).filter(
+    (part) => part.goalId !== goalId && part.after - part.before >= 0.005
+  );
+  if (!gifts.length) return '';
+  const where = gifts.length === 1 ? `« ${gifts[0].name} »` : 'tes autres projets';
+  return ` Et ${money(sum(gifts.map((part) => part.after - part.before)))} de plus sur ${where}.`;
+}
+
 // --- Dans l'historique, et le retour en arrière --------------------------------------
 
 export interface BalancePart {
@@ -223,19 +233,25 @@ export interface BalanceMove {
 
 const time = (date: string) => new Date(date).getTime();
 
-/** Le solde confirmé juste avant celui-ci. */
-function previousSnapshot(
-  snapshots: readonly BalanceSnapshot[],
-  snapshot: BalanceSnapshot
-): BalanceSnapshot | null {
-  return latestBalanceSnapshot(
-    snapshots.filter((other) => other.id !== snapshot.id && time(other.date) < time(snapshot.date))
-  );
-}
-
-/** La part d'un projet dans un solde ; absente s'il n'existait pas encore. */
+/** Le montant d'un projet dans un solde ; absent si ce solde ne le concernait pas. */
 const shareIn = (snapshot: BalanceSnapshot | null, goalId: string): number | undefined =>
   snapshot?.allocations?.[goalId];
+
+/** Le solde de CE projet confirmé juste avant celui-ci. */
+function previousSnapshot(
+  snapshots: readonly BalanceSnapshot[],
+  snapshot: BalanceSnapshot,
+  goalId: string
+): BalanceSnapshot | null {
+  return latestBalanceSnapshot(
+    snapshots.filter(
+      (other) =>
+        other.id !== snapshot.id &&
+        time(other.date) < time(snapshot.date) &&
+        shareIn(other, goalId) !== undefined
+    )
+  );
+}
 
 /** Ce qu'un projet avait juste avant ce solde : l'ancienne base et ce qui a été noté dessus. */
 function savedBefore(goal: Goal, previous: BalanceSnapshot | null, at: number): number {
@@ -256,14 +272,13 @@ export function balanceMoves(
   return [...snapshots]
     .sort((a, b) => time(b.date) - time(a.date))
     .map((snapshot) => {
-      const previous = previousSnapshot(snapshots, snapshot);
       const served = Object.keys(snapshot.allocations ?? {});
       const parts = goals
         .filter((goal) => served.includes(goal.id))
         .map((goal) => ({
           goalId: goal.id,
           name: goal.name,
-          before: savedBefore(goal, previous, time(snapshot.date)),
+          before: savedBefore(goal, previousSnapshot(snapshots, snapshot, goal.id), time(snapshot.date)),
           after: shareIn(snapshot, goal.id) ?? 0,
         }));
       return {
@@ -277,49 +292,58 @@ export function balanceMoves(
 }
 
 /**
- * Le solde qu'on peut encore annuler : le dernier, tant qu'aucun de ses projets n'a
- * été supprimé. Sa somme a pu passer sur un autre projet, et on ne saurait plus la rendre.
+ * Ce solde peut-il encore s'annuler ? Oui tant qu'il est le dernier de chacun de ses
+ * projets, et qu'aucun n'a été supprimé : sa somme a pu passer sur un autre, et on ne
+ * saurait plus la rendre.
  */
-export function undoableBalance(
+export function balanceUndoable(
   goals: readonly Goal[],
-  snapshots: readonly BalanceSnapshot[]
-): BalanceSnapshot | null {
-  const latest = latestBalanceSnapshot([...snapshots]);
-  const served = Object.keys(latest?.allocations ?? {});
-  if (!latest || !served.length) return null;
-  return served.every((id) =>
-    goals.some((goal) => goal.id === id && goal.balanceConfirmedAt === latest.date)
-  )
-    ? latest
-    : null;
+  snapshots: readonly BalanceSnapshot[],
+  id: string
+): boolean {
+  const snapshot = snapshots.find((candidate) => candidate.id === id);
+  const served = Object.keys(snapshot?.allocations ?? {});
+  return (
+    snapshot !== undefined &&
+    served.length > 0 &&
+    served.every((goalId) =>
+      goals.some((goal) => goal.id === goalId && goal.balanceConfirmedAt === snapshot.date)
+    )
+  );
 }
 
 /**
- * Les projets et les soldes sans ce dernier solde : chacun retrouve son ancienne base,
- * et tout ce qui a été noté depuis compte toujours. Un échéancier changé à cause de ce
- * solde revient aussi, sauf si la personne l'a réglé elle-même entre-temps.
+ * Les projets et les soldes sans ce solde : chacun retrouve son ancienne base, et tout ce
+ * qui a été noté depuis compte toujours. Un échéancier changé à cause de ce solde revient
+ * aussi, même sur un projet dont le montant n'a pas bougé, sauf si la personne l'a réglé
+ * elle-même entre-temps.
  */
 export function withoutBalance(
   goals: readonly Goal[],
   snapshots: readonly BalanceSnapshot[],
   id: string
 ): { goals: Goal[]; balanceSnapshots: BalanceSnapshot[] } | null {
-  const snapshot = undoableBalance(goals, snapshots);
-  if (!snapshot || snapshot.id !== id) return null;
-  const previous = previousSnapshot(snapshots, snapshot);
+  const snapshot = snapshots.find((candidate) => candidate.id === id);
+  if (!snapshot || !balanceUndoable(goals, snapshots, id)) return null;
   return {
     goals: goals.map((goal) => {
-      if (shareIn(snapshot, goal.id) === undefined) return goal;
-      const base = shareIn(previous, goal.id);
+      const served = shareIn(snapshot, goal.id) !== undefined;
       const plan = snapshot.plans?.[goal.id];
       const planStillHis =
         plan !== undefined &&
         goal.targetDate === plan.after.targetDate &&
         goal.plannedMonthly === plan.after.plannedMonthly;
+      if (!served && !planStillHis) return goal;
+      const previous = previousSnapshot(snapshots, snapshot, goal.id);
+      const base = shareIn(previous, goal.id);
       return {
         ...goal,
-        confirmedBalance: base,
-        balanceConfirmedAt: base === undefined ? undefined : previous!.date,
+        ...(served
+          ? {
+              confirmedBalance: base,
+              balanceConfirmedAt: base === undefined ? undefined : previous!.date,
+            }
+          : {}),
         ...(planStillHis
           ? { targetDate: plan.before.targetDate, plannedMonthly: plan.before.plannedMonthly }
           : {}),

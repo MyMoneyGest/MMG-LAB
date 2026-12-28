@@ -896,42 +896,11 @@ export function latestBalanceSnapshot(
   );
 }
 
-/**
- * Avant une première confirmation, le total est la somme des enveloppes estimées.
- * Ensuite, il repart toujours du dernier solde réel et n'ajoute que les mouvements
- * plus récents. Une création/suppression de projet ne fabrique donc pas d'argent.
- */
-export function estimatedGlobalBalance(
-  goals: Goal[],
-  snapshots: BalanceSnapshot[] | undefined
-): number {
-  const latest = latestBalanceSnapshot(snapshots);
-  if (!latest) {
-    return Math.round(goals.reduce((sum, goal) => sum + savedTotal(goal), 0) * 100) / 100;
-  }
-  const confirmedAt = new Date(latest.date).getTime();
-  const movesSinceConfirmation = goals.reduce(
-    (total, goal) =>
-      total +
-      goal.contributions.reduce((sum, contribution) => {
-        if (new Date(contribution.date).getTime() <= confirmedAt) return sum;
-        return sum + (contribution.type === 'deposit' ? contribution.amount : -contribution.amount);
-      }, 0),
-    0
-  );
-  return Math.max(0, Math.round((latest.amount + movesSinceConfirmation) * 100) / 100);
-}
-
-export function balanceCheckDue(
-  goals: Goal[],
-  snapshots: BalanceSnapshot[] | undefined,
-  now: Date = new Date()
-): boolean {
-  if (!goals.length) return false;
-  const latest = latestBalanceSnapshot(snapshots);
-  const reference = latest
-    ? new Date(latest.date)
-    : new Date(Math.min(...goals.map((goal) => goalActivationDate(goal).getTime())));
+/** Le solde d'un projet n'a pas été vérifié depuis longtemps. */
+export function balanceCheckDue(goal: Goal, now: Date = new Date()): boolean {
+  const reference = goal.balanceConfirmedAt
+    ? new Date(goal.balanceConfirmedAt)
+    : goalActivationDate(goal);
   return calendarDayNumber(now) - calendarDayNumber(reference) >= BALANCE_CHECK_DAYS;
 }
 

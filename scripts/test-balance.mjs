@@ -15,7 +15,6 @@ const {
   buildGlobalRebalanceProposal,
   buildRebalanceProposalForCapacity,
   cyclesAfterReminderDayChange,
-  estimatedGlobalBalance,
   fixedMonthlyAmounts,
   goalActivationDate,
   goalPlannedMonthly,
@@ -64,28 +63,16 @@ const reconciled = {
   ],
 };
 assert.equal(savedTotal(reconciled), 600);
-const snapshot = {
-  id: 'balance-one',
-  amount: 700,
-  date: at(2026, 8, 1),
-  allocations: { one: 500 },
-  unallocatedAmount: 200,
-};
-assert.equal(estimatedGlobalBalance([reconciled], [snapshot]), 800);
-assert.equal(
-  estimatedGlobalBalance([reconciled, makeGoal('created-later', 300)], [snapshot]),
-  800,
-  'une nouvelle enveloppe virtuelle ne doit pas augmenter le solde global confirmé',
-);
-
-// La répartition d'un solde réel est dans test-balance-review.mjs.
+// Le solde réel d'un projet est dans test-balance-review.mjs.
 const first = makeGoal('one', 100);
 const second = makeGoal('two', 300);
-assert.equal(estimatedGlobalBalance([first, second], []), 400);
 
 // La vérification devient due à 90 jours, pas avant.
-assert.equal(balanceCheckDue([first], [], new Date(2026, 2, 31, 12)), false);
-assert.equal(balanceCheckDue([first], [], new Date(2026, 3, 1, 12)), true);
+assert.equal(balanceCheckDue(first, new Date(2026, 2, 31, 12)), false);
+assert.equal(balanceCheckDue(first, new Date(2026, 3, 1, 12)), true);
+// Et repart de la dernière confirmation de CE projet.
+assert.equal(balanceCheckDue(reconciled, new Date(2026, 9, 29, 12)), false);
+assert.equal(balanceCheckDue(reconciled, new Date(2026, 9, 30, 12)), true);
 
 // Un refus est relancé dans l'app après 14 jours, jamais avant.
 const deferredAt = new Date(2026, 6, 12, 12);
@@ -134,8 +121,8 @@ assert.equal(goalActivationDelayDays(deferred), 66);
 const deferredSchedule = upcomingSchedule(deferred, new Date(2026, 7, 10, 12));
 assert.equal(deferredSchedule[0].date.toISOString(), at(2026, 10, 28));
 assert.ok(deferredSchedule.every((row) => row.date >= new Date(deferred.startDate)));
-assert.equal(balanceCheckDue([deferred], [], new Date(2027, 0, 12, 12)), false);
-assert.equal(balanceCheckDue([deferred], [], new Date(2027, 0, 13, 12)), true);
+assert.equal(balanceCheckDue(deferred, new Date(2027, 0, 12, 12)), false);
+assert.equal(balanceCheckDue(deferred, new Date(2027, 0, 13, 12)), true);
 const deferredDayChange = cyclesAfterReminderDayChange(
   deferred,
   5,
@@ -180,9 +167,9 @@ assert.ok(serre.goals.reduce((sum, goal) => sum + goal.proposedMonthly, 0) <= 25
 assert.equal(buildRebalanceProposalForCapacity([first], 0, new Date(2026, 6, 12, 12)).possible, false);
 
 const actionsSource = fs.readFileSync(path.join(process.cwd(), 'src/lib/actions.ts'), 'utf8');
-assert.match(actionsSource, /export async function reconcileGlobalBalance/);
+assert.match(actionsSource, /export async function confirmGoalBalance/);
 assert.match(actionsSource, /state\.addBalanceSnapshot\(snapshot\)/);
-assert.match(actionsSource, /confirmedBalance: allocations\[goal\.id\] \?\? 0/);
+assert.match(actionsSource, /balanceShares\(state\.goals, goalId, amount, surplus, state\.currencyCode\)/);
 assert.match(actionsSource, /export async function applyGlobalRebalance/);
 assert.match(actionsSource, /export function deferGlobalRebalance/);
 assert.match(actionsSource, /nextRebalanceReviewAt\(now\)/);

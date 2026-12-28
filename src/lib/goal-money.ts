@@ -54,24 +54,18 @@ export function carriedContribution(from: Goal, amount: number, now: Date = new 
 }
 
 /**
- * Le dernier solde réel confirmé, sans la part du projet supprimé. Les
- * mouvements notés depuis disparaissent avec le projet ; reste ce qu'il avait
- * au moment de la confirmation, que le solde compterait encore. Une somme
- * reprise ailleurs revient par sa ligne, datée d'après la confirmation : sans
- * ce retrait, elle compterait deux fois.
+ * Le dernier solde réel qui concernait ce projet, sans sa part : la ligne de l'historique
+ * ne doit plus la compter. Les soldes des autres projets ne changent pas.
  */
 export function snapshotsWithoutGoal(
   snapshots: readonly BalanceSnapshot[],
   goal: Goal
 ): BalanceSnapshot[] {
-  const latest = latestBalanceSnapshot([...snapshots]);
+  const latest = latestBalanceSnapshot(
+    snapshots.filter((snapshot) => snapshot.allocations?.[goal.id] !== undefined)
+  );
   if (!latest) return [...snapshots];
-  const confirmedAt = new Date(latest.date).getTime();
-  const movesSince = goal.contributions.reduce((sum, c) => {
-    if (new Date(c.date).getTime() <= confirmedAt) return sum;
-    return sum + (c.type === 'deposit' ? c.amount : -c.amount);
-  }, 0);
-  const share = savedTotal(goal) - movesSince;
+  const share = latest.allocations[goal.id];
   const amount = Math.max(0, Math.round((latest.amount - share) * 100) / 100);
   return snapshots.map((snapshot) =>
     snapshot.id === latest.id ? { ...snapshot, amount } : snapshot

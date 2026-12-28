@@ -1,5 +1,5 @@
 import { track } from './analytics';
-import { splitBalance } from './balance';
+import { balanceShares } from './balance';
 import type { SurplusChoice } from './balance';
 import {
   buildGlobalRebalanceProposal,
@@ -407,30 +407,34 @@ export function setWithdrawalNote(key: string, text: string | undefined): void {
   }
 }
 
-/** Confirme le solde réel global et recale les enveloppes virtuelles. */
-export async function reconcileGlobalBalance(
+/**
+ * Confirme le solde réel d'un projet : il prend exactement ce montant. Les autres ne
+ * bougent pas, sauf ceux à qui la personne donne ce qui dépasse.
+ */
+export async function confirmGoalBalance(
+  goalId: string,
   amount: number,
   surplus: SurplusChoice = 'keep'
 ): Promise<GlobalRebalanceProposal | null> {
   const state = useStore.getState();
   const now = new Date();
-  const allocations = splitBalance(state.goals, amount, surplus, state.currencyCode);
+  const allocations = balanceShares(state.goals, goalId, amount, surplus, state.currencyCode);
   const snapshot = {
     id: `balance-${Date.now()}`,
-    amount,
+    amount: normalizeMoney(
+      Object.values(allocations).reduce((total, value) => total + value, 0),
+      state.currencyCode
+    ),
     date: now.toISOString(),
     allocations,
     unallocatedAmount: 0,
   };
-  for (const goal of state.goals) {
-    state.updateGoal(goal.id, {
-      confirmedBalance: allocations[goal.id] ?? 0,
-      balanceConfirmedAt: snapshot.date,
-    });
+  for (const [id, confirmedBalance] of Object.entries(allocations)) {
+    state.updateGoal(id, { confirmedBalance, balanceConfirmedAt: snapshot.date });
   }
   state.addBalanceSnapshot(snapshot);
   track('balance_confirmed');
-  for (const goal of state.goals) await syncGoalReminders(goal.id);
+  for (const id of Object.keys(allocations)) await syncGoalReminders(id);
   await scheduleNudges();
   const updatedGoals = useStore.getState().goals;
   const { budget, currencyCode } = useStore.getState();
@@ -438,7 +442,7 @@ export async function reconcileGlobalBalance(
 }
 
 /**
- * Annule le dernier solde réel : chaque projet retrouve son montant d'avant, et ce qui
+ * Annule un solde réel : chaque projet concerné retrouve son montant d'avant, et ce qui
  * a été noté depuis compte toujours. Rien n'est tracé, comme pour un geste défait.
  */
 export async function undoBalance(id: string): Promise<void> {

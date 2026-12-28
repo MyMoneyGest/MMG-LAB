@@ -200,8 +200,8 @@ Dernière mise à jour : 2026-08-11 (Claude Code).
     côte, icône à gauche du mot, **Autre montant**, **Reporter**, **Imprévu** (`action-tiles.tsx`,
     aux couleurs de l'app, les mêmes pour les trois ; l'un sous l'autre en très gros texte ; deux seulement en épargne libre), puis
     **Mettre à jour le solde réel** accompagné d'un bouton d'information. Celui-ci explique
-    dans une petite fenêtre MMG qu'il s'agit du montant réellement présent sur le compte,
-    tous projets confondus, déclaré sans connexion bancaire. Les deux prochaines échéances sont reprises
+    dans une petite fenêtre MMG qu'il s'agit de ce qu'on a réellement de côté pour ce projet,
+    déclaré sans connexion bancaire. Les deux prochaines échéances sont reprises
     sous l'action mensuelle afin d'éviter une zone vide et de donner le prochain repère sans
     quitter l'onglet.
     Le **Jour de rappel** ouvre une petite fenêtre dédiée avec un seul champ « Jour du mois
@@ -227,7 +227,7 @@ Dernière mise à jour : 2026-08-11 (Claude Code).
   Le rattachement aux cycles suit les règles détaillées en section 8 : une dette est soldée en
   priorité, tandis qu'un surplus ne supprime pas le rappel mensuel.
 - **Où** : `src/app/goal/[id].tsx`, `src/lib/plan.ts` (`suggestedAmount`, `upcomingSchedule`,
-  `savedTotal`…), `src/lib/actions.ts` (`confirmContribution`, `reconcileGlobalBalance`).
+  `savedTotal`…), `src/lib/actions.ts` (`confirmContribution`, `confirmGoalBalance`).
 - **Les confirmations flottent en bas, au-dessus des onglets** (Patrick, 28/12/2026) : jour du rappel, petits
   points, solde réel, « Où ? ». Posées en haut de la page, elles échappaient à qui venait de toucher un
   bouton du bas. Quatre secondes, ou un toucher pour les ranger. **Où** : `Screen` (`notice`),
@@ -308,7 +308,7 @@ Dernière mise à jour : 2026-08-11 (Claude Code).
   (`postponeDateLimit`, `postponeIsNearNextAnchor`, `cyclesAfterPostpone`),
   `src/lib/actions.ts`, `src/lib/notifications.ts`.
 
-## 8. Versements, solde global et réconciliation
+## 8. Versements, solde réel et réconciliation
 
 - **Montant différent** : la saisie libre suit le même parcours que le 1 tap (dette, extra ou
   choix du mois). Les fenêtres sont compactes, défilables et protégées contre le clavier.
@@ -323,24 +323,26 @@ Dernière mise à jour : 2026-08-11 (Claude Code).
   jours. S'il en trouve, une confirmation affiche chaque montant et chaque date ; l'utilisateur
   peut annuler ou confirmer explicitement le nouveau versement. Cette vérification précède le
   choix surplus/mois lorsque les deux sont nécessaires.
-- **Solde réel global** : le bouton dédié demande combien l'utilisateur possède réellement de
-  côté pour l'ensemble de ses projets. Cette confirmation remplace le suivi manuel de chaque
-  retrait. Elle devient aussi proposée après 90 jours sans vérification.
+- **Solde réel d'un projet** (Patrick, 28/12/2026 : « ça concerne que ce projet-là ») : sur la page d'un
+  projet, le bouton dédié demande combien la personne a réellement de côté **pour ce projet**, nommé dans
+  la question dès qu'il y en a plusieurs. Le cercle affiche exactement le montant écrit, et les autres
+  projets ne bougent pas. Cette confirmation remplace le suivi manuel de chaque retrait. Elle devient
+  aussi proposée après 90 jours sans vérification de ce projet.
 - **L'objectif ne change jamais avec le solde** (Patrick, 28/12/2026) : un nouveau solde remplace ce que
   MMG comptait, pas ce que la personne avait prévu. Au-delà de l'objectif, tout reste compté : la fiche
   affiche « En plus » et « Tu avais prévu 2 000 €, tu as 5 000 €. Ton objectif ne change pas. » L'objectif se
   change seulement dans « Ajuster le plan ». Le mot d'après donne le nouveau rythme par mois.
-- **Enveloppes virtuelles** : le solde confirmé est réparti entre les projets selon le dernier montant connu
-  de chacun (pas celui de la création), et la somme des parts est toujours le solde saisi. Un snapshot
-  devient la nouvelle base : l'ancien historique n'est pas recompté.
+- **Une nouvelle base** : le solde confirmé remplace ce que MMG comptait pour ce projet, l'ancien historique
+  n'est pas recompté. Il n'y a plus de total partagé entre les projets : les soldes enregistrés ainsi avant
+  le 28/12/2026 restent lisibles dans l'historique.
 - **« On vérifie ensemble ? »** : la fenêtre du solde ne demande quelque chose que dans deux cas. Un écart
   d'au moins 3 fois (ou un solde à zéro), qui ressemble à une faute de frappe : « Corriger » ou « Oui, c'est
   bien ça ». Ou de l'argent au-dessus d'un objectif alors qu'un autre projet n'est pas rempli : le laisser
   là, ou le mettre sur les autres selon ce qu'il leur manque. Rien n'est coché d'avance.
 - **Le solde réel dans l'historique** : une ligne « Solde réel », le nouveau montant et « Avant : 430 € »,
-  sans signe ni couleur de versement, avec « Annuler ce solde ». Chaque projet retrouve son montant d'avant, ce qui a été noté depuis reste compté, et un
-  échéancier changé par « Appliquer » revient aussi s'il n'a pas été réglé à la main entre-temps. Seul le
-  dernier solde s'annule, et plus du tout si un de ses projets a été supprimé (`src/lib/balance.ts`).
+  sans signe ni couleur de versement, avec « Annuler ce solde ». Le projet retrouve son montant d'avant, ce qui a été noté depuis reste compté, et un
+  échéancier changé par « Appliquer » revient aussi s'il n'a pas été réglé à la main entre-temps. Le
+  dernier solde de chaque projet s'annule, sauf si un projet qui en a reçu une part a été supprimé (`src/lib/balance.ts`).
 - **Retour après un imprévu** (Patrick, 28/12/2026) : une petite fenêtre « C'est noté » dit que ça
   arrive et comment le projet continue (montant par mois, mois d'arrivée). Une seule fois, et jamais
   pour un imprévu annulé entre-temps. Une fois lue, la page est sur l'anneau, qui recule avec « − 50 € »
@@ -362,7 +364,7 @@ Dernière mise à jour : 2026-08-11 (Claude Code).
 - **Où** : `src/components/amount-modal.tsx`, `src/components/balance-modal.tsx`,
   `src/components/rebalance-modal.tsx`, `src/components/recent-contribution-sheet.tsx`,
   `src/components/contribution-choice-sheet.tsx`, `src/lib/plan.ts` (`recentDeposits`,
-  `contributionPlan`, `settleReminderCycle`, `estimatedGlobalBalance`,
+  `contributionPlan`, `settleReminderCycle`,
   `buildGlobalRebalanceProposal`), `src/lib/balance.ts`, `src/lib/actions.ts`.
 
 ## 9. Notifications locales + deep link (boucle de rétention)
@@ -511,7 +513,7 @@ Dernière mise à jour : 2026-08-11 (Claude Code).
   et le dernier projet n'a que la première et la dernière réponse. La somme reprise s'écrit
   « Repris de « Vacances » » dans l'historique. Ce n'est pas un versement : elle ne compte ni
   dans les ajouts du mois, ni dans le montant du prochain rappel, et un rappel en attente reste
-  dû. Un solde réel confirmé est corrigé de la part du projet supprimé. La réponse reste sur le
+  dû. Les soldes réels des autres projets ne changent pas. La réponse reste sur le
   téléphone, la mesure ne sait que la suppression.
 - **Où** : `src/components/menu-modal.tsx`, `src/components/app-dialog.tsx`,
   `src/components/delete-goal-dialog.tsx`, `src/lib/goal-money.ts`,
@@ -543,9 +545,9 @@ Dernière mise à jour : 2026-08-11 (Claude Code).
 ## 12. Persistance locale
 
 - **Quoi** : budget, projets (dont leur mode guidé/libre, éventuelle date de démarrage, repère
-  facultatif du lieu d'épargne, rythme, cycles et enveloppe confirmée),
+  facultatif du lieu d'épargne, rythme, cycles et solde réel confirmé),
   versements,
-  snapshots du solde global et part non affectée, éventuelle relance de réajustement différée,
+  soldes réels confirmés, éventuelle relance de réajustement différée,
   pays, devise, fréquence des petits points, dernier projet consulté, installId — tout survit au redémarrage, uniquement
   sur le téléphone.
 - **Comment** : zustand + middleware `persist` sur AsyncStorage (`mmg-store-v1`).

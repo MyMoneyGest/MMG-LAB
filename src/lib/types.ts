@@ -98,12 +98,13 @@ export interface Contribution {
 export interface BalanceSnapshot {
   id: string;
   /**
-   * Solde réel global déclaré par l'utilisateur. La suppression d'un projet en
-   * retire la part de ce projet (`snapshotsWithoutGoal`).
+   * La somme de `allocations`. Depuis le 28/12/2026, un solde réel se met à jour projet
+   * par projet ; avant, c'était un total déclaré pour tous, partagé entre eux. La
+   * suppression d'un projet en retire sa part (`snapshotsWithoutGoal`).
    */
   amount: number;
   date: string;
-  /** Répartition virtuelle appliquée aux projets au moment de la confirmation. */
+  /** Le montant de chaque projet concerné ; un projet absent n'a pas bougé. */
   allocations: Record<string, number>;
   /**
    * Part du solde dépassant les cibles de tous les projets. Toujours 0 depuis le
@@ -132,7 +133,7 @@ export interface Goal {
   targetAmount: number;
   /** Somme déjà de côté au moment de la création du plan */
   alreadyAvailable: number;
-  /** Part du dernier solde global confirmé attribuée à ce projet. */
+  /** Le dernier solde réel confirmé pour ce projet. */
   confirmedBalance?: number;
   balanceConfirmedAt?: string;
   /** ISO date de la cible */

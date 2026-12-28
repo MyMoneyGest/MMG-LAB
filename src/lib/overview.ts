@@ -8,7 +8,7 @@ import {
   savedTotal,
   suggestedAmount,
 } from './plan';
-import { balanceMoves, undoableBalance, withoutBalance } from './balance';
+import { balanceMoves, balanceUndoable, withoutBalance } from './balance';
 import type { CurrencyCode } from './currency';
 import type { BalanceSnapshot, Budget, Goal } from './types';
 
@@ -344,7 +344,7 @@ export function gestureUndoable(
   gesture: Gesture,
   snapshots: readonly BalanceSnapshot[] = []
 ): boolean {
-  if (gesture.kind === 'balance') return undoableBalance(goals, snapshots)?.id === gesture.key;
+  if (gesture.kind === 'balance') return balanceUndoable(goals, snapshots, gesture.key);
   const when = new Date(gesture.date).getTime();
   return gesture.parts.every((part) => {
     const goal = goals.find((g) => g.id === part.goalId);
@@ -362,10 +362,11 @@ export function freedByBalanceUndo(
   gesture: Gesture,
   snapshots: readonly BalanceSnapshot[]
 ): boolean {
-  const latest = undoableBalance(goals, snapshots);
-  if (!latest || gesture.kind === 'balance') return false;
-  const undone = withoutBalance(goals, snapshots, latest.id);
-  return undone !== null && gestureUndoable(undone.goals, gesture);
+  if (gesture.kind === 'balance') return false;
+  return snapshots.some((snapshot) => {
+    const undone = withoutBalance(goals, snapshots, snapshot.id);
+    return undone !== null && gestureUndoable(undone.goals, gesture);
+  });
 }
 
 /** Le total mis de côté si ce geste n'avait pas existé : ce que dit « Annuler ». */

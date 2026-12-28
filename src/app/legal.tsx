@@ -43,7 +43,7 @@ export default function LegalScreen() {
         <Text style={styles.title}>Données conservées sur ton téléphone</Text>
         <Text style={styles.paragraph}>
           Ton budget global, les noms et montants de tes projets, le support d'épargne que tu peux
-          indiquer, le solde réel que tu confirmes, sa répartition en enveloppes virtuelles,
+          indiquer, le solde réel que tu confirmes pour chaque projet,
           l'historique de tes versements et les petites notes de tes imprévus sont stockés localement sur ton téléphone. Les anciens
           retraits éventuellement enregistrés restent lisibles dans leur historique. Ces
           informations financières ne sont pas envoyées à Supabase et MMG ne collecte aucune

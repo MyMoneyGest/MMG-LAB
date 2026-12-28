@@ -178,7 +178,7 @@ assert.match(goalScreen, /On refait le point \?/);
 assert.match(goalScreen, /label="Dans 14 jours"/);
 assert.match(goalScreen, /rebalanceReviewDue\(rebalanceReview\)/);
 assert.doesNotMatch(goalScreen, /label="Retrait"/);
-assert.match(balanceModal, /Solde réel global/);
+assert.match(balanceModal, /'Solde réel de ce projet' : 'Solde réel'/);
 assert.match(balanceModal, /Estimation actuelle/);
 assert.match(balanceModal, /loadingLabel="Recalcul…"/);
 for (const [name, source] of [
