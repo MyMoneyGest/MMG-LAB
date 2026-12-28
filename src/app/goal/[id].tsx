@@ -920,20 +920,14 @@ export default function GoalScreen() {
                     {CATEGORY_EMOJI[goal.category] ?? CATEGORY_EMOJI.other}
                   </Text>
                 </View>
-                <Text style={styles.adviceReminder}>
-                  {pending ? 'Rappel en cours : ' : 'Rappel prévu : '}
-                  {formatDate(goal.nextReminderAt)}
-                </Text>
-                <Pressable
-                  accessibilityRole="button"
-                  onPress={() => setReminderDayOpen(true)}
-                  style={styles.reminderDayLink}>
-                  <Text style={styles.reminderDayLinkText}>
-                    Jour de rappel : le {formatReminderDay(goal.reminderDay)} à{' '}
-                    {reminderTimeLabel(goalReminderHour(goal))} · Modifier
+                {/* L'accueil dit où j'en suis et quoi faire. La date du rappel est déjà dans la
+                    pastille du titre ; ses réglages sont dans l'onglet « Échéancier »
+                    (Patrick, 29/12/2026 : l'accueil était surchargé). */}
+                {pending ? (
+                  <Text style={styles.adviceReminder}>
+                    Rappel en cours : {formatDate(goal.nextReminderAt)}
                   </Text>
-                </Pressable>
-                {nudgeSetting}
+                ) : null}
               </View>
               {freeMode ? (
                 <TipTarget tip="deposit">
@@ -957,14 +951,6 @@ export default function GoalScreen() {
                 </TipTarget>
               )}
               <ActionTiles actions={otherActions} />
-              {/* Déjà proposé tout en haut quand un petit point vient de le demander. */}
-              {smallAmountCard ? null : (
-                <SmallAmounts
-                  amounts={smallAmounts}
-                  title="Une petite somme de côté ?"
-                  onPick={(picked) => openAmount({ picked })}
-                />
-              )}
               {checkBalance ? (
                 <View style={styles.balanceCheckCard}>
                   <Text style={styles.balanceCheckTitle}>Vérification trimestrielle</Text>
@@ -978,50 +964,28 @@ export default function GoalScreen() {
                   />
                 </View>
               ) : null}
-              {schedule.length ? (
-                <View style={styles.previewSchedule}>
-                  <Text style={styles.previewTitle}>Les deux prochaines échéances</Text>
-                  {schedule.slice(0, 2).map((row, index) => (
-                    <View key={row.date.toISOString()} style={styles.previewRow}>
-                      <View>
-                        <Text style={styles.previewDate}>{formatDate(row.date)}</Text>
-                        <Text style={styles.previewMeta}>
-                          {row.date <= now ? 'En cours' : index === 0 ? 'Prochaine' : 'Puis'}
-                        </Text>
-                      </View>
-                      <Text style={styles.previewAmount}>
-                        {freeMode ? 'Montant libre' : glance(row.amount)}
-                      </Text>
-                    </View>
-                  ))}
-                </View>
-              ) : null}
             </>
           )}
-          <View style={styles.balanceActionRow}>
-            <Button
-              label="Mettre à jour le solde réel"
-              variant="secondary"
-              onPress={() => setBalanceOpen(true)}
-              style={{ flex: 1 }}
-            />
-            {/* Même composant que la bulle de l'écran de création : un seul
-                motif d'aide dans l'app, pas deux qui se ressemblent. */}
-            <View style={styles.infoButton}>
-              <HelpDot
-                label="Expliquer le solde réel"
-                eyebrow="Solde réel"
-                title="À quoi sert le solde réel ?"
-                message="C’est ce que tu as réellement de côté pour ce projet. Le cercle affiche ce montant, et MMG recalcule ton rythme. Ton objectif et tes autres projets ne changent pas. Rien n’est connecté à ta banque : c’est toi qui indiques ce montant."
-              />
-            </View>
-          </View>
         </Card>
       ) : null}
 
       {tab === 'schedule' ? (
         <Card>
           <Eyebrow>Échéancier</Eyebrow>
+          {!reached ? (
+            <View style={styles.reminderSettings}>
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => setReminderDayOpen(true)}
+                style={styles.reminderDayLink}>
+                <Text style={styles.reminderDayLinkText}>
+                  Jour de rappel : le {formatReminderDay(goal.reminderDay)} à{' '}
+                  {reminderTimeLabel(goalReminderHour(goal))} · Modifier
+                </Text>
+              </Pressable>
+              {waitingToStart ? null : nudgeSetting}
+            </View>
+          ) : null}
           {reached ? (
             <Text style={styles.reachedBody}>Aucune échéance à venir : objectif atteint.</Text>
           ) : (
@@ -1105,6 +1069,24 @@ export default function GoalScreen() {
               <Text style={styles.secondaryLinkText}>Tout l'historique ›</Text>
             </Pressable>
           ) : null}
+          <View style={styles.balanceActionRow}>
+            <Button
+              label="Mettre à jour le solde réel"
+              variant="secondary"
+              onPress={() => setBalanceOpen(true)}
+              style={{ flex: 1 }}
+            />
+            {/* Même composant que la bulle de l'écran de création : un seul
+                motif d'aide dans l'app, pas deux qui se ressemblent. */}
+            <View style={styles.infoButton}>
+              <HelpDot
+                label="Expliquer le solde réel"
+                eyebrow="Solde réel"
+                title="À quoi sert le solde réel ?"
+                message="C’est ce que tu as réellement de côté pour ce projet. Le cercle affiche ce montant, et MMG recalcule ton rythme. Ton objectif et tes autres projets ne changent pas. Rien n’est connecté à ta banque : c’est toi qui indiques ce montant."
+              />
+            </View>
+          </View>
         </Card>
       ) : null}
 
@@ -1114,6 +1096,8 @@ export default function GoalScreen() {
           freeMode || pickedAmount !== undefined ? 'Combien as-tu mis de côté ?' : 'Montant différent'
         }
         initialAmount={pickedAmount}
+        quickAmounts={smallAmounts}
+        onQuickPick={setPickedAmount}
         subtitle={
           freeMode
             ? 'Chaque montant compte. Ton objectif avance sans mensualité imposée.'
@@ -1334,6 +1318,12 @@ const styles = StyleSheet.create({
   allProjects: { alignSelf: 'flex-start', marginTop: 16, paddingVertical: 4 },
   allProjectsPressed: { opacity: 0.6 },
   allProjectsLabel: { ...type.bodyStrong, color: colors.accent },
+  reminderSettings: {
+    paddingBottom: 12,
+    marginBottom: 4,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: colors.border,
+  },
   secondaryLink: { alignSelf: 'center', paddingVertical: 12 },
   secondaryLinkText: { ...type.labelStrong, color: colors.textSecondary },
   sectionHead: {

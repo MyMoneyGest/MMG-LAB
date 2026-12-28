@@ -556,7 +556,17 @@ assert.match(adjustGoal, /waitForMinimumLoading\(loadingStartedAt\)/);
 assert.doesNotMatch(adjustGoal, /<StepIndicator|Quel projet veux-tu préparer/);
 
 assert.match(goal, /<Screen\s+footer=\{tabBar\}[\s\S]{0,420}scrollRef=\{scrollRef\}>/);
-assert.match(goal, /schedule\.slice\(0, 2\)/);
+// L'accueil allégé (Patrick, 29/12/2026) : où j'en suis et quoi faire. Les deux prochaines
+// échéances, les réglages du rappel et le solde réel sont dans les onglets voisins.
+assert.doesNotMatch(goal, /schedule\.slice\(0, 2\)/);
+{
+  const today = goal.slice(goal.indexOf("{tab === 'today' ? ("), goal.indexOf("{tab === 'schedule' ? ("));
+  assert.doesNotMatch(today, /setReminderDayOpen|nudgeSetting\}\s*<\/View>\s*\{freeMode|Mettre à jour le solde réel|<SmallAmounts/);
+  const schedule = goal.slice(goal.indexOf("{tab === 'schedule' ? ("), goal.indexOf("{tab === 'history' ? ("));
+  assert.match(schedule, /setReminderDayOpen\(true\)[\s\S]*\{waitingToStart \? null : nudgeSetting\}/);
+  const history = goal.slice(goal.indexOf("{tab === 'history' ? ("));
+  assert.match(history.slice(0, 6000), /label="Mettre à jour le solde réel"/);
+}
 assert.match(goal, /label=\{`J'ai mis de côté ✓ \(\$\{glance\(suggested\)\}\)`\}/);
 assert.match(goal, /label="J'ai mis de côté ✓"/);
 // Fiche projet : en-tête « Bonjour, {prénom} » + marque à droite (accès au
@@ -1037,9 +1047,8 @@ console.log('Design mobile validé : accueil, parcours, projet, menu, chargement
 // épinglé avec elle, la page entière ne défilait plus.
 {
   const ui = readFileSync('src/components/ui.tsx', 'utf8');
-  assert.match(ui, /<BlurTargetView ref=\{blurTarget\} style=\{styles\.scroll\}>\s*\{scroll\}\s*<\/BlurTargetView>/);
+  assert.match(ui, /const BLUR_AVAILABLE = process\.env\.EXPO_OS === 'ios';/, 'Android : en-tête plein, le flou y rendait un bandeau gris');
   assert.match(ui, /MIST_LAYERS\.map\(/, 'le flou se renforce par couches, sans ligne de départ');
-  assert.match(ui, /blurMethod="dimezisBlurViewSdk31Plus"/, 'pas de flou coûteux sur un vieil Android');
   assert.match(ui, /pinnedHeader \? \{ paddingTop: headerHeight \} : null/, 'la page laisse sa place');
   assert.match(ui, /if \(pins\(inner\[0\]\)\) return/, "l'en-tête d'un fragment compte aussi : les pages de l'accueil");
   assert.match(readFileSync('src/components/app-header.tsx', 'utf8'), /AppHeader\.pinsToTop = true;/);

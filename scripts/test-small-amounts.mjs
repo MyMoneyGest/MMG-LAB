@@ -84,7 +84,11 @@ for (const step of ['where', 'budget', 'progress', 'holidays']) assert.equal(ask
 
 // --- Le même chemin qu'« Autre montant » -------------------------------------------------
 const goal = read('src/app/goal/[id].tsx');
-assert.equal(goal.match(/onPick=\{\(picked\) => openAmount\(\{ picked \}\)\}/g).length, 2, 'la fiche et la carte du petit point');
+// Sur la fiche, les petites sommes ne sont plus posées sous le bouton (accueil allégé, 29/12/2026) :
+// elles sont dans la fenêtre « Autre montant ». La carte du petit point garde les siennes.
+assert.equal(goal.match(/onPick=\{\(picked\) => openAmount\(\{ picked \}\)\}/g).length, 1, 'la carte du petit point');
+assert.match(goal, /quickAmounts=\{smallAmounts\}\s*onQuickPick=\{setPickedAmount\}/);
+assert.match(read('src/components/amount-modal.tsx'), /<SmallAmounts\s+amounts=\{quickAmounts\}/);
 assert.equal(goal.match(/setAmountModal\('deposit'\)/g).length, 1, 'une seule façon d’ouvrir la fenêtre du montant');
 assert.match(goal, /initialAmount=\{pickedAmount\}/);
 assert.match(goal, /confirm\(amount, source\);/);

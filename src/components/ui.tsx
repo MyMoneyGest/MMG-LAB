@@ -14,7 +14,6 @@ import {
 } from 'react';
 import {
   ActivityIndicator,
-  Platform,
   Keyboard,
   KeyboardAvoidingView,
   NativeScrollEvent,
@@ -31,7 +30,7 @@ import {
   ViewStyle,
   useWindowDimensions,
 } from 'react-native';
-import { BlurTargetView, BlurView } from 'expo-blur';
+import { BlurView } from 'expo-blur';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import Animated, {
@@ -135,7 +134,6 @@ export function KeyboardSafeScrollView({
     compactTarget.current = target;
     compact.value = withTiming(target, { duration: 220 });
   };
-  const blurTarget = useRef<View | null>(null);
   const [headerHeight, setHeaderHeight] = useState(PINNED_HEADER_GUESS);
   const scroll = (
     <ScrollView
@@ -165,9 +163,7 @@ export function KeyboardSafeScrollView({
     <KeyboardScrollContext.Provider value={revealFocusedField}>
       {pinnedHeader ? (
         <View style={style ?? styles.scroll}>
-          <BlurTargetView ref={blurTarget} style={styles.scroll}>
-            {scroll}
-          </BlurTargetView>
+          <View style={styles.scroll}>{scroll}</View>
           <View
             // Seuls ses boutons prennent le toucher : entre eux, on atteint la page dessous.
             pointerEvents="box-none"
@@ -186,16 +182,6 @@ export function KeyboardSafeScrollView({
                   />
                 ))
               : null}
-            {process.env.EXPO_OS === 'android' && BLUR_AVAILABLE ? (
-              <BlurView
-                pointerEvents="none"
-                intensity={30}
-                tint="light"
-                blurTarget={blurTarget}
-                blurMethod="dimezisBlurViewSdk31Plus"
-                style={[styles.mist, { bottom: 0 }]}
-              />
-            ) : null}
             {BLUR_AVAILABLE ? (
               <View pointerEvents="none" style={[styles.mist, { bottom: MIST_TAIL }]}>
                 <Svg width="100%" height="100%" preserveAspectRatio="none">
@@ -233,9 +219,9 @@ const MIST_TAIL = -14;
 const MIST_LAYERS = [MIST_TAIL, -2, 12, 28, 48] as const;
 /** Avant la première mesure : la hauteur d'un en-tête ordinaire, pour que rien ne saute. */
 const PINNED_HEADER_GUESS = 100;
-/** Android ne sait flouter qu'à partir de la version 12 : avant, l'en-tête est opaque. */
-const BLUR_AVAILABLE =
-  process.env.EXPO_OS === 'ios' || (process.env.EXPO_OS === 'android' && Number(Platform.Version) >= 31);
+// Sur Android, le flou et le voile rendaient un bandeau gris (vu sur le téléphone de Patrick le
+// 29/12/2026) : l'en-tête y est fixé sur fond plein, sans effet.
+const BLUR_AVAILABLE = process.env.EXPO_OS === 'ios';
 
 type Pinning = { pinsToTop?: boolean };
 const pins = (node: unknown): node is ReactElement =>

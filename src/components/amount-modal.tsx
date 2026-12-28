@@ -11,6 +11,7 @@ import {
 import { colors, radius } from '@/constants/theme';
 import { parseAmountInput } from '@/lib/format';
 import { useMoney } from '@/lib/use-money';
+import { SmallAmounts } from './small-amounts';
 import { Button, Field, KeyboardSafeScrollView, dismissKeyboard } from './ui';
 
 export function AmountModal({
@@ -20,6 +21,8 @@ export function AmountModal({
   confirmLabel,
   maxAmount,
   initialAmount,
+  quickAmounts,
+  onQuickPick,
   onConfirm,
   onClose,
 }: {
@@ -31,6 +34,9 @@ export function AmountModal({
   maxAmount?: number;
   /** Une somme déjà choisie : elle est écrite, et le clavier attend qu'on veuille la changer. */
   initialAmount?: number;
+  /** Des petites sommes à la mesure du projet, à toucher au lieu de taper. */
+  quickAmounts?: readonly number[];
+  onQuickPick?: (amount: number) => void;
   onConfirm: (amount: number) => void;
   onClose: () => void;
 }) {
@@ -87,6 +93,19 @@ export function AmountModal({
                 autoFocus={initialAmount === undefined}
                 error={error}
               />
+              {quickAmounts?.length ? (
+                <View style={styles.quick}>
+                  <SmallAmounts
+                    amounts={quickAmounts}
+                    onPick={(amount) => {
+                      setValue(amountInput(String(amount)));
+                      setError(null);
+                      onQuickPick?.(amount);
+                      dismissKeyboard();
+                    }}
+                  />
+                </View>
+              ) : null}
               <View style={styles.buttons}>
                 <Button label="Annuler" variant="secondary" onPress={onClose} style={{ flex: 1 }} />
                 <Button label={confirmLabel} onPress={submit} style={{ flex: 1 }} />
@@ -101,6 +120,7 @@ export function AmountModal({
 
 const styles = StyleSheet.create({
   keyboardAvoider: { flex: 1 },
+  quick: { marginTop: -4, marginBottom: 14 },
   scrollContent: { flexGrow: 1 },
   backdrop: {
     flex: 1,
