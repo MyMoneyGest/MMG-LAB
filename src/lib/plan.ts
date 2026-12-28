@@ -186,13 +186,24 @@ export function monthsLeft(goal: Goal, now: Date = new Date()): number {
   return Math.max(1, diff);
 }
 
-/** Nombre d'occurrences mensuelles entre la première échéance et la cible, borné à 1. */
+/**
+ * Nombre de rappels du premier jusqu'à la date cible, borné à 1 : ce que le
+ * formulaire annonce avant que le projet existe.
+ *
+ * On compte les rappels qui TOMBENT avant la cible, comme `upcomingSchedule`, et
+ * non les mois du calendrier. Un projet visé pour le 10 juin avec un rappel le 28
+ * n'aura pas de versement en juin : le compter annonçait un montant trop bas, et
+ * la fiche en demandait un autre dès la création (constaté le 28/12/2026).
+ */
 export function scheduledMonths(firstReminder: Date, target: Date): number {
-  const diff =
-    (target.getFullYear() - firstReminder.getFullYear()) * 12 +
-    (target.getMonth() - firstReminder.getMonth()) +
-    1;
-  return Math.max(1, diff);
+  let count = 0;
+  // Le jour de rappel s'arrête au 28 : ajouter un mois ne change jamais de jour.
+  const date = new Date(firstReminder);
+  while (date <= target && count < 600) {
+    count += 1;
+    date.setMonth(date.getMonth() + 1);
+  }
+  return Math.max(1, count);
 }
 
 /**
