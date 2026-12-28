@@ -84,7 +84,7 @@ assert.match(screen, /markNoticesRead\(ids\)/, 'les avoir vues suffit');
 const layout = read('src/app/_layout.tsx');
 assert.equal((layout.match(/markNoticesRead\(/g) ?? []).length, 2, 'ouvert depuis le téléphone ou la fenêtre : déjà vu');
 const store = read('src/lib/store.ts');
-assert.match(store, /pastNudges: undefined,\s*readNotices: undefined,/, "une sauvegarde n'apporte pas les messages d'un autre téléphone");
+assert.match(store, /pastNudges: undefined,[\s\S]{0,200}readNotices: \(get\(\)\.readNotices \?\? \[\]\)\.filter\(\(id\) => id\.startsWith\('accueil:'\)\),/, "une sauvegarde n'apporte pas les messages d'un autre téléphone");
 assert.doesNotMatch(read('src/lib/backup.ts'), /pastNudges|readNotices/);
 
 // --- Changer de projet sans le supprimer --------------------------------------------
@@ -96,3 +96,18 @@ assert.match(adjust, /name: cleanName,\s*category,/, "le type change avec le nom
 assert.match(adjust, /cleanName === CATEGORY_LABELS\[category\]/, "un nom choisi n'est jamais remplacé");
 
 console.log('Tests cloche : reçus, manqués, reportés, notés, et changement de projet validés.');
+
+// --- Les messages d'accueil : trois, à la création du compte, non lus tant qu'on ne les a pas vus ---
+{
+  const at = new Date('2027-01-05T10:00:00');
+  const now = new Date('2027-01-05T10:05:00');
+  const list = receivedNotices([], [], now, at.toISOString());
+  assert.equal(list.length, 3);
+  assert.ok(list.every((notice) => notice.kind === 'welcome' && notice.goalName && notice.body));
+  assert.equal(unreadNotices(list, []).length, 3);
+  assert.equal(unreadNotices(list, list.map((notice) => notice.id)).length, 0);
+  // Sans compte créé ici : rien. Et deux mois plus tard, ils sont partis.
+  assert.equal(receivedNotices([], [], now).length, 0);
+  assert.equal(receivedNotices([], [], new Date('2027-04-01T10:00:00'), at.toISOString()).length, 0);
+  assert.ok(!list.some((notice) => /banquier|compte bancaire MMG/i.test(notice.body)));
+}

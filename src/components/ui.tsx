@@ -4,6 +4,7 @@ import {
   MutableRefObject,
   ReactElement,
   ReactNode,
+  RefObject,
   createContext,
   isValidElement,
   useCallback,
@@ -168,7 +169,7 @@ export function KeyboardSafeScrollView({
             // Seuls ses boutons prennent le toucher : entre eux, on atteint la page dessous.
             pointerEvents="box-none"
             onLayout={(event) => setHeaderHeight(Math.ceil(event.nativeEvent.layout.height) - MIST_TAIL)}
-            style={[styles.pinnedHeader, BLUR_AVAILABLE ? null : styles.pinnedHeaderOpaque]}>
+            style={styles.pinnedHeader}>
             {/* Pas de ligne où le flou commence : il se renforce par couches vers le haut, sous
                 un voile qui s'estompe. On « entre » dedans (Patrick, 28/12/2026). */}
             {process.env.EXPO_OS === 'ios'
@@ -182,20 +183,26 @@ export function KeyboardSafeScrollView({
                   />
                 ))
               : null}
-            {BLUR_AVAILABLE ? (
+            {/* Android n'a pas le flou (il y rendait un bandeau gris) : il garde le fondu, par un
+                voile plus dense, pour que la page s'efface sous l'en-tête au lieu d'être coupée. */}
+            {(
               <View pointerEvents="none" style={[styles.mist, { bottom: MIST_TAIL }]}>
                 <Svg width="100%" height="100%" preserveAspectRatio="none">
                   <Defs>
                     <LinearGradient id="mist" x1="0" y1="0" x2="0" y2="1">
-                      <Stop offset="0" stopColor={colors.background} stopOpacity={0.9} />
-                      <Stop offset="0.55" stopColor={colors.background} stopOpacity={0.45} />
+                      <Stop offset="0" stopColor={colors.background} stopOpacity={BLUR_AVAILABLE ? 0.9 : 1} />
+                      <Stop
+                        offset={BLUR_AVAILABLE ? 0.55 : 0.62}
+                        stopColor={colors.background}
+                        stopOpacity={BLUR_AVAILABLE ? 0.45 : 0.92}
+                      />
                       <Stop offset="1" stopColor={colors.background} stopOpacity={0} />
                     </LinearGradient>
                   </Defs>
                   <Rect width="100%" height="100%" fill="url(#mist)" />
                 </Svg>
               </View>
-            ) : null}
+            )}
             {pinnedHeader}
           </View>
         </View>
@@ -444,8 +451,11 @@ export function Field({
   placeholder,
   freeText = false,
   wrapStyle,
+  inputRef,
   ...inputProps
 }: TextInputProps & {
+  /** Pour passer d'un champ au suivant avec la touche « Suivant » du clavier. */
+  inputRef?: RefObject<TextInput | null>;
   label?: string;
   /** Posé à droite du libellé — une bulle d'aide, par exemple. */
   labelAccessory?: ReactNode;
@@ -487,6 +497,7 @@ export function Field({
           Boolean(error) && styles.fieldWrapError,
         ]}>
         <TextInput
+          ref={inputRef}
           placeholder={inputProps.value === undefined ? placeholder : undefined}
           placeholderTextColor={colors.textSecondary}
           selectionColor={colors.accent}
@@ -796,7 +807,6 @@ const styles = StyleSheet.create({
     // (Patrick, 28/12/2026). La salutation, la cloche et le M restent chacun posés seuls.
   },
   mist: { position: 'absolute', top: 0, left: 0, right: 0 },
-  pinnedHeaderOpaque: { backgroundColor: colors.background },
   screenNotice: {
     position: 'absolute',
     bottom: '100%',

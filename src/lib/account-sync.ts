@@ -10,9 +10,13 @@ import {
   keepFresh,
   openLink,
   saveBackup,
+  signInWithPassword,
   signOut,
+  signUpWithPassword,
+  type AccountIdentity,
   type RemoteBackup,
 } from './account-client';
+import { forgetLock } from './app-lock';
 import { currentBackup, restoreBackup, type RestoredReminders } from './backup-io';
 import { parseBackup, type BackupData, type BackupFile } from './backup';
 import { isStorageRefused } from './safe-storage';
@@ -357,7 +361,28 @@ function storeReady(): Promise<void> {
 
 async function connect(code: string): Promise<ConnectResult> {
   await storeReady();
-  const identity = await openLink(code);
+  return connectAs(await openLink(code));
+}
+
+/**
+ * Connexion ou création par mot de passe. Le résultat se lit ensuite sur la page
+ * « connexion », la même qu'après un lien : `lastConnection`.
+ */
+export async function connectWithPassword(
+  email: string,
+  password: string,
+  create: boolean
+): Promise<ConnectResult> {
+  await storeReady();
+  const identity = await (create ? signUpWithPassword : signInWithPassword)(email, password);
+  lastResult = await connectAs(identity);
+  return lastResult;
+}
+
+let lastResult: ConnectResult | null = null;
+export const lastConnection = (): ConnectResult | null => lastResult;
+
+async function connectAs(identity: AccountIdentity): Promise<ConnectResult> {
   const known = link();
   if (known?.userId !== identity.userId) {
     // Un autre compte : ni le numéro ni la question du précédent ne le concernent.
@@ -436,6 +461,8 @@ export async function settleChoice(keep: 'account' | 'phone'): Promise<'done' | 
 export async function disconnectAccount(): Promise<void> {
   await syncAccount().catch(() => undefined);
   await signOut();
+  // Plus de compte, plus de verrou : sinon l'app redemanderait un mot de passe sans compte.
+  await forgetLock();
   useStore.getState().setAccount(undefined);
   setStatus('idle');
 }
@@ -485,6 +512,7 @@ export async function eraseAccount(): Promise<void> {
     throw new AccountError('expired');
   }
   await deleteAccount();
+  await forgetLock();
   useStore.getState().setAccount(undefined);
   setStatus('idle');
 }

@@ -431,7 +431,11 @@ export function MenuModal({
             {accountAvailable ? (
               <Pressable
                 accessibilityRole="button"
-                onPress={() => go(() => router.push('/account'))}
+                // Sans compte, la ligne ramène à la page de connexion elle-même, celle de
+                // l'ouverture (Patrick, 29/12/2026) : on peut changer d'avis à tout moment.
+                onPress={() =>
+                  go(() => router.push(accountEmail ? '/account' : '/onboarding/welcome'))
+                }
                 style={({ pressed }) => [styles.accountStrip, pressed && styles.actionItemPressed]}>
                 <View style={[styles.accountDot, accountEmail ? styles.accountDotOn : null]} />
                 <View style={{ flex: 1 }}>
@@ -445,7 +449,7 @@ export function MenuModal({
                   </Text>
                 </View>
                 <Text style={styles.accountStripAction}>
-                  {accountEmail ? 'Voir ›' : 'Créer ›'}
+                  {accountEmail ? 'Voir ›' : 'Me connecter ›'}
                 </Text>
               </Pressable>
             ) : null}

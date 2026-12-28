@@ -1,6 +1,6 @@
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useRef, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 
 import { ActionLoadingOverlay } from '@/components/action-loading-overlay';
 import { AppHeader } from '@/components/app-header';
@@ -32,6 +32,7 @@ import {
   MAX_GOAL_NAME_LENGTH,
   type Goal,
   type GoalCategory,
+  type SavingsMode,
   type SavingsRhythm,
 } from '@/lib/types';
 import { useMoney } from '@/lib/use-money';
@@ -62,6 +63,9 @@ export default function AdjustGoalScreen() {
   const [calendarOpen, setCalendarOpen] = useState(false);
   const [reminderDayText, setReminderDayText] = useState(goal ? String(goal.reminderDay) : '');
   const [rhythm, setRhythm] = useState<SavingsRhythm>(goal?.rhythm ?? 'stable');
+  // On peut changer d'avis après la création (Patrick, 29/12/2026) : passer d'un plan MMG à
+  // l'épargne libre, et revenir. Rien d'autre ne change : ni la cible, ni ce qui est de côté.
+  const [mode, setMode] = useState<SavingsMode>(goal ? goalSavingsMode(goal) : 'guided');
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const { goalToDelete, deletePending, deleteError, askDelete, closeDelete, confirmDelete } =
@@ -69,7 +73,9 @@ export default function AdjustGoalScreen() {
 
   if (!goal) return <Redirect href="/" />;
 
-  const freeMode = goalSavingsMode(goal) === 'free';
+  const wasFree = goalSavingsMode(goal) === 'free';
+  const freeMode = mode === 'free';
+  const modeChanged = freeMode !== wasFree;
   const waitingToStart = goalStartsInFuture(goal);
   const activationDate = goalActivationDate(goal);
   const now = new Date();
@@ -105,6 +111,7 @@ export default function AdjustGoalScreen() {
       targetDate: parsedDate.toISOString(),
       reminderDay,
       rhythm,
+      savingsMode: mode,
       reminderCycles,
       ...(reminderCycles?.length
         ? { nextReminderAt: nextReminderFromCycles(reminderCycles).toISOString() }
@@ -123,6 +130,7 @@ export default function AdjustGoalScreen() {
     parsedTarget !== goal.targetAmount ||
     (parsedDate ? parsedDate.toISOString() !== goal.targetDate : true) ||
     reminderDayText !== String(goal.reminderDay) ||
+    modeChanged ||
     (!freeMode && rhythm !== (goal.rhythm ?? 'stable'));
   const hasChanges = nameChanged || categoryChanged || planChanged;
   /** Un nom d'origine (« Déménagement ») suit le type ; un nom choisi reste. */
@@ -161,16 +169,25 @@ export default function AdjustGoalScreen() {
       before: `Le ${formatReminderDay(goal.reminderDay)}`,
       after: reminderDayValid ? `Le ${formatReminderDay(reminderDay)}` : 'À compléter',
     },
+    ...(modeChanged
+      ? [
+          {
+            label: 'Façon de mettre de côté',
+            before: wasFree ? 'Épargne libre' : 'Plan MMG',
+            after: freeMode ? 'Épargne libre' : 'Plan MMG',
+          },
+        ]
+      : []),
     ...(!freeMode
       ? [
           {
             label: 'Versement conseillé',
-            before: money(currentSuggested),
+            before: wasFree ? 'Aucun' : money(currentSuggested),
             after: nextSuggested === null ? 'À calculer' : money(nextSuggested),
           },
           {
             label: 'Mois le plus élevé',
-            before: money(currentPeak),
+            before: wasFree ? 'Aucun' : money(currentPeak),
             after: nextPeak === null ? 'À calculer' : money(nextPeak),
           },
         ]
@@ -207,6 +224,7 @@ export default function AdjustGoalScreen() {
         targetAmount: parsedTarget!,
         targetDate: parsedDate!.toISOString(),
         rhythm,
+        savingsMode: mode,
       });
       const updated = useStore.getState().goals.find((candidate) => candidate.id === goal.id);
       if (!updated) return;
@@ -321,14 +339,27 @@ export default function AdjustGoalScreen() {
           error={error?.startsWith('Choisis un jour') ? error : null}
         />
 
-        {freeMode ? (
-          <View style={styles.freeModeCard}>
+        <View style={styles.modeRow}>
+          <View style={{ flex: 1 }}>
             <Text style={styles.freeModeTitle}>Épargne libre</Text>
             <Text style={styles.freeModeBody}>
-              Aucun montant mensuel n'est recalculé. Seuls la cible et le rappel évoluent.
+              {freeMode
+                ? "Aucun montant mensuel imposé. Tu gardes ta cible et ton rappel."
+                : 'MMG te propose un montant chaque mois. Active pour mettre de côté à ton rythme.'}
             </Text>
           </View>
-        ) : (
+          <Switch
+            accessibilityLabel="Activer l'épargne libre"
+            value={freeMode}
+            onValueChange={(value) => {
+              setMode(value ? 'free' : 'guided');
+              setError(null);
+            }}
+            trackColor={{ false: colors.border, true: colors.accent }}
+            thumbColor={colors.card}
+          />
+        </View>
+        {freeMode ? null : (
           <>
             <Text style={styles.fieldLabel}>Rythme des versements</Text>
             <View style={styles.rhythms}>
@@ -478,6 +509,16 @@ const styles = StyleSheet.create({
   rhythmSelected: { backgroundColor: colors.cardSoft, borderColor: colors.accent },
   rhythmText: { fontSize: 13, fontWeight: '700', color: colors.textSecondary },
   rhythmTextSelected: { color: colors.accent },
+  modeRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    marginTop: 16,
+    marginBottom: 14,
+    paddingTop: 14,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colors.border,
+  },
   freeModeCard: {
     backgroundColor: colors.cardSoft,
     borderRadius: radius.field,

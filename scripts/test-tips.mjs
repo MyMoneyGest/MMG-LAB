@@ -95,12 +95,16 @@ assert.match(menu, /goals\.length \? nested\('Revoir les explications', null, sh
 // --- L'écran d'accueil ----------------------------------------------------------------
 const welcome = read('src/app/onboarding/welcome.tsx');
 assert.match(read('src/app/index.tsx'), /if \(!country\) return <Redirect href="\/onboarding\/welcome" \/>;/);
-assert.match(welcome, /Tu mets l'argent de côté toi-même, là où tu veux\./);
-assert.match(welcome, /MMG te dit combien, te le rappelle et garde le fil\./);
-assert.match(welcome, /onPress=\{\(\) => router\.push\(\{ pathname: '\/example', params: \{ from: 'welcome' \} \}\)\}/);
+// Ce que fait MMG se lit sur la page du pays : la connexion ne porte que la connexion.
+assert.doesNotMatch(welcome, /MMG te dit combien/);
+assert.match(read('src/app/onboarding/country.tsx'), /Tu mets l'argent de côté toi-même, là où tu veux\. MMG te dit combien, te le rappelle et\s+garde le fil\./);
+// Au premier lancement seulement : quelqu'un de déjà installé retourne droit à ses projets.
+assert.match(welcome, /else router\.push\(\{ pathname: '\/example', params: \{ from: 'welcome' \} \}\);/);
 assert.doesNotMatch(welcome, /onboarding\/country'\)/, "l'exemple passe avant le pays");
 assert.match(welcome, /'Continuer sans compte' : 'Commencer'/);
-assert.match(welcome, /<AccountLinkForm \/>/);
+assert.match(welcome, /<AccountPasswordForm onCreatingChange=\{setCreating\} \/>/);
+// La page de création est allégée : ni « Continuer sans compte », ni « Se souvenir de moi ».
+assert.match(welcome, /\{creating \? null : \(\s+<Button/);
 assert.match(welcome, /trackOnboardingStep\('welcome'\)/);
 assert.equal((welcome.match(/<Button/g) ?? []).length, 1, 'un seul bouton hors du formulaire de connexion');
 // L'exemple s'ouvre avant le pays : sa devise vient du téléphone, son bouton mène

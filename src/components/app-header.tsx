@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { colors, fonts } from '@/constants/theme';
+import { accountAvailable } from '@/lib/account-client';
 import { useStore } from '@/lib/store';
 import { MenuModal } from './menu-modal';
 import { NoticeBell } from './notice-bell';
@@ -46,6 +47,8 @@ export function AppHeader({
   // mènerait à une création sans devise. Il apparaît une fois le pays choisi.
   const hasCountry = useStore((s) => Boolean(s.country));
   const userName = useStore((s) => s.userName);
+  const accountEmail = useStore((s) => s.account?.email);
+  const initial = (userName?.trim() || accountEmail || '').charAt(0).toUpperCase();
 
   // Variante « accueil » (fiche projet) : une salutation à gauche, la marque
   // à droite en guise d'accès au menu. Pas de flèche retour — c'est l'écran
@@ -53,14 +56,30 @@ export function AppHeader({
   if (greeting) {
     return (
       <View pointerEvents="box-none" style={styles.greetingRow}>
-        <View style={styles.greetingCopy}>
-          {/* Sans prénom, une seule ligne : « Bonjour, » suivi du nom du
-              projet donnerait « Bonjour, Déménagement ». */}
-          {userName ? <Text style={styles.greetingHello}>Bonjour,</Text> : null}
-          <Text numberOfLines={1} style={styles.greetingName}>
-            {userName ? `${userName} ✨` : 'Bonjour ✨'}
-          </Text>
-        </View>
+        {/* Plus de « Bonjour » ici : on le lit tous les jours et il ne dit rien (Patrick,
+            29/12/2026). À sa place, la personne : son initiale dans un rond, qui mène à son
+            compte. Le bonjour se dit à la porte, sur « Bon retour ». */}
+        {accountAvailable ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={userName ? `Mon compte, ${userName}` : 'Mon compte'}
+            hitSlop={6}
+            onPress={() => router.push('/account')}
+            style={({ pressed }) => [styles.profile, pressed && styles.profilePressed]}>
+            <View style={styles.avatar}>
+              {initial ? (
+                <Text style={styles.avatarLetter}>{initial}</Text>
+              ) : (
+                // Ni prénom ni compte : une silhouette dessinée, pas une émoticône.
+                <View style={styles.person}>
+                  <View style={styles.personHead} />
+                  <View style={styles.personBody} />
+                </View>
+              )}
+            </View>
+          </Pressable>
+        ) : null}
+        <View style={styles.greetingCopy} />
         <NoticeBell />
         <TipTarget tip="menu">
           <Pressable
@@ -155,6 +174,21 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   greetingCopy: { flex: 1 },
+  profile: { flexDirection: 'row', alignItems: 'center', gap: 10, flexShrink: 1 },
+  profilePressed: { opacity: 0.6 },
+  // Rond et plein, pour ne pas se confondre avec le M carré de la marque à droite.
+  avatar: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: colors.accent,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  person: { alignItems: 'center', gap: 2, marginTop: 6, overflow: 'hidden', height: 26 },
+  personHead: { width: 11, height: 11, borderRadius: 6, backgroundColor: '#FFFFFF' },
+  personBody: { width: 22, height: 22, borderRadius: 11, backgroundColor: '#FFFFFF' },
+  avatarLetter: { fontFamily: fonts.sansBold, fontSize: 17, lineHeight: 22, color: '#FFFFFF' },
   greetingHello: { fontSize: 15, color: colors.textSecondary },
   greetingName: {
     fontFamily: fonts.serifItalic,

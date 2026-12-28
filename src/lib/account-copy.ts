@@ -6,10 +6,13 @@ import type { Goal } from './types';
 
 export const LINK_FAILURE: Record<AccountFailure, string> = {
   offline: 'Pas de réseau pour l’instant. Réessaie dans un moment.',
-  limited: 'Trop de demandes d’un coup. Attends quelques minutes, puis redemande un lien.',
+  limited: 'Trop de demandes d’un coup. Attends quelques minutes, puis réessaie.',
   email: 'Cette adresse ne semble pas correcte. Vérifie-la.',
-  link: 'Ce lien ne marche plus. Il sert une seule fois, pendant une heure, et sur le téléphone qui l’a demandé.',
-  expired: 'Ta connexion a pris fin. Demande un nouveau lien.',
+  password: 'Adresse ou mot de passe incorrect.',
+  exists: 'Un compte existe déjà à cette adresse. Connecte-toi, ou touche « Mot de passe oublié ? ».',
+  weak: 'Ce mot de passe est trop court : huit caractères au moins.',
+  link: 'Ce lien ne marche plus. Il sert une seule fois, pendant une heure, et sur le téléphone qui l’a demandé. Redemande-le avec « Mot de passe oublié ? ».',
+  expired: 'Ta connexion a pris fin. Reconnecte-toi.',
   other: 'Ça n’a pas marché cette fois. Réessaie dans un moment.',
 };
 
@@ -25,7 +28,7 @@ export const SYNC_TEXT: Record<Exclude<SyncStatus, 'idle'>, { title: string; bod
   },
   expired: {
     title: 'Reconnecte-toi',
-    body: 'Tes projets sont sur ce téléphone, mais ils ne partent plus dans ton compte. Un nouveau lien suffit.',
+    body: 'Tes projets sont sur ce téléphone, mais ils ne partent plus dans ton compte. Reconnecte-toi avec ton mot de passe.',
   },
   choice: {
     title: 'Quels projets veux-tu garder ?',
@@ -68,7 +71,84 @@ export function describeGoals(goals: Goal[], hasBudget = false): string {
 /** Une faute de frappe évidente s'arrête ici ; le reste, c'est l'e-mail reçu qui le prouve. */
 export function cleanEmail(value: string): string | null {
   const email = value.trim().toLowerCase();
-  return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email) ? email : null;
+  // Un seul arobase, un nom avant, un domaine avec un point et une extension de lettres, pas
+  // de point en tête, en fin ou doublé.
+  if (!/^[a-z0-9._%+-]+@[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}$/.test(email)) return null;
+  if (/\.\.|^\.|\.@|@-|-\./.test(email)) return null;
+  return email;
+}
+
+// Les fautes de frappe qu'on voit partout (Patrick, 29/12/2026) : sans e-mail de confirmation,
+// une adresse fausse ferait un compte dont on ne peut plus récupérer le mot de passe. On ne
+// juge que les grands fournisseurs : « .co » est une vraie extension ailleurs.
+const KNOWN_DOMAINS = [
+  'gmail.com',
+  'yahoo.com',
+  'yahoo.fr',
+  'hotmail.com',
+  'hotmail.fr',
+  'outlook.com',
+  'outlook.fr',
+  'icloud.com',
+  'live.fr',
+  'live.com',
+  'orange.fr',
+  'free.fr',
+  'sfr.fr',
+  'laposte.net',
+  'wanadoo.fr',
+  // De vrais fournisseurs proches des précédents : jamais « corrigés ».
+  'mail.com',
+  'email.com',
+  'mail.fr',
+  'gmx.de',
+  'ymail.com',
+  'gmx.com',
+  'gmx.fr',
+  'me.com',
+  'msn.com',
+  'aol.com',
+  'live.be',
+  'yahoo.co.uk',
+  'outlook.be',
+  'hotmail.be',
+];
+
+function oneEditApart(a: string, b: string): boolean {
+  if (a === b || Math.abs(a.length - b.length) > 1) return false;
+  let i = 0;
+  while (i < a.length && i < b.length && a[i] === b[i]) i++;
+  const restA = a.slice(i);
+  const restB = b.slice(i);
+  return (
+    restA.slice(1) === restB.slice(1) || // une lettre changée
+    restA.slice(1) === restB || // une lettre en trop
+    restA === restB.slice(1) || // une lettre oubliée
+    (restA.length > 1 && restA[0] === restB[1] && restA[1] === restB[0] && restA.slice(2) === restB.slice(2)) // deux lettres inversées
+  );
+}
+
+/** L'adresse corrigée quand le domaine ressemble à une faute de frappe (gmail.co, gmial.com), sinon rien. */
+export function emailSuggestion(value: string): string | null {
+  const email = cleanEmail(value);
+  if (!email) return null;
+  const at = email.lastIndexOf('@');
+  const domain = email.slice(at + 1);
+  if (KNOWN_DOMAINS.includes(domain)) return null;
+  const dot = domain.indexOf('.');
+  const name = domain.slice(0, dot);
+  const ending = domain.slice(dot);
+  const fixed = KNOWN_DOMAINS.find((known) => {
+    if (!oneEditApart(domain, known)) return false;
+    const knownName = known.slice(0, known.indexOf('.'));
+    const knownEnding = known.slice(known.indexOf('.'));
+    // Même extension, nom écorché (gmial.com) : faute de frappe.
+    if (ending === knownEnding) return true;
+    // Même nom, extension écorchée (gmail.co) : seulement pour un fournisseur qui n'en a
+    // qu'une. hotmail.de ou live.se sont de vraies adresses.
+    return name === knownName && KNOWN_DOMAINS.filter((d) => d.startsWith(`${name}.`)).length === 1;
+  });
+  return fixed ? `${email.slice(0, at)}@${fixed}` : null;
 }
 
 /** Quand la sauvegarde est arrêtée et que le bandeau doit le dire. */

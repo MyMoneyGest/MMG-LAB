@@ -2,7 +2,8 @@ import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { AccountLinkForm } from '@/components/account-link-form';
+import { AccountPasswordForm } from '@/components/account-password-form';
+import { OpeningSettings } from '@/components/opening-settings';
 import { AppDialog } from '@/components/app-dialog';
 import { AppHeader } from '@/components/app-header';
 import { RadioOption } from '@/components/radio-option';
@@ -135,10 +136,10 @@ export default function AccountScreen() {
           <Text style={styles.body}>
             {hasCountry
               ? 'Avec un compte, MMG garde une copie de tes projets à chaque changement. Téléphone perdu, cassé ou changé : tu te connectes, et tout revient.'
-              : 'Entre l’adresse de ton compte. Un lien arrive par e-mail, et tes projets reviennent sur ce téléphone.'}
+              : 'Entre l’adresse et le mot de passe de ton compte : tes projets reviennent sur ce téléphone.'}
           </Text>
           <View style={styles.form}>
-            <AccountLinkForm />
+            <AccountPasswordForm />
           </View>
         </Card>
         {hasCountry ? (
@@ -201,7 +202,7 @@ export default function AccountScreen() {
 
         {shown === 'expired' ? (
           <View style={styles.form}>
-            <AccountLinkForm knownEmail={account.email} />
+            <AccountPasswordForm knownEmail={account.email} />
           </View>
         ) : null}
 
@@ -221,6 +222,8 @@ export default function AccountScreen() {
           {account.savedAt ? <Text style={styles.note}>{savedLine(account.savedAt)}</Text> : null}
         </View>
       </Card>
+
+      <OpeningSettings />
 
       <Card>
         <Button variant="secondary" label="Me déconnecter" onPress={() => {

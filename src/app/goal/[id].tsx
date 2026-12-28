@@ -86,6 +86,7 @@ import {
 import type { ContributionIntent, DepositVerdict } from '@/lib/plan';
 import { allGestures, carriedTitle } from '@/lib/overview';
 import type { GlobalRebalanceProposal } from '@/lib/plan';
+import { useAppLock } from '@/lib/app-lock';
 import { useStore } from '@/lib/store';
 import {
   MIN_INLINE_LOADING_MS,
@@ -403,8 +404,13 @@ export default function GoalScreen() {
     void performConfirm(amount, source);
   };
 
+  const doorClosed = useAppLock((lock) => lock.state === 'locked' || lock.state === 'unknown');
+
   useEffect(() => {
     if (!goal || !notificationAction) return;
+    // Porte fermée : un rappel touché ne note rien et n'ouvre aucune fenêtre par-dessus
+    // le verrou. L'action reprend dès que l'app est ouverte.
+    if (doorClosed) return;
     const actionKey = responseKey ?? `${goal.id}:${notificationAction}:${notificationIsTest ?? '0'}`;
     if (handledNotificationActions.has(actionKey)) return;
     handledNotificationActions.add(actionKey);
@@ -423,7 +429,7 @@ export default function GoalScreen() {
         confirm(amount, notificationIsTest === '1' ? 'test_notification' : 'one_tap');
       }
     }
-  }, [goal?.id, notificationAction, notificationIsTest, responseKey]);
+  }, [goal?.id, notificationAction, notificationIsTest, responseKey, doorClosed]);
 
   /** Rien ne recouvre la fiche : ni fenêtre, ni message, ni enregistrement. */
   const calm =

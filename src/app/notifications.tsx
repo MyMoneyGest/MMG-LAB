@@ -36,7 +36,8 @@ export default function NotificationsScreen() {
   const [permission, setPermission] = useState<NotificationPermissionState | null>(null);
 
   const now = new Date();
-  const notices = receivedNotices(goals, pastNudges ?? [], now);
+  const welcomedAt = useStore((s) => s.welcomedAt);
+  const notices = receivedNotices(goals, pastNudges ?? [], now, welcomedAt);
   const unread = unreadNotices(notices, readNotices).map((notice) => notice.id);
   const unreadKey = unread.join('|');
   useEffect(() => {
@@ -70,6 +71,10 @@ export default function NotificationsScreen() {
   };
 
   const open = (notice: Notice) => {
+    if (notice.kind === 'welcome') {
+      if (notice.href) router.push(notice.href);
+      return;
+    }
     if (notice.kind === 'nudge' && notice.step && notice.step !== 'progress') {
       // La fiche propose la même chose que le message, comme après la notification.
       setOpenNudge({ goalId: notice.goalId, step: notice.step, at: new Date().toISOString() });
@@ -117,7 +122,7 @@ export default function NotificationsScreen() {
                 key={notice.id}
                 accessibilityRole="button"
                 accessibilityLabel={`${isNew ? 'Nouveau. ' : ''}${notice.goalName}, ${date}. ${notice.body}`}
-                accessibilityHint="Ouvre le projet"
+                accessibilityHint={notice.kind === 'welcome' ? 'Ouvre la page' : 'Ouvre le projet'}
                 onPress={() => open(notice)}
                 style={({ pressed }) => [
                   styles.row,
@@ -126,7 +131,7 @@ export default function NotificationsScreen() {
                 ]}>
                 <View style={styles.icon}>
                   <Text style={styles.emoji}>
-                    {CATEGORY_EMOJI[notice.category] ?? CATEGORY_EMOJI.other}
+                    {notice.emoji ?? CATEGORY_EMOJI[notice.category] ?? CATEGORY_EMOJI.other}
                   </Text>
                 </View>
                 <View style={styles.copy}>

@@ -17,7 +17,11 @@ export function NoticeBell() {
   // Un rappel peut avoir sonné pendant que l'app dormait : on recompte au retour.
   useStore((s) => s.lastAppOpenAt);
 
-  const missed = unreadNotices(receivedNotices(goals, pastNudges ?? []), readNotices).length;
+  const welcomedAt = useStore((s) => s.welcomedAt);
+  const missed = unreadNotices(
+    receivedNotices(goals, pastNudges ?? [], new Date(), welcomedAt),
+    readNotices
+  ).length;
 
   return (
     <Pressable

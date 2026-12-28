@@ -2,13 +2,16 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 
+import { BiometricsOffer } from '@/components/biometrics-offer';
 import { Button, Card, Eyebrow, Screen } from '@/components/ui';
 import { colors, type } from '@/constants/theme';
-import { AccountError, type AccountFailure } from '@/lib/account-client';
+import { AccountError, takeRecovery, type AccountFailure } from '@/lib/account-client';
+import { forgetLock } from '@/lib/app-lock';
 import { LINK_FAILURE, SYNC_TEXT, describeGoals } from '@/lib/account-copy';
 import {
   compareForConnection,
   connectAccount,
+  lastConnection,
   useAccountSync,
   type ConnectResult,
 } from '@/lib/account-sync';
@@ -19,9 +22,10 @@ import { useStore } from '@/lib/store';
 
 export default function ConnexionScreen() {
   const router = useRouter();
-  const { code } = useLocalSearchParams<{ code?: string }>();
-  const [result, setResult] = useState<ConnectResult | null>(null);
-  const [failure, setFailure] = useState<AccountFailure | null>(code ? null : 'link');
+  // `done` : on arrive du formulaire, la connexion par mot de passe vient de réussir.
+  const { code, done } = useLocalSearchParams<{ code?: string; done?: string }>();
+  const [result, setResult] = useState<ConnectResult | null>(done ? lastConnection() : null);
+  const [failure, setFailure] = useState<AccountFailure | null>(code || done ? null : 'link');
   const needsChoice = useAccountSync((s) => s.status === 'choice');
   const hasProjects = useStore((s) => s.goals.length > 0);
   // Un ancien lien touché une seconde fois, alors que tout va bien.
@@ -34,7 +38,16 @@ export default function ConnexionScreen() {
     if (!code) return;
     setFailure(null);
     try {
-      setResult(await connectAccount(code));
+      const connected = await connectAccount(code);
+      // Le lien d'un mot de passe oublié : l'ancien ne ferme plus l'app, on en choisit un
+      // autre sur la page du compte, où l'on arrive connecté.
+      if (await takeRecovery()) {
+        await forgetLock();
+        if (router.canDismiss()) router.dismissAll();
+        router.replace('/account');
+        return;
+      }
+      setResult(connected);
     } catch (cause) {
       setFailure(cause instanceof AccountError ? cause.kind : 'other');
     }
@@ -73,7 +86,7 @@ export default function ConnexionScreen() {
             <Button label="Réessayer" onPress={() => void connect()} style={styles.button} />
           ) : (
             <Button
-              label="Demander un nouveau lien"
+              label="Revenir à la connexion"
               onPress={() => leave('/account')}
               style={styles.button}
             />
@@ -159,6 +172,7 @@ export default function ConnexionScreen() {
           {text.title}
         </Text>
         <Text style={styles.body}>{text.body}</Text>
+        <BiometricsOffer />
         {'retry' in text ? (
           <Button
             label="Réessayer"

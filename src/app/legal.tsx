@@ -63,8 +63,9 @@ export default function LegalScreen() {
           Supabase, ton adresse e-mail et une copie de ce que tu notes dans l'app : ton prénom si
           tu l'indiques, tes projets, tes montants, tes versements, tes notes, ton budget et tes
           réglages. Cette copie sert à une seule chose : te les rendre si tu perds ou changes de
-          téléphone. Ton adresse sert à t'envoyer le lien de connexion, par un prestataire
-          d'envoi d'e-mails.
+          téléphone. Ton adresse sert à te connecter, et à t'envoyer un lien si tu oublies ton
+          mot de passe, par un prestataire d'envoi d'e-mails. Ton mot de passe n'est jamais
+          gardé en clair, ni sur le serveur ni sur ton téléphone.
         </Text>
         <Text style={styles.paragraph}>
           Chaque compte n'a accès qu'à ses propres données, et elles sont chiffrées pendant leur

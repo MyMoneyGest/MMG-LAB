@@ -154,7 +154,15 @@ function newPhone(server, { files = new Map(), safe = new Map(), broken = {} } =
     'expo-crypto': {
       getRandomValues: (array) => array,
       digest: async () => new ArrayBuffer(32),
+      digestStringAsync: async (_algorithm, text) => `empreinte(${text})`,
       CryptoDigestAlgorithm: { SHA256: 'SHA-256' },
+    },
+    'expo-local-authentication': {
+      AuthenticationType: { FINGERPRINT: 1, FACIAL_RECOGNITION: 2 },
+      hasHardwareAsync: async () => false,
+      isEnrolledAsync: async () => false,
+      supportedAuthenticationTypesAsync: async () => [],
+      authenticateAsync: async () => ({ success: false, error: 'not_available' }),
     },
     'expo-document-picker': {},
     'expo-file-system': {},
@@ -913,4 +921,65 @@ console.log('Compte : sauvegarde, reprise, choix, réseau coupé, lien, suppress
   const sync = readFileSync('src/lib/account-sync.ts', 'utf8');
   const leave = sync.slice(sync.indexOf('export async function leaveAccount'));
   assert.match(leave.slice(0, 1400), /monthlyAmount: undefined,/);
+}
+
+// --- La page d'accueil revient à chaque ouverture sans compte (Patrick, 29/12/2026) ---------
+{
+  const index = read('src/app/index.tsx');
+  assert.match(index, /if \(accountAvailable && !linked && !welcomePassed\(\)\) return <Redirect href="\/onboarding\/welcome" \/>;/);
+  const welcome = read('src/app/onboarding/welcome.tsx');
+  assert.match(welcome, /passWelcome\(\);\s*if \(returning\) router\.replace\('\/'\);/, 'déjà installé : droit à ses projets');
+  assert.match(welcome, /if \(!returning\) trackOnboardingStep\('welcome'\);/, "l'entonnoir ne compte pas les retours");
+  const gate = read('src/lib/welcome-gate.ts');
+  assert.doesNotMatch(gate, /AsyncStorage|useStore/, 'rien d’enregistré : elle revient à la prochaine ouverture');
+  // Changer d'avis après la création : plan MMG ou épargne libre.
+  const adjust = read('src/app/adjust-goal.tsx');
+  assert.match(adjust, /savingsMode: mode,\s*\}\);/);
+  assert.match(adjust, /modeChanged \|\|/);
+}
+
+// --- Mot de passe, verrou à l'ouverture, empreinte ou visage (Patrick, 29/12/2026) ---------
+{
+  const client = read('src/lib/account-client.ts');
+  assert.match(client, /auth\.signInWithPassword\(\{ email, password \}\)/);
+  assert.match(client, /auth\.signUp\(\{ email, password \}\)/);
+  assert.match(client, /if \(!data\.session \|\| !data\.user\) throw new AccountError\('exists'\)/, 'pas de compte à moitié créé');
+  assert.match(client, /resetPasswordForEmail\(email, \{ redirectTo: ACCOUNT_LINK_URL \}\)/);
+  const lock = read('src/lib/app-lock.ts');
+  assert.doesNotMatch(lock, /password\b[^\n]*setItemAsync|JSON\.stringify\(\{[^}]*password/, 'le mot de passe ne se range nulle part');
+  assert.match(lock, /hash: await digest\(salt, password\)/, 'seulement son empreinte salée');
+  assert.match(lock, /disableDeviceFallback: true/, 'le code du téléphone n’ouvre pas MMG');
+  const gate = read('src/components/lock-gate.tsx');
+  assert.match(gate, /const closed = Boolean\(email\) && state === 'locked' && !onLink;/);
+  assert.match(gate, /if \(hydrated && !email && state === 'locked'\) void forgetLock\(\);/, 'pas de verrou sans compte');
+  assert.match(read('src/app/_layout.tsx'), /<LockGate \/>/);
+  const sync = read('src/lib/account-sync.ts');
+  assert.equal((sync.match(/await forgetLock\(\);/g) ?? []).length, 2, 'déconnexion et suppression retirent le verrou');
+  const form = read('src/components/account-password-form.tsx');
+  assert.match(form, /await rememberEmail\(remember \|\| create \? address : null\);/, '« Se souvenir de moi » : l’adresse seulement');
+  assert.match(read('app.json'), /"expo-local-authentication"/);
+}
+
+// --- L'adresse : la forme, et les fautes de frappe des grands fournisseurs (29/12/2026) ---
+{
+  const { readFileSync } = await import('node:fs');
+  const tsc = (await import('typescript')).default;
+  const source = readFileSync(new URL('../src/lib/account-copy.ts', import.meta.url), 'utf8');
+  const { outputText } = tsc.transpileModule(source, {
+    compilerOptions: { module: tsc.ModuleKind.CommonJS, target: tsc.ScriptTarget.ES2022 },
+  });
+  const copy = {};
+  new Function('exports', 'require', outputText)(copy, () => ({}));
+  const { cleanEmail, emailSuggestion } = copy;
+  assert.equal(cleanEmail(' A@Gmail.Com '), 'a@gmail.com');
+  for (const wrong of ['agmail.com', 'a@@gmail.com', 'a@gmail', 'a b@gmail.com', 'a@gmail..com', '.a@gmail.com', 'a@gmail.c0m', 'a@.com']) {
+    assert.equal(cleanEmail(wrong), null, `refusée : ${wrong}`);
+  }
+  assert.equal(emailSuggestion('a@gmail.co'), 'a@gmail.com');
+  assert.equal(emailSuggestion('a@gmial.com'), 'a@gmail.com');
+  assert.equal(emailSuggestion('a@hotmal.fr'), 'a@hotmail.fr');
+  // Une vraie adresse n'est jamais corrigée, même en « .co ».
+  for (const fine of ['a@gmail.com', 'a@yahoo.fr', 'a@entreprise.co', 'a@mymoneygest.com', 'a@hotmail.de', 'a@live.se', 'a@outlook.de', 'a@email.com', 'a@mail.com']) {
+    assert.equal(emailSuggestion(fine), null, `laissée : ${fine}`);
+  }
 }

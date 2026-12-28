@@ -23,7 +23,19 @@ export const accountAvailable = Boolean(url && anonKey) && Platform.OS !== 'web'
  * `limited` : trop de demandes d'affilée. `link` : lien déjà utilisé, trop vieux, ou
  * demandé depuis un autre téléphone.
  */
-export type AccountFailure = 'offline' | 'expired' | 'limited' | 'link' | 'email' | 'other';
+export type AccountFailure =
+  | 'offline'
+  | 'expired'
+  | 'limited'
+  | 'link'
+  | 'email'
+  /** Adresse ou mot de passe refusés : le serveur ne dit pas lequel, et nous non plus. */
+  | 'password'
+  /** Un compte existe déjà à cette adresse. */
+  | 'exists'
+  /** Mot de passe trop court pour le serveur. */
+  | 'weak'
+  | 'other';
 
 export class AccountError extends Error {
   constructor(readonly kind: AccountFailure) {
@@ -141,6 +153,9 @@ export function failureOf(error: ServerError): AccountFailure {
   const { message = '', status, code = '', name = '' } = error;
   if (status === 429 || code.startsWith('over_')) return 'limited';
   if (code === 'email_address_invalid' || code === 'validation_failed') return 'email';
+  if (code === 'invalid_credentials') return 'password';
+  if (code === 'user_already_exists' || code === 'email_exists') return 'exists';
+  if (code === 'weak_password') return 'weak';
   if (
     name === 'AuthRetryableFetchError' ||
     status === 0 ||
@@ -187,6 +202,58 @@ export async function sendLink(email: string): Promise<void> {
     fail(error);
   }
   waitingLink = { email, at: Date.now() };
+}
+
+/** Le plus court que le serveur accepte. */
+export const PASSWORD_MIN = 8;
+
+/**
+ * Connexion par adresse et mot de passe (Patrick, 29/12/2026 : sortir de l'app pour aller
+ * toucher un lien, c'est risquer de perdre la personne). Le lien ne sert plus qu'au mot de
+ * passe oublié.
+ */
+export async function signInWithPassword(email: string, password: string): Promise<AccountIdentity> {
+  await forgetSession();
+  const { data, error } = await account().auth.signInWithPassword({ email, password });
+  if (error) fail(error);
+  if (!data.user) throw new AccountError('other');
+  return { userId: data.user.id, email: data.user.email ?? email };
+}
+
+/** Crée le compte et connecte aussitôt : aucun e-mail à confirmer, on ne sort pas de l'app. */
+export async function signUpWithPassword(email: string, password: string): Promise<AccountIdentity> {
+  await forgetSession();
+  const { data, error } = await account().auth.signUp({ email, password });
+  if (error) fail(error);
+  // Sans connexion en retour, le serveur attend une confirmation par e-mail (réglage à
+  // couper, cf. `docs/COMPTE-REGLAGES.md`) ou l'adresse a déjà un compte, qu'il ne dit pas.
+  if (!data.session || !data.user) throw new AccountError('exists');
+  return { userId: data.user.id, email: data.user.email ?? email };
+}
+
+const RECOVERY_KEY = `${SESSION_KEY}-recovery`;
+
+/** Mot de passe oublié : un lien part, qui rouvre l'app connectée pour en choisir un autre. */
+export async function sendPasswordReset(email: string): Promise<void> {
+  const auth = account().auth;
+  await auth.getSession();
+  const { error } = await auth.resetPasswordForEmail(email, { redirectTo: ACCOUNT_LINK_URL });
+  if (error) fail(error);
+  await accountStorage.setItem(RECOVERY_KEY, '1');
+  waitingLink = { email, at: Date.now() };
+}
+
+/** Le lien qui vient de s'ouvrir était-il celui d'un mot de passe oublié ? Se lit une fois. */
+export async function takeRecovery(): Promise<boolean> {
+  const asked = (await accountStorage.getItem(RECOVERY_KEY)) === '1';
+  if (asked) await accountStorage.removeItem(RECOVERY_KEY);
+  return asked;
+}
+
+/** Choisit ou remplace le mot de passe du compte connecté. */
+export async function setPassword(password: string): Promise<void> {
+  const { error } = await account().auth.updateUser({ password });
+  if (error) fail(error);
 }
 
 /** Retire la connexion du coffre, quoi qu'en dise le serveur. Le lien en attente reste. */

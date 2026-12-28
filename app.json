@@ -46,6 +46,12 @@
         }
       ],
       [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "MMG utilise Face ID pour ouvrir l'app sans retaper ton mot de passe."
+        }
+      ],
+      [
         "expo-localization",
         {
           "supportedLocales": {

@@ -30,7 +30,9 @@ import {
   scheduleNudges,
   takePresentedReminders,
 } from '@/lib/notifications';
+import { LockGate } from '@/components/lock-gate';
 import { startAccountSync } from '@/lib/account-sync';
+import { useAppLock } from '@/lib/app-lock';
 import { reminderNoticeId } from '@/lib/notices';
 import { renewReminders } from '@/lib/reminder-sync';
 import { useRestoreReport } from '@/lib/restore-report';
@@ -81,9 +83,21 @@ function RootNavigation() {
   const readProblem = useStorageHealth((state) => state.readProblem);
   const restoreReport = useRestoreReport((state) => state.message);
   const clearRestoreReport = useRestoreReport((state) => state.clear);
+  const doorClosed = useAppLock((lock) => lock.state === 'locked' || lock.state === 'unknown');
   const appOpenTracked = useRef(false);
   // Sans compte, cet effet n'envoie rien et n'ouvre aucune connexion.
   useEffect(() => startAccountSync(), []);
+
+  // Les messages d'accueil de la cloche (Patrick, 29/12/2026) : pour tout le monde, avec ou
+  // sans compte, une fois, à la première ouverture de cette version sur ce téléphone.
+  useEffect(() => {
+    const welcome = () => {
+      const { welcomedAt, setWelcomedAt } = useStore.getState();
+      if (!welcomedAt) setWelcomedAt(new Date().toISOString());
+    };
+    if (useStore.persist.hasHydrated()) welcome();
+    else return useStore.persist.onFinishHydration(welcome);
+  }, []);
   const [pendingReminders, setPendingReminders] = useState<PendingReminder[]>([]);
   const enqueueReminders = useCallback((reminders: PendingReminder[]) => {
     setPendingReminders((current) => mergePendingReminders(current, reminders));
@@ -319,8 +333,10 @@ function RootNavigation() {
           contentStyle: { backgroundColor: colors.background },
         }}
       />
+      <LockGate />
       <PendingReminderModal
-        reminder={pendingReminders[0] ?? null}
+        // Une fenêtre passe devant tout : porte fermée, le rappel attend qu'elle s'ouvre.
+        reminder={doorClosed ? null : (pendingReminders[0] ?? null)}
         onChoice={handlePendingChoice}
       />
       <AppDialog

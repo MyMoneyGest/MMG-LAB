@@ -20,7 +20,7 @@ const DAY = 24 * 60 * 60 * 1000;
 
 export interface Notice {
   id: string;
-  kind: 'reminder' | 'nudge';
+  kind: 'reminder' | 'nudge' | 'welcome';
   goalId: string;
   goalName: string;
   category: GoalCategory;
@@ -30,6 +30,9 @@ export interface Notice {
   /** Rappel du mois que rien n'a encore soldé. */
   toNote: boolean;
   step?: NudgeStep;
+  /** Message d'accueil : son image, et la page qu'il ouvre (aucun projet derrière). */
+  emoji?: string;
+  href?: '/legal' | '/onboarding/new-goal';
 }
 
 /** L'heure fait partie de l'identifiant : un rappel reporté revient comme neuf. */
@@ -62,11 +65,48 @@ function reminderNotices(goal: Goal, now: Date): Notice[] {
   });
 }
 
+// Les messages d'accueil (Patrick, 29/12/2026) : à la première ouverture, avec ou sans
+// compte, la cloche s'allume
+// avec trois choses utiles qu'on ne voit pas tout de suite, pas un simple « bienvenue ». Elle donne le réflexe d'y
+// revenir. Le titre tient la place du nom de projet.
+function welcomeNotices(welcomedAt: string | undefined, now: Date): Notice[] {
+  if (!welcomedAt) return [];
+  const at = new Date(welcomedAt);
+  if (!(at <= now) || now.getTime() - at.getTime() > NOTICE_DAYS * DAY) return [];
+  const base = { kind: 'welcome' as const, goalId: '', category: 'other' as const, at: welcomedAt, toNote: false };
+  return [
+    {
+      ...base,
+      id: 'accueil:banque',
+      goalName: 'Aucune information bancaire',
+      emoji: '🔒',
+      href: '/legal',
+      body: "MMG n'est pas relié à ta banque. On ne te demandera jamais tes codes ni ton numéro de carte : c'est toi qui mets l'argent de côté, là où tu veux.",
+    },
+    {
+      ...base,
+      id: 'accueil:projets',
+      goalName: 'Autant de projets que tu veux',
+      emoji: '🎯',
+      href: '/onboarding/new-goal',
+      body: 'Chaque projet a son montant, sa date et son propre jour de rappel. Tu peux en créer un autre à tout moment.',
+    },
+    {
+      ...base,
+      id: 'accueil:mois-serre',
+      goalName: 'Un mois plus serré ?',
+      emoji: '🌤️',
+      body: 'Tu peux reporter un rappel ou noter un imprévu. MMG répartit la suite sur les mois qui restent, sans rien te reprocher.',
+    },
+  ];
+}
+
 /** Tout ce qui est arrivé ces deux derniers mois, du plus récent au plus ancien. */
 export function receivedNotices(
   goals: readonly Goal[],
   nudges: readonly PastNudge[],
-  now: Date = new Date()
+  now: Date = new Date(),
+  welcomedAt?: string
 ): Notice[] {
   const seen = new Set<string>();
   const fromNudges = nudges.flatMap((nudge): Notice[] => {
@@ -89,7 +129,11 @@ export function receivedNotices(
       },
     ];
   });
-  return [...goals.flatMap((goal) => reminderNotices(goal, now)), ...fromNudges].sort(
+  return [
+    ...goals.flatMap((goal) => reminderNotices(goal, now)),
+    ...fromNudges,
+    ...welcomeNotices(welcomedAt, now),
+  ].sort(
     (a, b) => new Date(b.at).getTime() - new Date(a.at).getTime()
   );
 }
@@ -100,7 +144,7 @@ export function receivedNotices(
  */
 export function unreadNotices(notices: readonly Notice[], read: readonly string[] = []): Notice[] {
   return notices.filter(
-    (notice) => !read.includes(notice.id) && (notice.kind === 'nudge' || notice.toNote)
+    (notice) => !read.includes(notice.id) && (notice.kind !== 'reminder' || notice.toNote)
   );
 }
 

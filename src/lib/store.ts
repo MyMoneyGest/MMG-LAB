@@ -73,6 +73,8 @@ interface MMGState {
   pastNudges?: PastNudge[];
   /** Messages déjà vus dans la cloche ou ouverts depuis le téléphone. */
   readNotices?: string[];
+  /** La première ouverture de cette version sur ce téléphone : allume les messages d'accueil. */
+  welcomedAt?: string;
   /**
    * Mesure d'usage autorisée sur ce téléphone. Vrai par défaut (intérêt légitime),
    * coupé depuis l'écran Confidentialité : l'opposition doit être aussi simple
@@ -166,6 +168,7 @@ interface MMGState {
   setOpenNudge: (nudge?: OpenNudge) => void;
   addPastNudges: (nudges: readonly PastNudge[]) => void;
   markNoticesRead: (ids: readonly string[]) => void;
+  setWelcomedAt: (welcomedAt: string) => void;
   setLastSeason: (lastSeason: string) => void;
   /**
    * Remplace les données utilisateur par celles d'une sauvegarde.
@@ -355,6 +358,8 @@ export const useStore = create<MMGState>()(
         });
       },
 
+      setWelcomedAt: (welcomedAt) => set({ welcomedAt }),
+
       markNoticesRead: (ids) => {
         const read = get().readNotices ?? [];
         const added = ids.filter((id) => !read.includes(id));
@@ -384,7 +389,9 @@ export const useStore = create<MMGState>()(
           nudgePlan: undefined,
           openNudge: undefined,
           pastNudges: undefined,
-          readNotices: undefined,
+          // Les messages d'accueil déjà lus le restent : ils ne se rallument pas à chaque
+          // connexion ou reprise.
+          readNotices: (get().readNotices ?? []).filter((id) => id.startsWith('accueil:')),
         }),
 
       // Mesure coupée pendant un envoi : l'échec arrive après, on ne le garde pas.

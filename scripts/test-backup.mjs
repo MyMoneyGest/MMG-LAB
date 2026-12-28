@@ -294,4 +294,4 @@ console.log('Tests sauvegarde : format, aller-retour, nommage, refus, résumé, 
 
 // L'état du compte se lit en haut du menu, sans rien déplier.
 assert.match(menu, /accountEmail \? 'Compte connecté' : 'Pas de compte'/);
-assert.match(menu, /'Créer ›'/);
+assert.match(menu, /'Me connecter ›'/);

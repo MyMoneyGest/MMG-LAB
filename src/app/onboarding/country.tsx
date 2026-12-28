@@ -6,7 +6,7 @@ import { AppHeader } from '@/components/app-header';
 import { CountryList } from '@/components/country-list';
 import { CountryPickerModal } from '@/components/country-picker-modal';
 import { Button, Card, Field, Screen } from '@/components/ui';
-import { colors, fonts, radius } from '@/constants/theme';
+import { colors, fonts, radius, type } from '@/constants/theme';
 import { changeLocale } from '@/lib/actions';
 import { trackOnboardingStep } from '@/lib/analytics';
 import { COUNTRIES, CURRENCIES, formatMoney, roundProposal } from '@/lib/currency';
@@ -399,6 +399,12 @@ export default function CountryScreen() {
             Touche « Ton prénom » pour personnaliser l'app. Facultatif.
           </Text>
         )}
+        {/* Ce que fait MMG, dit ici et plus sur la page de connexion (Patrick, 29/12/2026). */}
+        <Text style={styles.pitchTitle}>Un projet, un geste par mois.</Text>
+        <Text style={styles.pitch}>
+          Tu mets l'argent de côté toi-même, là où tu veux. MMG te dit combien, te le rappelle et
+          garde le fil.
+        </Text>
         <Text style={styles.title}>Où épargnes-tu ?</Text>
         <Text style={styles.body}>
           MMG adapte automatiquement l'application à ta devise locale.
@@ -445,6 +451,8 @@ export default function CountryScreen() {
 }
 
 const styles = StyleSheet.create({
+  pitchTitle: { fontFamily: fonts.serifBold, color: colors.text, fontSize: 24, lineHeight: 31, marginTop: 4 },
+  pitch: { ...type.body, color: colors.textSecondary, marginTop: 6, marginBottom: 18 },
   brand: {
     flexDirection: 'row',
     alignItems: 'center',

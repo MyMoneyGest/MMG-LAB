@@ -575,7 +575,11 @@ assert.match(goal, /label="J'ai mis de côté ✓"/);
 assert.match(goal, /<AppHeader greeting currentGoalId=\{goal\.id\}/);
 assert.match(header, /greeting\?: boolean/);
 assert.match(header, /styles\.greetingRow/);
-assert.match(header, /userName \? `\$\{userName\} ✨`/);
+// Plus de « Bonjour » : la personne (initiale, prénom) mène à son compte ; le bonjour se dit à la porte.
+assert.doesNotMatch(header, /Bonjour ✨|\$\{userName\} ✨/);
+assert.match(header, /onPress=\{\(\) => router\.push\('\/account'\)\}/);
+assert.match(header, /styles\.avatar\b/);
+assert.match(read('src/components/lock-gate.tsx'), /Ça fait plaisir de te revoir\./);
 assert.match(header, /titleSerif/);
 assert.match(header, /fonts\.serifBold/);
 assert.match(goal, /styles\.statusPill/);
