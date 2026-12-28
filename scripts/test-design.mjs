@@ -220,7 +220,7 @@ assert.match(menu, /pathname: '\/onboarding\/country'/);
 
 // Choisir l'écran où l'on se trouve déjà ferme le menu au lieu d'empiler une
 // copie : sinon il fallait autant de retours qu'on avait tapé pour ressortir.
-assert.match(menu, /current \? onClose\(\) : go\(onPress\)/);
+assert.match(menu, /current \? onClose\(\) : go\(onPress, targetKey !== null\)/);
 assert.match(menu, /onGoalScreen\s*\?\s*onClose\(\)/);
 assert.match(menu, /currentKey === '\/onboarding\/new-goal'/);
 // L'écran pays sert d'accueil ET de réglage sur le même chemin : sans le
@@ -789,7 +789,7 @@ assert.doesNotMatch(menu, /styles\.actionRow/);
     ['Aide', 'Mes réglages', 'Mes données']
   );
   assert.match(menu, /accessibilityState=\{\{ expanded: open \}\}/);
-  assert.match(menu, /if \(visible\) setOpenGroup\(GROUP_OF_SCREEN\[currentKey\] \?\? null\)/);
+  assert.match(menu, /if \(visible && !resumed\) setOpenGroup\(GROUP_OF_SCREEN\[currentKey\] \?\? null\)/);
   const fold = read('src/components/fold.tsx');
   assert.match(fold, /accessibilityElementsHidden=\{!open\}/, 'fermée, elle ne se lit pas');
   assert.match(fold, /pointerEvents=\{open \? 'auto' : 'none'\}/);

@@ -14,6 +14,7 @@ import {
 } from '@/lib/actions';
 import { trackOnboardingStep } from '@/lib/analytics';
 import { parseAmountInput } from '@/lib/format';
+import { forgetMenuReturns } from '@/lib/menu-return';
 import {
   buildGlobalRebalanceProposal,
   prudentCapacity,
@@ -81,6 +82,7 @@ export default function BudgetScreen() {
       return;
     }
     setBudget(draft);
+    forgetMenuReturns();
     // Un petit point déjà posé ne doit pas redemander un budget qui vient d'être fait.
     void scheduleNudges();
     if (goals.length === 0) {

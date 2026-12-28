@@ -9,6 +9,7 @@ import { colors, radius, type } from '@/constants/theme';
 import { applyGlobalRebalance } from '@/lib/actions';
 import { normalizeMoney } from '@/lib/currency';
 import { parseAmountInput } from '@/lib/format';
+import { forgetMenuReturns } from '@/lib/menu-return';
 import { expectedPerMonth } from '@/lib/overview';
 import { buildRebalanceProposalForCapacity, prudentCapacity } from '@/lib/plan';
 import type { GlobalRebalanceProposal } from '@/lib/plan';
@@ -59,6 +60,7 @@ export default function MonthlyAmountScreen() {
       return;
     }
     setMonthlyAmount(amount);
+    forgetMenuReturns();
     if (gap > 0) {
       const next = buildRebalanceProposalForCapacity(goals, amount, now, currencyCode);
       if (next.goals.length || !next.possible) {
@@ -71,6 +73,7 @@ export default function MonthlyAmountScreen() {
 
   const remove = () => {
     setMonthlyAmount(undefined);
+    forgetMenuReturns();
     router.back();
   };
 

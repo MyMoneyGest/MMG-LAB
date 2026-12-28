@@ -17,6 +17,7 @@ import type { PendingReminderChoice } from '@/components/pending-reminder-modal'
 import { colors } from '@/constants/theme';
 import { flushPendingEvents, track } from '@/lib/analytics';
 import { forwardLastCrash, installCrashRecorder, setCrashScreen } from '@/lib/crash-report';
+import { pageRemoved } from '@/lib/menu-return';
 import { mergePendingReminders } from '@/lib/notification-model';
 import type { PendingReminder } from '@/lib/notification-model';
 import {
@@ -291,6 +292,7 @@ function RootNavigation() {
     <>
       <StatusBar style="dark" />
       <Stack
+        screenListeners={{ beforeRemove: (event) => pageRemoved(event.data.action.type) }}
         screenOptions={{
           headerShown: false,
           contentStyle: { backgroundColor: colors.background },

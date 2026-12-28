@@ -74,6 +74,7 @@ export function AppHeader({
         <MenuModal
           visible={menuOpen}
           onClose={() => setMenuOpen(false)}
+          onReopen={() => setMenuOpen(true)}
           currentGoalId={currentGoalId}
         />
       </View>
@@ -122,6 +123,7 @@ export function AppHeader({
       <MenuModal
         visible={menuOpen}
         onClose={() => setMenuOpen(false)}
+        onReopen={() => setMenuOpen(true)}
         currentGoalId={currentGoalId}
         here={menuKey}
       />

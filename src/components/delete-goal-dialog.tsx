@@ -26,6 +26,7 @@ export function DeleteGoalDialog({
   pending,
   error,
   onClose,
+  onCancel,
   onConfirm,
   onEdit,
 }: {
@@ -34,6 +35,8 @@ export function DeleteGoalDialog({
   pending: boolean;
   error: string | null;
   onClose: () => void;
+  /** Fermée sans supprimer ni modifier : le menu se rouvre. */
+  onCancel?: () => void;
   onConfirm: (choice?: DeletionChoice) => void;
   /** La personne voulait juste changer de projet : on l'emmène le modifier. */
   onEdit: (goal: Goal) => void;
@@ -122,7 +125,10 @@ export function DeleteGoalDialog({
       confirmDisabled={asking && !choice}
       loading={pending}
       loadingLabel="Suppression…"
-      onClose={close}
+      onClose={() => {
+        close();
+        onCancel?.();
+      }}
       onConfirm={() => {
         setSettledEffect(effect);
         onConfirm(choice ?? undefined);

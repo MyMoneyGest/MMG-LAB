@@ -1,5 +1,6 @@
-import { useGlobalSearchParams, usePathname, useRouter } from 'expo-router';
-import { useRef, useState } from 'react';
+import { useGlobalSearchParams, useNavigation, usePathname, useRouter } from 'expo-router';
+import type { NativeStackNavigationProp } from 'expo-router';
+import { useEffect, useEffectEvent, useId, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Linking, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -14,6 +15,7 @@ import {
   restoreBackup,
   type RestoredReminders,
 } from '@/lib/backup-io';
+import { awaitMenuReturn, takeMenuReturn } from '@/lib/menu-return';
 import { progressText, remainingAmount } from '@/lib/plan';
 import { useRestoreReport } from '@/lib/restore-report';
 import { useStore } from '@/lib/store';
@@ -34,6 +36,9 @@ import { Button } from './ui';
 // Choisir l'écran où l'on se trouve déjà ferme simplement le menu. Sans ça
 // chaque sélection empilait une copie de l'écran courant, et il fallait ensuite
 // autant de retours qu'on avait tapé pour ressortir.
+//
+// Revenir d'une page ouverte d'ici, ou annuler une de ses fenêtres, rouvre le menu tel
+// qu'on l'avait laissé (`src/lib/menu-return.ts`).
 //
 // Un `Pressable` est par défaut UN élément pour le lecteur d'écran, et sur iPhone
 // il cache tout ce qu'il contient. Le fond et la feuille ne servent qu'à fermer
@@ -100,14 +105,20 @@ const GROUP_OF_SCREEN: Record<string, MenuGroup> = {
   '/legal': 'data',
 };
 
+/** Si l'écran ne signale pas la fin de son glissement, le menu n'attend pas plus. */
+const RETURN_FALLBACK_MS = 800;
+
 export function MenuModal({
   visible,
   onClose,
+  onReopen,
   currentGoalId,
   here,
 }: {
   visible: boolean;
   onClose: () => void;
+  /** Le menu revient de lui-même, après un retour sans rien avoir changé. */
+  onReopen: () => void;
   currentGoalId?: string;
   /** Remplace le chemin pour dire où l'on est : un onglet n'a pas le sien. */
   here?: string;
@@ -140,16 +151,61 @@ export function MenuModal({
   const scrollRef = useRef<ScrollView>(null);
   const [openGroup, setOpenGroup] = useState<MenuGroup | null>(null);
   const [wasVisible, setWasVisible] = useState(false);
+  const [resumed, setResumed] = useState(false);
   if (visible !== wasVisible) {
     setWasVisible(visible);
-    if (visible) setOpenGroup(GROUP_OF_SCREEN[currentKey] ?? null);
+    if (visible && !resumed) setOpenGroup(GROUP_OF_SCREEN[currentKey] ?? null);
+    if (visible) setResumed(false);
   }
-  const toggleGroup = (group: MenuGroup) =>
+  const toggleGroup = (group: MenuGroup) => {
+    returnTo.current = null;
     setOpenGroup((current) => (current === group ? null : group));
+  };
   // Avec beaucoup de projets, la partie s'ouvre sous le bord de l'écran : on l'y amène.
   const showOpened = () => scrollRef.current?.scrollToEnd({ animated: true });
 
-  const go = (fn: () => void) => {
+  // Rouvert, le menu retrouve sa partie dépliée et sa hauteur de défilement.
+  const menuId = useId();
+  const navigation = useNavigation<NativeStackNavigationProp<ReactNavigation.RootParamList>>();
+  const scrolled = useRef(0);
+  const returnTo = useRef<number | null>(null);
+  const reopen = () => {
+    returnTo.current = scrolled.current;
+    setResumed(true);
+    onReopen();
+  };
+  useEffect(() => {
+    if (!visible) return;
+    // Ouvert par la personne, et non rouvert : il repart du haut.
+    if (returnTo.current === null) scrolled.current = 0;
+    return () => {
+      returnTo.current = null;
+    };
+  }, [visible]);
+  /** Une fenêtre du menu se ferme sans rien avoir fait : on revient au menu. */
+  const backToMenu = () => setTimeout(reopen, 50);
+  const screenIsBack = useEffectEvent(() => {
+    if (navigation.isFocused() && takeMenuReturn(menuId)) reopen();
+  });
+  useEffect(() => {
+    // Une fois la page partie, pas pendant qu'elle glisse : iOS peut refuser d'ouvrir une
+    // fenêtre au milieu d'un changement d'écran.
+    const stopEnd = navigation.addListener('transitionEnd', (event) => {
+      if (!event.data.closing) screenIsBack();
+    });
+    const stopFocus = navigation.addListener('focus', () => {
+      setTimeout(screenIsBack, RETURN_FALLBACK_MS);
+    });
+    return () => {
+      stopEnd();
+      stopFocus();
+      takeMenuReturn(menuId);
+    };
+  }, [navigation, menuId]);
+
+  /** `comesBack` : on part voir une page, et en revenir ramène ici. */
+  const go = (fn: () => void, comesBack = false) => {
+    if (comesBack) awaitMenuReturn(menuId);
     onClose();
     // Laisse le modal se fermer avant de naviguer.
     setTimeout(fn, 50);
@@ -179,17 +235,19 @@ export function MenuModal({
     }
   };
 
-  const runPick = async () => {
+  /** Vrai si la personne a refermé le sélecteur sans choisir de fichier. */
+  const runPick = async (): Promise<boolean> => {
     setBackupBusy('import');
     try {
       const result = await pickBackup();
-      if ('cancelled' in result) return;
+      if ('cancelled' in result) return true;
       if (!result.ok) {
         setBackupError(result.reason);
-        return;
+        return false;
       }
       // On ne restaure RIEN avant confirmation : l'opération écrase tout.
       setPendingRestore(result.backup);
+      return false;
     } finally {
       setBackupBusy(null);
     }
@@ -203,8 +261,9 @@ export function MenuModal({
     setBackupIntro(null);
   };
   const startPick = async () => {
-    await runPick();
+    const cancelled = await runPick();
     setBackupIntro(null);
+    if (cancelled) backToMenu();
   };
 
   // Le navigateur du téléphone, comme pour la politique de confidentialité. Rien
@@ -268,7 +327,7 @@ export function MenuModal({
         accessibilityState={{ selected: current }}
         accessibilityLabel={value ? `${label} : ${value}. Modifier` : label}
         accessibilityHint={external ? 'Ouvre le site dans ton navigateur' : undefined}
-        onPress={() => (current ? onClose() : go(onPress))}
+        onPress={() => (current ? onClose() : go(onPress, targetKey !== null))}
         style={({ pressed }) => [
           styles.actionItem,
           nested && styles.actionItemNested,
@@ -344,6 +403,18 @@ export function MenuModal({
           onPress={() => {}}>
           <ScrollView
             ref={scrollRef}
+            scrollEventThrottle={32}
+            onScroll={(event) => {
+              if (returnTo.current === null) scrolled.current = event.nativeEvent.contentOffset.y;
+            }}
+            onScrollBeginDrag={() => {
+              returnTo.current = null;
+            }}
+            onContentSizeChange={() => {
+              // La partie dépliée se mesure après coup : on repose la hauteur à chaque fois.
+              if (returnTo.current)
+                scrollRef.current?.scrollTo({ y: returnTo.current, animated: false });
+            }}
             contentContainerStyle={styles.scrollContent}
             contentInsetAdjustmentBehavior="automatic"
             showsVerticalScrollIndicator={false}>
@@ -415,7 +486,7 @@ export function MenuModal({
                 onPress={() =>
                   currentKey === '/onboarding/new-goal'
                     ? onClose()
-                    : go(() => router.push('/onboarding/new-goal'))
+                    : go(() => router.push('/onboarding/new-goal'), true)
                 }
               />
               <View style={styles.actionList}>
@@ -502,7 +573,10 @@ export function MenuModal({
           setUserName(name);
           setNameModalOpen(false);
         }}
-        onClose={() => setNameModalOpen(false)}
+        onClose={() => {
+          setNameModalOpen(false);
+          backToMenu();
+        }}
       />
       <AppDialog
         visible={backupIntro === 'export'}
@@ -514,7 +588,10 @@ export function MenuModal({
         loading={backupBusy === 'export'}
         loadingLabel={BACKUP_INTRO.export.loadingLabel}
         onConfirm={() => void startExport()}
-        onClose={() => setBackupIntro(null)}
+        onClose={() => {
+          setBackupIntro(null);
+          backToMenu();
+        }}
       />
       {/* Une seule fenêtre pour la restauration : l'explication, puis, le
           fichier choisi, la confirmation. Elle ne se ferme pas entre les deux,
@@ -534,25 +611,33 @@ export function MenuModal({
         loading={backupBusy === 'import'}
         loadingLabel={pendingRestore ? 'Restauration…' : BACKUP_INTRO.import.loadingLabel}
         onConfirm={() => void (pendingRestore ? confirmRestore() : startPick())}
-        onClose={() => (pendingRestore ? setPendingRestore(null) : setBackupIntro(null))}
+        onClose={() => {
+          if (pendingRestore) setPendingRestore(null);
+          else setBackupIntro(null);
+          backToMenu();
+        }}
       />
       <AppDialog
         visible={backupError !== null}
         title="Opération interrompue"
         message={backupError ?? ''}
         tone="danger"
-        onClose={() => setBackupError(null)}
+        onClose={() => {
+          setBackupError(null);
+          backToMenu();
+        }}
       />
       <DeleteGoalDialog
         goal={goalToDelete}
         pending={deletePending}
         error={deleteError}
         onClose={closeDelete}
+        onCancel={backToMenu}
         onConfirm={(choice) => void confirmDelete(choice)}
         onEdit={(goal) => {
           // Déjà sur cet écran : fermer la fenêtre suffit.
           if (currentKey === '/adjust-goal' && goal.id === currentGoalId) return;
-          go(() => router.push({ pathname: '/adjust-goal', params: { id: goal.id } }));
+          go(() => router.push({ pathname: '/adjust-goal', params: { id: goal.id } }), true);
         }}
       />
     </>

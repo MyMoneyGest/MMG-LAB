@@ -17,6 +17,7 @@ import {
 } from '@/lib/exchange-rate';
 import { hapticSettingApplied } from '@/lib/haptics';
 import { closeKeyboard } from '@/lib/keyboard';
+import { forgetMenuReturns } from '@/lib/menu-return';
 import { useStore } from '@/lib/store';
 import { suggestedCountryCode } from '@/lib/suggested-country';
 
@@ -145,6 +146,7 @@ export default function CountryScreen() {
       // n'engage aucune donnée du plan — il n'y a pas encore de plan. Vibrer là
       // serait un retour de navigation, exactement ce que la règle écarte.
       if (settings === '1') hapticSettingApplied();
+      forgetMenuReturns();
       if (settings === '1' && router.canGoBack()) router.back();
       // Premier lancement : on va droit à la création du projet, sans écran
       // d'accueil ni de choix de mode intermédiaire — le mode se choisit
@@ -327,6 +329,7 @@ export default function CountryScreen() {
     try {
       await changeLocale(country.code, country.currency);
       hapticSettingApplied();
+      forgetMenuReturns();
       if (router.canGoBack()) router.back();
     } finally {
       setSaving(false);

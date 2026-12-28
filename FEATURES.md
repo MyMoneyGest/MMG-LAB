@@ -498,6 +498,12 @@ Dernière mise à jour : 2026-08-11 (Claude Code).
   `mymoneygest.com/#guides` dans le navigateur, sans rien ajouter à l'adresse. L'entrée Accueil a été retirée : « Mes
   projets » remplit ce rôle. Le projet
   actuellement consulté est toujours présenté en tête, sans modifier l'ordre stocké.
+- **Le retour ramène au menu** (Patrick, 28/12/2026) : une page ouverte depuis le menu (Mon budget,
+  Ajuster le plan, Voir un exemple, Pays et devise, Confidentialité, Nouveau projet) y ramène quand on en
+  revient sans rien enregistrer, par la flèche, le glissement ou le bouton du téléphone. Le menu se rouvre
+  comme on l'avait laissé, même partie dépliée. Annuler Mon prénom, une sauvegarde, une restauration ou
+  une suppression fait pareil. Après un enregistrement, il ne revient pas : on voit le résultat. Un projet
+  ouvert depuis le menu garde un retour ordinaire (`src/lib/menu-return.ts`).
 - **Actions sensibles** : la suppression n'utilise plus la boîte de dialogue système Android.
   Une fenêtre aux couleurs MMG rappelle le nom du projet, la suppression définitive de son
   historique et propose Annuler / Supprimer. Après validation, « Suppression… » reste visible
@@ -515,7 +521,7 @@ Dernière mise à jour : 2026-08-11 (Claude Code).
   dans les ajouts du mois, ni dans le montant du prochain rappel, et un rappel en attente reste
   dû. Les soldes réels des autres projets ne changent pas. La réponse reste sur le
   téléphone, la mesure ne sait que la suppression.
-- **Où** : `src/components/menu-modal.tsx`, `src/components/app-dialog.tsx`,
+- **Où** : `src/components/menu-modal.tsx`, `src/lib/menu-return.ts`, `src/components/app-dialog.tsx`,
   `src/components/delete-goal-dialog.tsx`, `src/lib/goal-money.ts`,
   `src/lib/use-goal-deletion.ts`, `src/components/app-header.tsx` et `src/app/goal/[id].tsx`.
 - **Changer de projet sans le supprimer** (Patrick, 28/12/2026) : avant la question sur l'argent, la
