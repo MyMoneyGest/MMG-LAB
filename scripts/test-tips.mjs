@@ -90,7 +90,7 @@ assert.equal((header.match(/<TipTarget tip="menu">/g) ?? []).length, 2, 'le M et
 assert.match(screen, /available=\{\{ split: canSplit, unexpected: canWithdraw, tabs: true \}\}/);
 assert.match(read('src/components/tab-pager.tsx'), /<TipTarget tip="tabs">/);
 const menu = read('src/components/menu-modal.tsx');
-assert.match(menu, /goals\.length \? action\('Revoir les explications', null, showTipsAgain\) : null/);
+assert.match(menu, /goals\.length \? nested\('Revoir les explications', null, showTipsAgain\) : null/);
 
 // --- L'écran d'accueil ----------------------------------------------------------------
 const welcome = read('src/app/onboarding/welcome.tsx');

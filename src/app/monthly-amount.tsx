@@ -38,6 +38,10 @@ export default function MonthlyAmountScreen() {
   const [error, setError] = useState<string | null>(null);
   const [proposal, setProposal] = useState<GlobalRebalanceProposal | null>(null);
 
+  // Un seul projet : rien à répartir, et tout se dit au singulier.
+  const single = goals.length < 2;
+  const theirs = single ? 'ton projet' : 'tes projets';
+  const expects = single ? 'Ton projet attend' : 'Tes projets attendent';
   const now = new Date();
   const amount = parseAmountInput(entered, currencyCode);
   const valid = amount !== null && amount > 0;
@@ -76,8 +80,9 @@ export default function MonthlyAmountScreen() {
       <Card>
         <Text style={styles.title}>Combien mets-tu de côté chaque mois ?</Text>
         <Text style={styles.body}>
-          Un seul montant, le tien. Il préremplit « Répartir un versement », et MMG le compare à
-          ce que tes projets attendent.
+          {single
+            ? 'MMG compare ce montant à ce que ton projet attend.'
+            : 'Un seul montant, le tien. Il préremplit « Répartir un versement », et MMG le compare à ce que tes projets attendent.'}
         </Text>
 
         <Field
@@ -100,7 +105,7 @@ export default function MonthlyAmountScreen() {
                 key={preset}
                 accessibilityRole="button"
                 accessibilityState={{ selected: on }}
-                accessibilityLabel={`${money(preset)}${preset === expected ? ', ce que tes projets attendent' : ''}`}
+                accessibilityLabel={`${money(preset)}${preset === expected ? `, ce que ${single ? 'ton projet attend' : 'tes projets attendent'}` : ''}`}
                 onPress={() => {
                   setEntered(amountInput(String(preset)));
                   setError(null);
@@ -108,7 +113,7 @@ export default function MonthlyAmountScreen() {
                 style={({ pressed }) => [styles.chip, on && styles.chipOn, pressed && styles.pressed]}>
                 <Text style={[styles.chipText, on && styles.chipTextOn]}>
                   {money(preset)}
-                  {preset === expected ? ' · tes projets' : ''}
+                  {preset === expected ? ` · ${theirs}` : ''}
                 </Text>
               </Pressable>
             );
@@ -118,7 +123,7 @@ export default function MonthlyAmountScreen() {
         <View style={styles.facts}>
           <Text style={styles.fact}>
             {expected > 0
-              ? `Tes projets attendent ${money(expected)} par mois.`
+              ? `${expects} ${money(expected)} par mois.`
               : "Aucun projet n'attend de mensualité pour le moment."}
           </Text>
           {capacity !== null ? (
@@ -136,13 +141,13 @@ export default function MonthlyAmountScreen() {
 
         {valid && gap > 0 ? (
           <Text style={styles.warn}>
-            Tes projets attendent {money(gap)} de plus que ce montant. En enregistrant, MMG te
-            proposera de les ajuster pour qu'ils tiennent dedans.
+            {expects} {money(gap)} de plus que ce montant. En enregistrant, MMG te proposera{' '}
+            {single ? "de l'ajuster pour qu'il tienne dedans." : "de les ajuster pour qu'ils tiennent dedans."}
           </Text>
         ) : valid && gap < 0 ? (
           <Text style={styles.note}>
-            {money(-gap)} de marge après tes projets. La répartition d'un versement te laissera
-            la main dessus.
+            {money(-gap)} de marge après {theirs}.
+            {single ? '' : " La répartition d'un versement te laissera la main dessus."}
           </Text>
         ) : null}
 

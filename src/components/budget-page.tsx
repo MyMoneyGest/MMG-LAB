@@ -18,8 +18,11 @@ import { Button, Card, Eyebrow } from './ui';
 // l'écart. Les deux formulaires existants (« Mon mois », « Ton budget »)
 // s'ouvrent d'ici ; rien ne se saisit sur cette page, et ses montants
 // passent par l'œil (`glance`), comme partout sur l'ensemble.
+//
+// Depuis le 28/12/2026 elle s'ouvre aussi du menu (`/budget`), donc avec un seul projet ou
+// aucun : les phrases suivent.
 
-export function BudgetPage() {
+export function BudgetPage({ showBack = false }: { showBack?: boolean }) {
   const router = useRouter();
   const goals = useStore((s) => s.goals);
   const budget = useStore((s) => s.budget);
@@ -38,24 +41,30 @@ export function BudgetPage() {
       : capacity !== null
         ? { kind: 'capacity', amount: capacity }
         : null;
+  const single = goals.length < 2;
   const gap =
     reference && expected > 0 ? Math.round((reference.amount - expected) * 100) / 100 : null;
 
   return (
     <>
-      <AppHeader title="Mon budget" />
+      <AppHeader title="Mon budget" showBack={showBack} menuKey="/budget" />
 
       <Card>
         <Eyebrow>Mon mois</Eyebrow>
         {monthlyAmount ? (
           <>
             <Text style={styles.figure}>{glance(monthlyAmount)}</Text>
-            <Text style={styles.body}>Ce que tu mets de côté chaque mois, tous projets confondus.</Text>
+            <Text style={styles.body}>
+              {single
+                ? 'Ce que tu mets de côté chaque mois.'
+                : 'Ce que tu mets de côté chaque mois, tous projets confondus.'}
+            </Text>
           </>
         ) : (
           <Text style={styles.body}>
-            Un seul montant pour tous tes projets : il préremplit la répartition d'un versement, et
-            l'ensemble le compare à ce que tes projets attendent.
+            {single
+              ? 'Ce que tu peux mettre de côté chaque mois. MMG le compare à ce que ton projet attend.'
+              : "Un seul montant pour tous tes projets : il préremplit la répartition d'un versement, et l'ensemble le compare à ce que tes projets attendent."}
           </Text>
         )}
         <Button
@@ -94,28 +103,30 @@ export function BudgetPage() {
         />
       </Card>
 
-      <Card>
-        <Eyebrow>Mes projets chaque mois</Eyebrow>
-        {rows.map((row) => (
-          <Row
-            key={row.id}
-            label={row.name}
-            value={rowValue(row, glance)}
-            serif
-            muted={row.kind !== 'expected'}
-          />
-        ))}
-        <Row label="Ensemble" value={glance(expected)} strong />
-        {gap !== null && reference ? (
-          <Text style={[styles.verdict, gap < 0 && styles.verdictOver]}>
-            {budgetVerdict(gap, reference.kind, glance)}
-          </Text>
-        ) : expected > 0 ? (
-          <Text style={styles.body}>
-            Fixe ton mois ou estime ta capacité pour savoir si ce rythme tient.
-          </Text>
-        ) : null}
-      </Card>
+      {goals.length ? (
+        <Card>
+          <Eyebrow>{single ? 'Mon projet chaque mois' : 'Mes projets chaque mois'}</Eyebrow>
+          {rows.map((row) => (
+            <Row
+              key={row.id}
+              label={row.name}
+              value={rowValue(row, glance)}
+              serif
+              muted={row.kind !== 'expected'}
+            />
+          ))}
+          {single ? null : <Row label="Ensemble" value={glance(expected)} strong />}
+          {gap !== null && reference ? (
+            <Text style={[styles.verdict, gap < 0 && styles.verdictOver]}>
+              {budgetVerdict(gap, reference.kind, glance, single)}
+            </Text>
+          ) : expected > 0 ? (
+            <Text style={styles.body}>
+              Fixe ton mois ou estime ta capacité pour savoir si ce rythme tient.
+            </Text>
+          ) : null}
+        </Card>
+      ) : null}
     </>
   );
 }
@@ -166,9 +177,16 @@ export function rowValue(row: MonthlyRow, glance: (amount: number) => string): s
 export function budgetVerdict(
   gap: number,
   reference: 'monthly' | 'capacity',
-  glance: (amount: number) => string
+  glance: (amount: number) => string,
+  /** Un seul projet : la même chose, au singulier. */
+  single = false
 ): string {
   const what = reference === 'monthly' ? 'ton mois' : 'ta capacité prudente';
+  if (single) {
+    if (gap > 0) return `Il te reste ${glance(gap)} par mois après ton projet, sur ${what}.`;
+    if (gap === 0) return `Ton projet prend exactement ${what}.`;
+    return `Ton projet attend ${glance(-gap)} de plus que ${what}.`;
+  }
   if (gap > 0) return `Il te reste ${glance(gap)} par mois après tes projets, sur ${what}.`;
   if (gap === 0) {
     return reference === 'monthly'

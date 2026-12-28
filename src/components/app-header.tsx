@@ -19,6 +19,7 @@ export function AppHeader({
   fallbackHref = '/',
   onBack,
   greeting = false,
+  menuKey,
 }: {
   showBack?: boolean;
   currentGoalId?: string;
@@ -36,6 +37,8 @@ export function AppHeader({
   onBack?: () => void;
   /** Salutation à gauche, marque à droite : réservé à la fiche projet. */
   greeting?: boolean;
+  /** L'entrée du menu qui correspond à cette page, quand le chemin ne le dit pas : un onglet. */
+  menuKey?: string;
 }) {
   const router = useRouter();
   const [menuOpen, setMenuOpen] = useState(false);
@@ -116,7 +119,12 @@ export function AppHeader({
     ) : (
       <View style={styles.iconPlaceholder} />
     )}
-      <MenuModal visible={menuOpen} onClose={() => setMenuOpen(false)} currentGoalId={currentGoalId} />
+      <MenuModal
+        visible={menuOpen}
+        onClose={() => setMenuOpen(false)}
+        currentGoalId={currentGoalId}
+        here={menuKey}
+      />
     </View>
   );
 }

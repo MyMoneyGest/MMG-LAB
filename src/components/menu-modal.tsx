@@ -1,5 +1,6 @@
 import { useGlobalSearchParams, usePathname, useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
+import type { ReactNode } from 'react';
 import { Linking, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -21,6 +22,7 @@ import { useGoalDeletion } from '@/lib/use-goal-deletion';
 import { useMoney } from '@/lib/use-money';
 import { DeleteGoalDialog } from './delete-goal-dialog';
 import { AppDialog } from './app-dialog';
+import { Fold } from './fold';
 import { NameModal } from './name-modal';
 import { Button } from './ui';
 
@@ -85,14 +87,30 @@ function screenKey(pathname: string, params: { settings?: string }): string {
   return pathname;
 }
 
+/**
+ * Cinq lignes au lieu de onze (Patrick, 28/12/2026 : « plusieurs pourraient se rejoindre »).
+ * Ce qui sert rarement se range dans une partie qui s'ouvre sur place. « Mes données » garde sa
+ * propre ligne : une sauvegarde oubliée, c'est tout l'historique perdu avec le téléphone.
+ */
+type MenuGroup = 'help' | 'settings' | 'data';
+
+const GROUP_OF_SCREEN: Record<string, MenuGroup> = {
+  '/example': 'help',
+  'country-settings': 'settings',
+  '/legal': 'data',
+};
+
 export function MenuModal({
   visible,
   onClose,
   currentGoalId,
+  here,
 }: {
   visible: boolean;
   onClose: () => void;
   currentGoalId?: string;
+  /** Remplace le chemin pour dire où l'on est : un onglet n'a pas le sien. */
+  here?: string;
 }) {
   const { money, glance } = useMoney();
   const router = useRouter();
@@ -101,7 +119,7 @@ export function MenuModal({
   // `settings: undefined` sur /onboarding/country?settings=1, et l'écran de
   // réglage passait alors pour l'écran d'accueil — donc il s'empilait quand même.
   const searchParams = useGlobalSearchParams<{ settings?: string }>();
-  const currentKey = screenKey(pathname, searchParams);
+  const currentKey = here ?? screenKey(pathname, searchParams);
   const insets = useSafeAreaInsets();
   const goals = useStore((s) => s.goals);
   const userName = useStore((s) => s.userName);
@@ -116,6 +134,20 @@ export function MenuModal({
   const orderedGoals = activeGoal
     ? [activeGoal, ...goals.filter((goal) => goal.id !== activeGoal.id)]
     : goals;
+
+  // Une seule partie ouverte à la fois. Le menu rouvert repart fermé, sauf la partie de
+  // l'écran où l'on se trouve : elle porte la pastille « Ici ».
+  const scrollRef = useRef<ScrollView>(null);
+  const [openGroup, setOpenGroup] = useState<MenuGroup | null>(null);
+  const [wasVisible, setWasVisible] = useState(false);
+  if (visible !== wasVisible) {
+    setWasVisible(visible);
+    if (visible) setOpenGroup(GROUP_OF_SCREEN[currentKey] ?? null);
+  }
+  const toggleGroup = (group: MenuGroup) =>
+    setOpenGroup((current) => (current === group ? null : group));
+  // Avec beaucoup de projets, la partie s'ouvre sous le bord de l'écran : on l'y amène.
+  const showOpened = () => scrollRef.current?.scrollToEnd({ animated: true });
 
   const go = (fn: () => void) => {
     onClose();
@@ -226,7 +258,8 @@ export function MenuModal({
     onPress: () => void,
     value?: string,
     /** L'entrée fait quitter l'app : on l'annonce au lieu de surprendre. */
-    external = false
+    external = false,
+    nested = false
   ) => {
     const current = targetKey !== null && targetKey === currentKey;
     return (
@@ -236,12 +269,20 @@ export function MenuModal({
         accessibilityLabel={value ? `${label} : ${value}. Modifier` : label}
         accessibilityHint={external ? 'Ouvre le site dans ton navigateur' : undefined}
         onPress={() => (current ? onClose() : go(onPress))}
-        style={({ pressed }) => [styles.actionItem, pressed && styles.actionItemPressed]}>
+        style={({ pressed }) => [
+          styles.actionItem,
+          nested && styles.actionItemNested,
+          pressed && styles.actionItemPressed,
+        ]}>
         <Text
           numberOfLines={1}
           adjustsFontSizeToFit
           minimumFontScale={0.85}
-          style={[styles.actionLabel, current && styles.actionLabelCurrent]}>
+          style={[
+            styles.actionLabel,
+            nested && styles.actionLabelNested,
+            current && styles.actionLabelCurrent,
+          ]}>
           {label}
         </Text>
         {value ? (
@@ -258,6 +299,39 @@ export function MenuModal({
     );
   };
 
+  /** Une ligne rangée dans une partie. */
+  const nested = (
+    label: string,
+    targetKey: string | null,
+    onPress: () => void,
+    value?: string,
+    external = false
+  ) => action(label, targetKey, onPress, value, external, true);
+
+  const group = (key: MenuGroup, label: string, content: ReactNode) => {
+    const open = openGroup === key;
+    return (
+      <View>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={label}
+          accessibilityState={{ expanded: open }}
+          onPress={() => toggleGroup(key)}
+          style={({ pressed }) => [styles.actionItem, pressed && styles.actionItemPressed]}>
+          <Text numberOfLines={1} style={styles.actionLabel}>
+            {label}
+          </Text>
+          <Text style={[styles.actionChevron, styles.groupChevron, open && styles.groupChevronOpen]}>
+            ›
+          </Text>
+        </Pressable>
+        <Fold open={open} onOpened={showOpened}>
+          {content}
+        </Fold>
+      </View>
+    );
+  };
+
   return (
     <>
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
@@ -269,6 +343,7 @@ export function MenuModal({
           style={[styles.sheet, { paddingBottom: Math.max(insets.bottom + 8, 20) }]}
           onPress={() => {}}>
           <ScrollView
+            ref={scrollRef}
             contentContainerStyle={styles.scrollContent}
             contentInsetAdjustmentBehavior="automatic"
             showsVerticalScrollIndicator={false}>
@@ -355,31 +430,44 @@ export function MenuModal({
                         })
                     )
                   : null}
-                {action(currentGoalId ? 'Mon budget' : 'Ajuster mon budget', '/onboarding/budget', () =>
-                  router.push({
-                    pathname: '/onboarding/budget',
-                    params: { standalone: '1' },
-                  })
+                {/* La page réunit « Mon mois » et le budget ; les deux formulaires s'ouvrent d'elle. */}
+                {action('Mon budget', '/budget', () => router.push('/budget'))}
+                {group(
+                  'help',
+                  'Aide',
+                  <>
+                    {nested('Voir un exemple', '/example', () => router.push('/example'))}
+                    {goals.length ? nested('Revoir les explications', null, showTipsAgain) : null}
+                    {nested('Vidéos et guides', null, () => void openGuides(), undefined, true)}
+                  </>
                 )}
-                {action('Mon mois', '/monthly-amount', () => router.push('/monthly-amount'))}
-                {action('Voir un exemple', '/example', () => router.push('/example'))}
-                {goals.length ? action('Revoir les explications', null, showTipsAgain) : null}
-                {action('Vidéos et guides', null, () => void openGuides(), undefined, true)}
-                {action(
-                  'Mon prénom',
-                  null,
-                  () => setNameModalOpen(true),
-                  userName ?? 'Non renseigné'
+                {group(
+                  'settings',
+                  'Mes réglages',
+                  <>
+                    {nested(
+                      'Mon prénom',
+                      null,
+                      () => setNameModalOpen(true),
+                      userName ?? 'Non renseigné'
+                    )}
+                    {nested('Pays et devise', 'country-settings', () =>
+                      router.push({
+                        pathname: '/onboarding/country',
+                        params: { settings: '1' },
+                      })
+                    )}
+                  </>
                 )}
-                {action('Pays et devise', 'country-settings', () =>
-                  router.push({
-                    pathname: '/onboarding/country',
-                    params: { settings: '1' },
-                  })
+                {group(
+                  'data',
+                  'Mes données',
+                  <>
+                    {nested('Sauvegarder mes données', null, () => setBackupIntro('export'))}
+                    {nested('Restaurer une sauvegarde', null, () => setBackupIntro('import'))}
+                    {nested('Confidentialité · CGU', '/legal', () => router.push('/legal'))}
+                  </>
                 )}
-                {action('Sauvegarder mes données', null, () => setBackupIntro('export'))}
-                {action('Restaurer une sauvegarde', null, () => setBackupIntro('import'))}
-                {action('Confidentialité · CGU', '/legal', () => router.push('/legal'))}
               </View>
               {/* État de la mesure, sur un build de test seulement. Deux pannes
                   de tracking (août et septembre 2026) sont passées inaperçues
@@ -542,6 +630,9 @@ const styles = StyleSheet.create({
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: colors.border,
   },
+  // En retrait, et un peu moins gras : on voit ce qui appartient à la ligne du dessus.
+  actionItemNested: { paddingLeft: 28 },
+  actionLabelNested: { fontWeight: '600' },
   actionItemPressed: { backgroundColor: colors.cardSoft },
   actionLabel: { flex: 1, fontSize: 14, fontWeight: '700', color: colors.text },
   actionLabelCurrent: { color: colors.textSecondary },
@@ -570,6 +661,10 @@ const styles = StyleSheet.create({
     maxWidth: 150,
   },
   actionChevron: { fontSize: 20, lineHeight: 22, fontWeight: '500', color: colors.textSecondary },
+  // Une partie qui s'ouvre : la flèche pointe vers le bas une fois ouverte.
+  // La marge négative l'aligne sur les flèches des autres lignes, malgré sa boîte plus large.
+  groupChevron: { width: 22, textAlign: 'center', marginRight: -7 },
+  groupChevronOpen: { transform: [{ rotate: '90deg' }] },
   // Même traitement que la pastille « Actif » des projets : on dit où l'on est,
   // pour qu'un appui sans navigation ne passe pas pour un bouton mort.
   currentBadge: {

@@ -452,12 +452,16 @@ Dernière mise à jour : 2026-08-11 (Claude Code).
 
 - **Quoi** : bottom sheet compacte ouverte depuis `⋯`, à hauteur de contenu — liste « Mes
   projets » (nom, % atteint, restants, badge Actif, Supprimer avec confirmation), puis Nouveau
-  projet comme unique CTA principal. Ajuster le plan, Budget, Exemple, Vidéos et guides et
-  Confidentialité · CGU sont des lignes compactes à chevron, toujours sur une ligne. Le contenu reste défilable et le
+  projet comme unique CTA principal. En dessous, **cinq lignes** (Patrick, 28/12/2026 ; il y en avait
+  onze) : **Ajuster le plan**, **Mon budget**, **Aide** (Voir un exemple, Revoir les explications,
+  Vidéos et guides), **Mes réglages** (Mon prénom, Pays et devise) et **Mes données** (Sauvegarder,
+  Restaurer, Confidentialité · CGU). Les trois dernières s'ouvrent sur place, une seule à la fois
+  (`src/components/fold.tsx`) ; celle de l'écran où l'on se trouve est déjà ouverte. Quand il y aura un
+  compte, « Mon prénom » deviendra « Mes informations personnelles ». Le contenu reste défilable et le
   bas de la feuille respecte la zone sûre Android : aucune action ne passe sous la navigation
-  système, avec une marge supplémentaire qui remonte légèrement l'ensemble. L'entrée Budget
-  ouvre l'écran Budget en mode autonome puis revient à l'écran précédent après sauvegarde ;
-  elle ne déclenche pas le parcours de création. « Vidéos et guides » ouvre
+  système, avec une marge supplémentaire qui remonte légèrement l'ensemble. **Mon budget** ouvre
+  `/budget`, la page du troisième onglet de l'ensemble, maintenant accessible avec un seul projet :
+  « Mon mois » et le budget s'y règlent, en mode autonome, sans déclencher le parcours de création. « Vidéos et guides » ouvre
   `mymoneygest.com/#guides` dans le navigateur, sans rien ajouter à l'adresse. L'entrée Accueil a été retirée : « Mes
   projets » remplit ce rôle. Le projet
   actuellement consulté est toujours présenté en tête, sans modifier l'ordre stocké.

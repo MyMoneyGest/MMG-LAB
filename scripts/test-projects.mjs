@@ -367,11 +367,15 @@ assert.match(split, /amount === monthlyAmount \? ' · mon mois' : ''/);
 assert.match(monthly, /Combien mets-tu de côté chaque mois \?/);
 assert.match(monthly, /const next = buildRebalanceProposalForCapacity\(goals, amount, now, currencyCode\);/);
 assert.match(monthly, /reason="monthly"/);
+assert.match(monthly, /const expects = single \? 'Ton projet attend' : 'Tes projets attendent';/);
 assert.match(monthly, /Retirer mon montant mensuel/);
 assert.match(monthly, /setMonthlyAmount\(undefined\);/);
 assert.doesNotMatch(monthly, /deferGlobalRebalance/, 'garder ses plans ne programme aucune relance');
 assert.doesNotMatch(monthly, /fontWeight|glance\(/);
-assert.match(menu, /action\('Mon mois', '\/monthly-amount', \(\) => router\.push\('\/monthly-amount'\)\)/);
+// « Mon mois » se rejoint par « Mon budget », dans le menu comme dans l'onglet (28/12/2026).
+assert.match(menu, /action\('Mon budget', '\/budget', \(\) => router\.push\('\/budget'\)\)/);
+assert.doesNotMatch(menu, /monthly-amount|onboarding\/budget/);
+assert.match(read('src/app/budget.tsx'), /<Screen>\s*<BudgetPage showBack \/>\s*<\/Screen>/);
 
 // --- Structure à onglets et glissement (Patrick, 26/12 : « il faudra permettre
 // le swipe pour naviguer entre les écrans, le retour en arrière etc ») -------------
@@ -419,7 +423,9 @@ assert.doesNotMatch(goal, /PagedScreen/);
 // L'écran `/history` reste, pour la fiche.
 assert.match(history, /<HistoryList goalId=\{filterGoal\?\.id\} onShowAll=\{\(\) => setScope\('all'\)\} \/>/);
 // « Mon budget » : une page de lecture ; les deux formulaires s'ouvrent d'ici.
-assert.match(budgetPage, /<AppHeader title="Mon budget" \/>/);
+assert.match(budgetPage, /<AppHeader title="Mon budget" showBack=\{showBack\} menuKey="\/budget" \/>/);
+assert.match(budgetPage, /Ton projet attend \$\{glance\(-gap\)\} de plus que \$\{what\}\./, 'un seul projet : au singulier');
+assert.match(budgetPage, /\{goals\.length \? \(\s*<Card>\s*<Eyebrow>\{single/, 'aucun projet : pas de liste vide');
 assert.match(budgetPage, /const rows = monthlyRows\(goals, now, currencyCode\);/);
 assert.match(budgetPage, /onPress=\{\(\) => router\.push\('\/monthly-amount'\)\}/);
 assert.match(budgetPage, /router\.push\(\{ pathname: '\/onboarding\/budget', params: \{ standalone: '1' \} \}\)/);

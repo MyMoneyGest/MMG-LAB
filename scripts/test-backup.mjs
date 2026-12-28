@@ -245,9 +245,9 @@ assert.match(
 // (26/12/2026) : ni la sauvegarde ni la restauration ne partent directement
 // dans un écran de l'appareil, et la restauration garde sa confirmation.
 const menu = fs.readFileSync(path.join(process.cwd(), 'src/components/menu-modal.tsx'), 'utf8');
-assert.match(menu, /action\('Sauvegarder mes données', null, \(\) => setBackupIntro\('export'\)\)/);
-assert.match(menu, /action\('Restaurer une sauvegarde', null, \(\) => setBackupIntro\('import'\)\)/);
-assert.doesNotMatch(menu, /action\('Sauvegarder mes données', null, \(\) => void runExport/);
+assert.match(menu, /nested\('Sauvegarder mes données', null, \(\) => setBackupIntro\('export'\)\)/);
+assert.match(menu, /nested\('Restaurer une sauvegarde', null, \(\) => setBackupIntro\('import'\)\)/);
+assert.doesNotMatch(menu, /nested\('Sauvegarder mes données', null, \(\) => void runExport/);
 assert.match(menu, /visible=\{backupIntro === 'import' \|\| pendingRestore !== null\}/);
 assert.match(menu, /tone=\{pendingRestore \? 'danger' : 'info'\}/);
 assert.match(menu, /confirmLabel=\{pendingRestore \? 'Restaurer' : BACKUP_INTRO\.import\.confirmLabel\}/);

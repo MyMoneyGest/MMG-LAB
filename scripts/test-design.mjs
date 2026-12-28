@@ -191,7 +191,7 @@ assert.match(menu, /Pays et devise/);
 // Les vidéos du site : la section des guides, sans rien ajouter à l'adresse, et
 // annoncées comme un lien qui fait sortir de l'app.
 assert.match(menu, /const GUIDES_URL = 'https:\/\/mymoneygest\.com\/#guides';/);
-assert.match(menu, /action\('Vidéos et guides', null, \(\) => void openGuides\(\), undefined, true\)/);
+assert.match(menu, /nested\('Vidéos et guides', null, \(\) => void openGuides\(\), undefined, true\)/);
 assert.match(menu, /accessibilityRole=\{external \? 'link' : 'button'\}/);
 // Sauvegarde et restauration : sans elles, désinstaller l'app efface
 // définitivement l'historique. La restauration écrase tout, donc elle passe
@@ -234,8 +234,7 @@ assert.match(menu, /useGlobalSearchParams<\{ settings\?: string \}>\(\)/);
 assert.doesNotMatch(menu, /useLocalSearchParams\s*[<(]/);
 // Chaque entrée doit annoncer sa cible, sinon la comparaison ne peut pas se faire.
 for (const [label, key] of [
-  ['Mon budget', "'/onboarding/budget'"],
-  ['Mon mois', "'/monthly-amount'"],
+  ['Mon budget', "'/budget'"],
   ['Voir un exemple', "'/example'"],
   ['Pays et devise', "'country-settings'"],
   ['Confidentialité', "'/legal'"],
@@ -773,7 +772,7 @@ assert.match(menu, /const orderedGoals = activeGoal/);
 assert.match(menu, /\[activeGoal, \.\.\.goals\.filter/);
 assert.match(menu, /useSafeAreaInsets/);
 assert.match(menu, /Math\.max\(insets\.bottom \+ 8, 20\)/);
-assert.match(menu, /params: \{ standalone: '1' \}/);
+assert.match(read('src/components/budget-page.tsx'), /params: \{ standalone: '1' \}/);
 assert.match(menu, /router\.push\('\/onboarding\/new-goal'\)/);
 assert.match(menu, /pathname: '\/adjust-goal'/);
 assert.match(menu, /params: \{ id: currentGoalId \}/);
@@ -782,6 +781,23 @@ assert.match(menu, /styles\.actionList/);
 assert.match(menu, /minimumFontScale=\{0\.85\}/);
 assert.match(menu, /style=\{styles\.actionChevron\}>\{external \? '↗' : '›'\}/);
 assert.doesNotMatch(menu, /styles\.actionRow/);
+{
+  // Cinq lignes, dont trois parties qui s'ouvrent sur place (Patrick, 28/12/2026).
+  const list = menu.slice(menu.indexOf('style={styles.actionList}'), menu.indexOf('État de la mesure'));
+  assert.equal((list.match(/\{action\(|\? action\(/g) ?? []).length, 2, 'Ajuster le plan et Mon budget');
+  assert.deepEqual(
+    [...list.matchAll(/\{group\(\s*'(\w+)',\s*'([^']+)'/g)].map((m) => m[2]),
+    ['Aide', 'Mes réglages', 'Mes données']
+  );
+  assert.match(menu, /accessibilityState=\{\{ expanded: open \}\}/);
+  assert.match(menu, /if \(visible\) setOpenGroup\(GROUP_OF_SCREEN\[currentKey\] \?\? null\)/);
+  const fold = read('src/components/fold.tsx');
+  assert.match(fold, /accessibilityElementsHidden=\{!open\}/, 'fermée, elle ne se lit pas');
+  assert.match(fold, /pointerEvents=\{open \? 'auto' : 'none'\}/);
+  // Le défilement attend la vraie fin de l'ouverture : une durée fixe laissait des lignes sous le bord.
+  assert.match(fold, /if \(finished && open\) scheduleOnRN\(settled\);/);
+  assert.match(menu, /<Fold open=\{open\} onOpened=\{showOpened\}>/);
+}
 assert.doesNotMatch(menu, /Alert\.alert|\bAlert\b/);
 
 const deleteDialog = read('src/components/delete-goal-dialog.tsx');
