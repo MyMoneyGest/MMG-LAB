@@ -323,14 +323,8 @@ Dernière mise à jour : 2026-08-11 (Claude Code).
   **Fait** ouvre la saisie du montant réel, puisque aucune mensualité n'existe à confirmer.
 - **Mode libre** : le rappel ne contient aucun faux montant nul. Il invite à saisir ce qui
   convient aujourd'hui ; les surplus déjà enregistrés peuvent être rappelés sans culpabiliser.
-- **Test caché (builds de développement uniquement)** : maintenir le **M** du logo pendant
-  700 ms programme un rappel test après 15 secondes pour le projet affiché (ou le dernier
-  projet actif). **Réservé aux builds `__DEV__`** : en production le M est un simple élément
-  de marque sans action. Raison : les actions Fait/Modifier/Reporter d'un rappel test appellent
-  la vraie confirmation (`confirmContribution`), qui enregistre un dépôt réel et avance le cycle
-  — le marquage `test_notification` ne protège que la mesure Supabase, pas le plan. Gaté au dev
-  pour qu'aucun utilisateur réel ne puisse fausser son propre plan. Sur Android (dev), il faut
-  déplier la notification pour voir les trois actions. Une seule notification de test à la fois.
+- **Test caché retiré (28/12/2026)** : l'appui long sur le **M** ne programme plus de rappel test,
+  dans aucune version. Le M ouvre le menu ou reste un élément de marque.
 - **Message contextuel** : les surplus du cycle sont additionnés dans le rappel d'ancre
   (« Tu as déjà mis X € ce mois-ci… »). Chaque nouveau surplus reprogramme les rappels afin que
   le message et le montant conseillé restent à jour.

@@ -384,10 +384,11 @@ assert.match(theme, /advanced: '#96641F'/);
 assert.match(theme, /complete: '#3F7D59'/);
 assert.match(planSummary, /padding: 18/);
 
-assert.match(header, /delayLongPress=\{700\}/);
+// Le M ouvre le menu et ne cache aucun autre geste (Patrick, 28/12/2026).
+assert.doesNotMatch(header, /onLongPress|TEST_TOOLS_ENABLED|<AppDialog/);
+assert.doesNotMatch(read('src/lib/notifications.ts'), /scheduleTestReminder/);
 assert.match(header, /title\?: string/);
 assert.match(header, /width: 40/);
-assert.match(header, /<AppDialog/);
 assert.doesNotMatch(header, /Alert\.alert|\bAlert\b/);
 
 assert.doesNotMatch(budget, /<StepIndicator/);
@@ -673,8 +674,7 @@ assert.doesNotMatch(smallAmounts, /haptic/i, "ce geste s'annule : il ne vibre pa
 // faux en JavaScript — c'est la régression que ces deux lignes empêchent.
 assert.doesNotMatch(goal, /Boolean\(goal\.midCycleNudgeEnabled\)|goal\.midCycleNudgeEnabled \?/);
 assert.match(goal, /changeNudgeRhythm\(currentGoal, rhythm\)/);
-// Outils de test (M + aperçu d'un petit point) gardés par le même drapeau, absents en distribution.
-assert.match(header, /TEST_TOOLS_ENABLED \?/);
+// L'aperçu d'un petit point est gardé par ce drapeau : absent en distribution.
 assert.doesNotMatch(header, /__DEV__/);
 assert.match(goal, /TEST_TOOLS_ENABLED && nudgeEnabled\(goal\) && notificationsSupported/);
 assert.match(

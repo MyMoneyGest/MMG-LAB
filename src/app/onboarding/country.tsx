@@ -336,7 +336,7 @@ export default function CountryScreen() {
   if (settings === '1') {
     return (
       <Screen contentContainerStyle={styles.settingsScrollContent} scrollRef={settingsScrollRef}>
-        <AppHeader showBack title="Pays et devise" showTestMark={false} />
+        <AppHeader showBack title="Pays et devise" showMark={false} />
         <Card style={styles.settingsCard}>
           <CountryList
             embedded

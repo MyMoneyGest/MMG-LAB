@@ -130,9 +130,9 @@ Pour **arrêter**, reviens dans le Terminal et fais **Ctrl + C**.
 
 Il y a **trois profils de build** (définis dans `eas.json`) :
 
-| Profil | Sert à | Produit | Outils de test (M, aperçu) |
+| Profil | Sert à | Produit | Outils de test (aperçu) |
 |---|---|---|---|
-| `preview-test` | **Ton** test perso rapide | APK Android autonome | **OUI** (appui long M, aperçu du coup de pouce) |
+| `preview-test` | **Ton** test perso rapide | APK Android autonome | **OUI** (aperçu d'un petit point) |
 | `production` | **Distribution** (Play Store / TestFlight) | AAB Android + app iPhone | **NON** |
 | `preview` | APK autonome sans outils de test (dépannage) | APK Android | NON |
 
@@ -351,8 +351,8 @@ Ton Terminal ne trouve pas les outils. Solutions, dans l'ordre :
    il faut le build EAS. Sur iPhone (Expo Go) et sur les builds, elles marchent.
 2. Vérifie que la permission de notification est bien accordée à MMG dans les réglages du
    téléphone.
-3. Il existe un test intégré : **appui long sur le M** dans l'app déclenche une notification
-   de test au bout de 15 secondes.
+3. Dans une version de test, « Voir un aperçu (5 s) » sur la fiche d'un projet envoie un petit
+   point au bout de 5 secondes. L'appui long sur le M n'existe plus depuis le 28/12/2026.
 
 ### Les données de l'app ne s'affichent plus
 Les données vivent sur le téléphone. Si elles ont disparu, c'est presque toujours une

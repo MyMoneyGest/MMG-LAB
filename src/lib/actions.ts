@@ -110,7 +110,7 @@ export async function createGoal(input: NewGoalInput): Promise<Goal> {
   };
 
   // Dans le parcours normal, permission demandée uniquement ici, jamais à l'ouverture.
-  // L'appui long de test est l'autre geste explicite pouvant la demander.
+  // L'aperçu d'un petit point (versions de test) est l'autre geste explicite pouvant la demander.
   if (!state.notifPermissionAsked) {
     await requestNotificationPermission();
     state.setNotifPermissionAsked();

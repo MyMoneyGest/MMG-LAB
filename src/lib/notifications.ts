@@ -3,14 +3,12 @@ import { Platform } from 'react-native';
 
 import { DEFAULT_CURRENCY, formatMoney } from './currency';
 import {
-  currentUpcomingCycle,
   goalActivationDate,
   goalSavingsMode,
   goalReminderHour,
   nextReminderFromCycles,
   normalizedReminderCycles,
   nudgeEnabled,
-  oldestUnsettledDebt,
   remainingAmount,
   reminderAtForCycle,
   savedTotal,
@@ -69,7 +67,6 @@ function getNotifications(): NotificationsModule | null {
 }
 
 const CHANNEL_ID = 'reminders';
-const TEST_CHANNEL_ID = 'reminder_tests_v2';
 // Canal distinct, importance basse : un petit point arrive sans son ni bannière
 // intrusive, et l'utilisateur peut le couper sans toucher au canal des vrais
 // rappels mensuels. L'identifiant date de l'ancien message de mi-parcours : le
@@ -89,7 +86,7 @@ export interface ReminderNotificationResponse {
 
 export type TestReminderResult =
   | { ok: true }
-  | { ok: false; reason: 'unsupported' | 'permission' | 'completed' | 'error' };
+  | { ok: false; reason: 'unsupported' | 'permission' | 'error' };
 
 export interface ScheduledGoalReminders {
   reminderCycles: ReminderCycle[];
@@ -119,14 +116,6 @@ async function ensureAndroidChannel(N: NotificationsModule): Promise<void> {
   if (Platform.OS !== 'android') return;
   await N.setNotificationChannelAsync(CHANNEL_ID, {
     name: 'Rappels mensuels',
-    importance: N.AndroidImportance.HIGH,
-  });
-}
-
-async function ensureAndroidTestChannel(N: NotificationsModule): Promise<void> {
-  if (Platform.OS !== 'android') return;
-  await N.setNotificationChannelAsync(TEST_CHANNEL_ID, {
-    name: 'Tests de rappels',
     importance: N.AndroidImportance.HIGH,
   });
 }
@@ -311,63 +300,6 @@ export async function scheduleGoalReminders(goal: Goal): Promise<ScheduledGoalRe
     return result(reminderCycles);
   } catch {
     return result(cleanCycles);
-  }
-}
-
-/**
- * Programme un rappel interactif 15 secondes après l'appui long sur le M.
- * Une seule notification de test reste programmée à la fois.
- */
-export async function scheduleTestReminder(
-  goal: Goal,
-  amount: number
-): Promise<TestReminderResult> {
-  const N = getNotifications();
-  if (!N) return { ok: false, reason: 'unsupported' };
-  if (remainingAmount(goal) <= 0) return { ok: false, reason: 'completed' };
-
-  try {
-    if (!(await hasNotificationPermission()) && !(await requestNotificationPermission())) {
-      return { ok: false, reason: 'permission' };
-    }
-    await ensureAndroidTestChannel(N);
-    await ensureReminderActions(N);
-    const cycle = oldestUnsettledDebt(goal) ?? currentUpcomingCycle(goal);
-    const surplus = cycle ? surplusForCycle(goal, cycle) : 0;
-    const currencyCode = useStore.getState().currencyCode ?? DEFAULT_CURRENCY;
-    const freeMode = goalSavingsMode(goal) === 'free';
-    const body = freeMode
-      ? surplus > 0
-        ? `Tu as déjà mis ${formatMoney(surplus, currencyCode)} ce mois-ci pour « ${goal.name} ». Ajoute quelque chose seulement si tu le souhaites.`
-        : `C'est ton rappel pour « ${goal.name} ». Mets de côté le montant qui te convient aujourd'hui.`
-      : surplus > 0
-        ? `Tu as déjà mis ${formatMoney(surplus, currencyCode)} ce mois-ci. Ton versement prévu (${formatMoney(amount, currencyCode)}) — fait, ou tu ajustes ?`
-        : `Mets ${formatMoney(amount, currencyCode)} de côté pour « ${goal.name} ». Même moins, c'est déjà bien.`;
-    if (lastTestNotificationId) {
-      await N.cancelScheduledNotificationAsync(lastTestNotificationId).catch(() => {});
-    }
-    lastTestNotificationId = await N.scheduleNotificationAsync({
-      content: {
-        title: 'MMG — rappel test',
-        body,
-        data: {
-          goalId: goal.id,
-          cycleId: cycle?.id,
-          reminderKind: cycle?.postponedTo ? 'postponed' : 'anchor',
-          url: `mmg://goal/${goal.id}`,
-          isTest: true,
-        },
-        categoryIdentifier: ACTION_CATEGORY_ID,
-      },
-      trigger: {
-        type: N.SchedulableTriggerInputTypes.TIME_INTERVAL,
-        seconds: 15,
-        channelId: TEST_CHANNEL_ID,
-      },
-    });
-    return { ok: true };
-  } catch {
-    return { ok: false, reason: 'error' };
   }
 }
 
