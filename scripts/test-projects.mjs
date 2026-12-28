@@ -427,13 +427,13 @@ assert.match(
 );
 assert.match(
   screen,
-  /<PagedScreen\s+tabs=\{TABS\}\s+activeKey=\{tab\}\s+onChange=\{setTab\}\s+firstPageScrollRef=\{overviewScroll\}\s+pages=\{\[\s*overviewPage,\s*historyPage,\s*<Fragment key="budget">\s*<BudgetHeader \/>\s*<BudgetPage \/>\s*<\/Fragment>,\s*\]\}/
+  /<PagedScreen\s+tabs=\{TABS\}\s+activeKey=\{tab\}\s+onChange=\{setTab\}\s+menuHere=\{tab === 'budget' \? '\/budget' : undefined\}\s+firstPageScrollRef=\{overviewScroll\}\s+pages=\{\[\s*overviewPage,\s*historyPage,\s*<Fragment key="budget">\s*<BudgetHeader \/>\s*<BudgetPage \/>\s*<\/Fragment>,\s*\]\}/
 );
 assert.doesNotMatch(screen, /<Screen>/, 'l’ensemble est un écran à pages');
 assert.match(screen, /<AppHeader title="Historique" subtitle="Tous les projets" \/>\s*<HistoryList \/>/);
 assert.doesNotMatch(screen, /router\.push\('\/history'\)/, '« Tout voir » mène à l’onglet, pas à un écran empilé');
 // La fiche garde sa barre, partagée, sans pages : trois lectures d'un même projet.
-assert.match(goal, /const tabBar = <TabBar tabs=\{TABS\} activeKey=\{tab\} onSelect=\{setTab\} \/>;/);
+assert.match(goal, /const tabBar = <TabBar tabs=\{TABS\} activeKey=\{tab\} onSelect=\{setTab\} menu=\{\{ currentGoalId: goal\.id \}\} \/>;/);
 assert.match(goal, /<Screen\s+footer=\{tabBar\}[\s\S]{0,420}scrollRef=\{scrollRef\}>/);
 assert.doesNotMatch(goal, /PagedScreen/);
 // L'écran `/history` reste, pour la fiche.

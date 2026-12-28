@@ -1,3 +1,4 @@
+import { APP_SCHEME } from './app-scheme';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import * as Crypto from 'expo-crypto';
 import { Platform } from 'react-native';
@@ -14,7 +15,7 @@ const url = process.env.EXPO_PUBLIC_SUPABASE_URL;
 const anonKey = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY;
 
 /** Le lien de l'e-mail rouvre l'app ici. À autoriser aussi dans Supabase. */
-export const ACCOUNT_LINK_URL = 'mmg://connexion';
+export const ACCOUNT_LINK_URL = `${APP_SCHEME}://connexion`;
 
 export const accountAvailable = Boolean(url && anonKey) && Platform.OS !== 'web';
 

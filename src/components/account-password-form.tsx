@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 
 import { colors, type } from '@/constants/theme';
+import { EyeIcon } from './tab-icons';
 import { AccountError, PASSWORD_MIN, sendPasswordReset } from '@/lib/account-client';
 import { LINK_FAILURE, cleanEmail, emailSuggestion } from '@/lib/account-copy';
 import { connectWithPassword } from '@/lib/account-sync';
@@ -54,6 +55,18 @@ export function AccountPasswordForm({
 
   const suggestion = emailSuggestion(email);
   const [checked, setChecked] = useState<string | null>(null);
+
+  // L'œil dans le champ, à droite (Patrick, 29/12/2026), comme partout ailleurs.
+  const eye = (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={shown ? 'Masquer le mot de passe' : 'Afficher le mot de passe'}
+      hitSlop={10}
+      onPress={() => setShown(!shown)}
+      style={({ pressed }) => [styles.eye, pressed && styles.pressed]}>
+      <EyeIcon color={colors.textSecondary} crossed={shown} />
+    </Pressable>
+  );
 
   const connect = async (create: boolean) => {
     dismissKeyboard();
@@ -186,14 +199,14 @@ export function AccountPasswordForm({
         </Pressable>
       ) : null}
       <Field
-        label={creating ? 'Choisis un mot de passe' : 'Ton mot de passe'}
+        label={creating ? 'Choisis un mot de passe (8 caractères au moins)' : 'Ton mot de passe'}
         inputRef={passwordField}
+        trailing={eye}
         value={password}
         onChangeText={(text) => {
           setPassword(text);
           setError(null);
         }}
-        placeholder={creating ? 'Huit caractères au moins' : undefined}
         error={creating ? null : error}
         secureTextEntry={!shown}
         autoCapitalize="none"
@@ -209,6 +222,7 @@ export function AccountPasswordForm({
         <Field
           label="Retape-le"
           inputRef={againField}
+          trailing={eye}
           value={again}
           onChangeText={(text) => {
             setAgain(text);
@@ -225,17 +239,8 @@ export function AccountPasswordForm({
           onSubmitEditing={() => void connect(true)}
         />
       ) : null}
-      {/* Comme sur les pages de connexion qu'on connaît : voir ce qu'on tape à gauche, le
-          mot de passe oublié à droite, juste sous le champ et avant le bouton. */}
+      {/* Sous le champ, à droite : le mot de passe oublié. L'œil est dans le champ. */}
       <View style={styles.under}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={shown ? 'Masquer le mot de passe' : 'Afficher le mot de passe'}
-          hitSlop={8}
-          onPress={() => setShown(!shown)}
-          style={({ pressed }) => pressed && styles.pressed}>
-          <Text style={styles.underLabel}>{shown ? '🙈 Masquer' : '👁 Afficher'}</Text>
-        </Pressable>
         {creating ? null : (
           <Pressable
             accessibilityRole="button"
@@ -314,10 +319,10 @@ const styles = StyleSheet.create({
   under: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
+    justifyContent: 'flex-end',
     marginTop: 10,
   },
-  underLabel: { ...type.label, color: colors.textSecondary },
+  eye: { paddingLeft: 10, paddingVertical: 6 },
   heading: { ...type.heading, color: colors.text, marginBottom: 10 },
   button: { marginTop: 14 },
   link: { alignSelf: 'center', paddingVertical: 12, marginTop: 2 },

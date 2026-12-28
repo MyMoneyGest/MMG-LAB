@@ -1,6 +1,6 @@
 import { Redirect, useIsFocused, useRouter } from 'expo-router';
 import { Fragment, useEffect, useRef, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { BackHandler, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Animated, { useAnimatedProps } from 'react-native-reanimated';
 import Svg, { Circle } from 'react-native-svg';
 
@@ -10,7 +10,7 @@ import { HistoryList, balanceChange } from '@/components/history-list';
 import { RemindersOffLine, useRemindersOff } from '@/components/reminders-off';
 import { useDailyRefill, useRingProgress } from '@/components/ring-progress';
 import { ScreenTips, TipTarget } from '@/components/screen-tips';
-import { ClockIcon, GridIcon, WalletIcon } from '@/components/tab-icons';
+import { ClockIcon, EyeIcon, GridIcon, WalletIcon } from '@/components/tab-icons';
 import { PagedScreen } from '@/components/tab-pager';
 import type { TabDef } from '@/components/tab-pager';
 import { Button, Card } from '@/components/ui';
@@ -101,7 +101,19 @@ export default function ProjectsScreen() {
 
   // Les anneaux avancent sous les yeux de la personne : à l'ouverture, et au retour
   // d'un versement.
-  const ringsVisible = useIsFocused() && tab === 'projects';
+  // Le bouton retour d'Android (Patrick, 29/12/2026) : depuis « Historique » ou « Mon budget »,
+  // il ramène à « Mes projets » au lieu de fermer l'app. Depuis « Mes projets », il la ferme.
+  const focused = useIsFocused();
+  useEffect(() => {
+    if (!focused || tab === 'projects') return;
+    const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+      setTab('projects');
+      return true;
+    });
+    return () => subscription.remove();
+  }, [focused, tab]);
+
+  const ringsVisible = focused && tab === 'projects';
   const refill = useDailyRefill(hydrated && ringsVisible && goals.length >= 2);
 
   if (!hydrated) return null;
@@ -155,7 +167,7 @@ export default function ProjectsScreen() {
             hitSlop={8}
             onPress={() => setHideAmounts(!hideAmounts)}
             style={({ pressed }) => [styles.eye, pressed && styles.pressed]}>
-            <Text style={styles.eyeText}>{hideAmounts ? '🙈' : '👁'}</Text>
+            <EyeIcon color="#FFFFFF" crossed={hideAmounts} />
           </Pressable>
         </View>
         <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={styles.heroAmount}>
@@ -383,6 +395,7 @@ export default function ProjectsScreen() {
         tabs={TABS}
         activeKey={tab}
         onChange={setTab}
+        menuHere={tab === 'budget' ? '/budget' : undefined}
         firstPageScrollRef={overviewScroll}
         pages={[
           overviewPage,
@@ -515,7 +528,6 @@ const styles = StyleSheet.create({
   heroHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   heroLabel: { ...type.bodyStrong, color: colors.textOnDark },
   eye: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
-  eyeText: { fontSize: 18 },
   heroAmount: {
     fontFamily: fonts.sansBold,
     fontSize: 36,

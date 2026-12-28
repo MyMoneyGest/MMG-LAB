@@ -1,11 +1,12 @@
 import { useRouter } from 'expo-router';
 import type { Href } from 'expo-router';
-import { useState } from 'react';
+import { useContext, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { colors, fonts } from '@/constants/theme';
 import { accountAvailable } from '@/lib/account-client';
 import { useStore } from '@/lib/store';
+import { BarMenuContext } from '@/lib/bar-menu';
 import { MenuModal } from './menu-modal';
 import { NoticeBell } from './notice-bell';
 import { TipTarget } from './screen-tips';
@@ -43,6 +44,8 @@ export function AppHeader({
 }) {
   const router = useRouter();
   const [menuOpen, setMenuOpen] = useState(false);
+  // La barre du bas porte déjà « Menu » : on ne le répète pas en haut.
+  const menuBelow = useContext(BarMenuContext);
   // L'exemple s'ouvre aussi depuis l'accueil, avant le choix du pays : le menu y
   // mènerait à une création sans devise. Il apparaît une fois le pays choisi.
   const hasCountry = useStore((s) => Boolean(s.country));
@@ -81,6 +84,7 @@ export function AppHeader({
         ) : null}
         <View style={styles.greetingCopy} />
         <NoticeBell />
+        {menuBelow ? null : (
         <TipTarget tip="menu">
           <Pressable
             accessibilityRole="button"
@@ -90,6 +94,7 @@ export function AppHeader({
             <Text style={styles.greetingBadgeLetter}>M</Text>
           </Pressable>
         </TipTarget>
+        )}
         <MenuModal
           visible={menuOpen}
           onClose={() => setMenuOpen(false)}
@@ -130,7 +135,7 @@ export function AppHeader({
       </Text>
       {subtitle ? <Text numberOfLines={1} style={styles.subtitle}>{subtitle}</Text> : null}
     </View>
-    {hasCountry ? (
+    {hasCountry && !menuBelow ? (
       <TipTarget tip="menu">
         <Pressable accessibilityRole="button" accessibilityLabel="Ouvrir le menu" style={styles.iconButton} onPress={() => setMenuOpen(true)}>
           <Text style={[styles.iconLabel, { letterSpacing: 1, fontSize: 20 }]}>⋯</Text>
@@ -178,9 +183,9 @@ const styles = StyleSheet.create({
   profilePressed: { opacity: 0.6 },
   // Rond et plein, pour ne pas se confondre avec le M carré de la marque à droite.
   avatar: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     backgroundColor: colors.accent,
     alignItems: 'center',
     justifyContent: 'center',

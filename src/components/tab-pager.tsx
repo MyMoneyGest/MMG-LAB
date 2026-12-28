@@ -15,7 +15,10 @@ import { useReducedMotion } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { colors, spacing, type } from '@/constants/theme';
+import { BarMenuContext } from '@/lib/bar-menu';
+import { MenuModal } from './menu-modal';
 import { TipTarget } from './screen-tips';
+import { MenuIcon } from './tab-icons';
 import { FOOT_ROOM, FootCompactContext, KeyboardSafeScrollView, ScreenFooter, takePinnedHeader } from './ui';
 
 // Les onglets de MMG et le glissement entre eux (Patrick, 26/12/2026 : « il
@@ -42,16 +45,20 @@ export function TabBar<K extends string>({
   tabs,
   activeKey,
   onSelect,
+  menu,
 }: {
   tabs: readonly TabDef<K>[];
   activeKey: K;
   onSelect: (key: K) => void;
+  /** Le menu, en dernier dans la barre, sous le pouce (Patrick, 29/12/2026) : un bouton, pas un onglet. */
+  menu?: { currentGoalId?: string; here?: string };
 }) {
+  const [menuOpen, setMenuOpen] = useState(false);
   // La pastille de l'onglet ouvert glisse jusqu'au nouvel onglet : on navigue, on n'appuie
   // pas sur un bouton (Patrick, 28/12/2026). Sans mouvement si le téléphone en demande moins.
   const [width, setWidth] = useState(0);
   const index = Math.max(0, tabs.findIndex((tab) => tab.key === activeKey));
-  const tabWidth = width / tabs.length;
+  const tabWidth = width / (tabs.length + (menu ? 1 : 0));
   const x = useSharedValue(0);
   const placed = useRef(false);
   useEffect(() => {
@@ -100,6 +107,32 @@ export function TabBar<K extends string>({
           </Pressable>
         );
       })}
+      {menu ? (
+        <TipTarget tip="menu" style={styles.tab}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Ouvrir le menu"
+            onPress={() => setMenuOpen(true)}
+            style={styles.menuTab}>
+            <MenuIcon color={colors.textSecondary} />
+            <Animated.Text
+              numberOfLines={1}
+              maxFontSizeMultiplier={1.1}
+              style={[styles.tabLabel, name]}>
+              Menu
+            </Animated.Text>
+          </Pressable>
+        </TipTarget>
+      ) : null}
+      {menu ? (
+        <MenuModal
+          visible={menuOpen}
+          onClose={() => setMenuOpen(false)}
+          onReopen={() => setMenuOpen(true)}
+          currentGoalId={menu.currentGoalId}
+          here={menu.here}
+        />
+      ) : null}
     </View>
   );
 }
@@ -119,7 +152,10 @@ export function PagedScreen<K extends string>({
   onChange,
   pages,
   firstPageScrollRef,
+  menuHere,
 }: {
+  /** Où l'on est, pour le menu de la barre, quand la page a son propre nom. */
+  menuHere?: string;
   tabs: readonly TabDef<K>[];
   activeKey: K;
   onChange: (key: K) => void;
@@ -159,6 +195,7 @@ export function PagedScreen<K extends string>({
 
   return (
     <SafeAreaView style={styles.safe} edges={['top', 'left', 'right', 'bottom']}>
+      <BarMenuContext.Provider value>
       <FootCompactContext.Provider value={compact}>
       <KeyboardAvoidingView
         style={styles.flex}
@@ -198,12 +235,13 @@ export function PagedScreen<K extends string>({
         <View pointerEvents="box-none" style={styles.foot}>
           <ScreenFooter floating>
             <TipTarget tip="tabs">
-              <TabBar tabs={tabs} activeKey={activeKey} onSelect={onChange} />
+              <TabBar tabs={tabs} activeKey={activeKey} onSelect={onChange} menu={{ here: menuHere }} />
             </TipTarget>
           </ScreenFooter>
         </View>
       </KeyboardAvoidingView>
       </FootCompactContext.Provider>
+      </BarMenuContext.Provider>
     </SafeAreaView>
   );
 }
@@ -223,6 +261,7 @@ const styles = StyleSheet.create({
     borderRadius: 24,
     backgroundColor: 'rgba(30, 22, 16, 0.06)',
   },
+  menuTab: { alignSelf: 'stretch', alignItems: 'center' },
   tabLabel: { ...type.caption, color: colors.textSecondary },
   tabLabelActive: { color: colors.accent },
 });

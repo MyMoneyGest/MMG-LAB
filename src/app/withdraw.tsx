@@ -68,6 +68,8 @@ export default function WithdrawScreen() {
   /** La petite note, facultative : elle ne bloque jamais la suite. */
   const [note, setNote] = useState('');
   const [custom, setCustom] = useState(false);
+  /** Le champ en cours de saisie : sa part calculée s'efface dès qu'on le touche. */
+  const [editing, setEditing] = useState<string | null>(null);
   /** Parts fixées en mode « Je choisis », telles que tapées. */
   const [locks, setLocks] = useState<Record<string, string>>({});
   const [excluded, setExcluded] = useState<Record<string, true>>({});
@@ -587,8 +589,10 @@ export default function WithdrawScreen() {
                     <TextInput
                       accessibilityLabel={`Montant pour ${line.name}`}
                       keyboardType="decimal-pad"
-                      placeholder={amountInput(String(line.part))}
-                      placeholderTextColor={colors.textSecondary}
+                      placeholder={editing === line.goalId ? '' : amountInput(String(line.part))}
+                      onFocus={() => setEditing(line.goalId)}
+                      onBlur={() => setEditing((current) => (current === line.goalId ? null : current))}
+                      placeholderTextColor={colors.text}
                       selectionColor={colors.accent}
                       selectTextOnFocus
                       value={typed}

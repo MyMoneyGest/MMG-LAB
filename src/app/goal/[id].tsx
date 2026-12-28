@@ -1,6 +1,7 @@
 import { Redirect, useIsFocused, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { BackHandler, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import type { GestureResponderEvent } from 'react-native';
 
 import { AppDialog } from '@/components/app-dialog';
 import { ActionTiles } from '@/components/action-tiles';
@@ -27,6 +28,7 @@ import { ScreenTips, TipTarget } from '@/components/screen-tips';
 import { SmallAmounts } from '@/components/small-amounts';
 import { WithdrawNoticeDialog } from '@/components/withdraw-notice';
 import {
+  EyeIcon,
   BoltIcon,
   CalendarIcon,
   ClockIcon,
@@ -35,6 +37,7 @@ import {
   PostponeIcon,
 } from '@/components/tab-icons';
 import { TabBar } from '@/components/tab-pager';
+import { BarMenuContext } from '@/lib/bar-menu';
 import type { TabDef } from '@/components/tab-pager';
 import { useDailyRefill } from '@/components/ring-progress';
 import { Button, Card, Eyebrow, ProgressRing, Screen } from '@/components/ui';
@@ -156,6 +159,34 @@ export default function GoalScreen() {
   const [hydrated, setHydrated] = useState(useStore.persist.hasHydrated());
 
   const [tab, setTab] = useState<Tab>('today');
+  // Le bouton retour d'Android : depuis « Échéancier » ou « Historique », il ramène d'abord à
+  // « Aujourd'hui ». Avec un seul projet, cette fiche est l'accueil : sans cela, il fermait l'app.
+  // Un geste franc et horizontal seulement : un défilement vertical ne change pas d'onglet.
+  const swipeFrom = useRef<{ x: number; y: number } | null>(null);
+  const swipeStart = (event: GestureResponderEvent) => {
+    const { pageX, pageY } = event.nativeEvent;
+    swipeFrom.current = { x: pageX, y: pageY };
+  };
+  const swipeEnd = (event: GestureResponderEvent) => {
+    const from = swipeFrom.current;
+    swipeFrom.current = null;
+    if (!from) return;
+    const dx = event.nativeEvent.pageX - from.x;
+    const dy = event.nativeEvent.pageY - from.y;
+    if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 2) return;
+    const index = TABS.findIndex((item) => item.key === tab);
+    const next = TABS[index + (dx < 0 ? 1 : -1)];
+    if (next) setTab(next.key);
+  };
+  const tabFocused = useIsFocused();
+  useEffect(() => {
+    if (!tabFocused || tab === 'today') return;
+    const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+      setTab('today');
+      return true;
+    });
+    return () => subscription.remove();
+  }, [tabFocused, tab]);
   const [amountModal, setAmountModal] = useState<'deposit' | null>(null);
   /** La petite somme touchée, déjà écrite dans la fenêtre. Absente : la fenêtre s'ouvre vide. */
   const [pickedAmount, setPickedAmount] = useState<number | undefined>(undefined);
@@ -665,13 +696,14 @@ export default function GoalScreen() {
   // La barre d'onglets est celle de l'écran d'ensemble, partagée. Ici les
   // onglets sont trois lectures du même projet sous son anneau : la fiche
   // reste un seul écran, il n'y a pas de pages à faire glisser.
-  const tabBar = <TabBar tabs={TABS} activeKey={tab} onSelect={setTab} />;
+  const tabBar = <TabBar tabs={TABS} activeKey={tab} onSelect={setTab} menu={{ currentGoalId: goal.id }} />;
 
   // Qui vient d'un rappel a quelque chose à faire : on ne l'arrête pas pour lui
   // présenter l'écran. Ce sera pour la prochaine ouverture.
   const tipsReady = calm && (!from || tipsAsked);
 
   const page = (
+    <BarMenuContext.Provider value>
     <Screen
       footer={tabBar}
       floatingFooter
@@ -694,6 +726,9 @@ export default function GoalScreen() {
       ) : (
         <AppHeader greeting currentGoalId={goal.id} title={goal.name} />
       )}
+
+      {/* Glisser le doigt de côté change d'onglet, comme sur l'accueil (Patrick, 29/12/2026). */}
+      <View onTouchStart={swipeStart} onTouchEnd={swipeEnd}>
 
       {notifBlocked ? <RemindersOffLine /> : null}
 
@@ -795,8 +830,9 @@ export default function GoalScreen() {
             hitSlop={10}
             onPress={() => setHideAmounts(!hideAmounts)}
             style={styles.revealToggle}>
+            <EyeIcon color={colors.textSecondary} crossed={!hideAmounts} size={18} />
             <Text style={styles.revealToggleLabel}>
-              {hideAmounts ? '👁 Afficher les montants' : '🙈 Masquer les montants'}
+              {hideAmounts ? 'Afficher les montants' : 'Masquer les montants'}
             </Text>
           </Pressable>
         </TipTarget>
@@ -1297,7 +1333,9 @@ export default function GoalScreen() {
           />
         ) : null}
       </QuestionModal>
+      </View>
     </Screen>
+    </BarMenuContext.Provider>
   );
 
   return (
@@ -1390,7 +1428,7 @@ const styles = StyleSheet.create({
   },
   statLabel: { ...type.eyebrow, color: colors.textSecondary },
   revealTarget: { alignSelf: 'center' },
-  revealToggle: { paddingVertical: 8, paddingHorizontal: 12 },
+  revealToggle: { paddingVertical: 8, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 8 },
   revealToggleLabel: { ...type.labelStrong, color: colors.textSecondary },
   // Un point d'air au-dessus de la hauteur de ligne, sur chaque texte à la fois
   // `adjustsFontSizeToFit` et à hauteur de ligne fixe. Sans lui, un décalage de la

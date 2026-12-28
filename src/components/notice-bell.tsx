@@ -47,9 +47,10 @@ export function NoticeBell() {
 
 const styles = StyleSheet.create({
   bell: {
-    width: 46,
-    height: 46,
-    borderRadius: 16,
+    // En rond, comme le compte à l'autre bout de l'en-tête (Patrick, 29/12/2026).
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     backgroundColor: colors.card,
     alignItems: 'center',
     justifyContent: 'center',

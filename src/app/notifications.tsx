@@ -1,10 +1,10 @@
 import { useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { AppState, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import { AppState, Linking, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { AppHeader } from '@/components/app-header';
 import { Button, Card, Screen } from '@/components/ui';
-import { colors, radius } from '@/constants/theme';
+import { colors, fonts, radius, type } from '@/constants/theme';
 import { formatMonth, formatReminderDay } from '@/lib/format';
 import { nextReminder, noticeDate, receivedNotices, unreadNotices } from '@/lib/notices';
 import type { Notice } from '@/lib/notices';
@@ -33,6 +33,8 @@ export default function NotificationsScreen() {
   useStore((s) => s.lastAppOpenAt);
 
   const [fresh, setFresh] = useState<readonly string[]>([]);
+  const [opened, setOpened] = useState<readonly string[]>([]);
+  const [reading, setReading] = useState<Notice | null>(null);
   const [permission, setPermission] = useState<NotificationPermissionState | null>(null);
 
   const now = new Date();
@@ -71,8 +73,12 @@ export default function NotificationsScreen() {
   };
 
   const open = (notice: Notice) => {
+    // Ouvert : son point s'éteint tout de suite, on le voit en revenant (Patrick, 29/12/2026).
+    setOpened((current) => [...current, notice.id]);
+    // Un message d'accueil se lit sur place, en grand (Patrick, 29/12/2026) : « Compris », ou
+    // un toucher à côté, et il se referme. Il ne fait pas quitter la cloche.
     if (notice.kind === 'welcome') {
-      if (notice.href) router.push(notice.href);
+      setReading(notice);
       return;
     }
     if (notice.kind === 'nudge' && notice.step && notice.step !== 'progress') {
@@ -115,7 +121,9 @@ export default function NotificationsScreen() {
           </Text>
         ) : (
           notices.map((notice, index) => {
-            const isNew = fresh.includes(notice.id) || unread.includes(notice.id);
+            const isNew =
+              !opened.includes(notice.id) &&
+              (fresh.includes(notice.id) || unread.includes(notice.id));
             const date = noticeDate(notice.at, now);
             return (
               <Pressable
@@ -156,11 +164,66 @@ export default function NotificationsScreen() {
           {next.at.getHours()} h, pour « {next.goalName} ».
         </Text>
       ) : null}
+      <Modal
+        transparent
+        animationType="fade"
+        visible={reading !== null}
+        onRequestClose={() => setReading(null)}>
+        <Pressable
+          accessibilityLabel="Fermer"
+          onPress={() => setReading(null)}
+          style={styles.veil}>
+          {/* Toucher la carte ne ferme pas : seulement le fond, ou « Compris ». */}
+          <Pressable accessible={false} onPress={() => {}} style={styles.sheet}>
+            <Text style={styles.sheetEmoji}>{reading?.emoji}</Text>
+            <Text style={styles.sheetTitle}>{reading?.goalName}</Text>
+            <Text style={styles.sheetBody}>{reading?.body}</Text>
+            <Button label="Compris" onPress={() => setReading(null)} style={styles.sheetButton} />
+            {reading?.href ? (
+              <Pressable
+                accessibilityRole="button"
+                hitSlop={8}
+                onPress={() => {
+                  const href = reading.href;
+                  setReading(null);
+                  if (href) router.push(href);
+                }}
+                style={({ pressed }) => [styles.sheetLink, pressed && styles.pressed]}>
+                <Text style={styles.sheetLinkLabel}>
+                  {reading.href === '/legal' ? 'Lire ce que MMG garde ›' : 'Créer un projet ›'}
+                </Text>
+              </Pressable>
+            ) : null}
+          </Pressable>
+        </Pressable>
+      </Modal>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
+  veil: {
+    flex: 1,
+    backgroundColor: 'rgba(31, 27, 22, 0.45)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 24,
+  },
+  sheet: {
+    alignSelf: 'stretch',
+    backgroundColor: colors.card,
+    borderRadius: 24,
+    borderWidth: 1,
+    borderColor: colors.border,
+    padding: 24,
+    alignItems: 'center',
+  },
+  sheetEmoji: { fontSize: 34, marginBottom: 10 },
+  sheetTitle: { fontFamily: fonts.serifBold, color: colors.text, fontSize: 24, lineHeight: 31, textAlign: 'center' },
+  sheetBody: { ...type.body, color: colors.textSecondary, textAlign: 'center', marginTop: 10 },
+  sheetButton: { alignSelf: 'stretch', marginTop: 20 },
+  sheetLink: { paddingVertical: 12, marginTop: 4 },
+  sheetLinkLabel: { ...type.bodyStrong, color: colors.accent },
   off: {
     backgroundColor: colors.cardSoft,
     borderColor: colors.cardSoftBorder,

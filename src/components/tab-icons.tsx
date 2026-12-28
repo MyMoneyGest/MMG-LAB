@@ -147,3 +147,27 @@ export function ClockIcon({ color }: { color: string }) {
     </Svg>
   );
 }
+
+export function MenuIcon({ color }: { color: string }) {
+  return (
+    <Svg width={SIZE} height={SIZE} viewBox="0 0 24 24" fill="none">
+      <Path d="M4.5 7h15M4.5 12h15M4.5 17h15" stroke={color} strokeWidth={STROKE} strokeLinecap="round" />
+    </Svg>
+  );
+}
+
+/** L'œil qui montre ou cache : ouvert, ou barré. Un trait, pas une émoticône (elle sort en dessin de couleur sur Android). */
+export function EyeIcon({ color, crossed = false, size = SIZE }: { color: string; crossed?: boolean; size?: number }) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+      <Path
+        d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z"
+        stroke={color}
+        strokeWidth={1.7}
+        strokeLinejoin="round"
+      />
+      <Circle cx={12} cy={12} r={3} stroke={color} strokeWidth={1.7} />
+      {crossed ? <Path d="M4 4l16 16" stroke={color} strokeWidth={1.7} strokeLinecap="round" /> : null}
+    </Svg>
+  );
+}

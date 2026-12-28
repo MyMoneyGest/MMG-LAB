@@ -660,7 +660,7 @@ assert.match(goal, /MIN_INLINE_LOADING_MS/);
 assert.match(goal, /waitForMinimumLoading\(loadingStartedAt\)/);
 // La barre d'onglets de la fiche est partagée avec l'écran d'ensemble (26/12/2026).
 const tabPager = read('src/components/tab-pager.tsx');
-assert.match(goal, /<TabBar tabs=\{TABS\} activeKey=\{tab\} onSelect=\{setTab\} \/>/);
+assert.match(goal, /<TabBar tabs=\{TABS\} activeKey=\{tab\} onSelect=\{setTab\} menu=\{\{ currentGoalId: goal\.id \}\} \/>/);
 assert.match(tabPager, /accessibilityRole="tab"/);
 // Onglets illustrés (tracés SVG : pas de librairie d'icônes dans le projet).
 assert.match(tabPager, /<Icon color=\{active \? colors\.accent : colors\.textSecondary\}/);

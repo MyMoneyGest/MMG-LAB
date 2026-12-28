@@ -48,6 +48,14 @@
       "env": {
         "EXPO_PUBLIC_MMG_CHANNEL": "production"
       }
+    },
+    "essai": {
+      "extends": "preview",
+      "env": {
+        "APP_VARIANT": "essai",
+        "EXPO_PUBLIC_MMG_SCHEME": "mmgessai",
+        "EXPO_PUBLIC_MMG_CHANNEL": "preview"
+      }
     }
   },
   "submit": {

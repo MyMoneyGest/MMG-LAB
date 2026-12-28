@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { AccountPasswordForm } from '@/components/account-password-form';
-import { Button, Card, Screen } from '@/components/ui';
+import { Button, Screen } from '@/components/ui';
 import { colors, fonts, radius, type } from '@/constants/theme';
 import { accountAvailable } from '@/lib/account-client';
 import { trackOnboardingStep } from '@/lib/analytics';
@@ -45,7 +45,9 @@ export default function WelcomeScreen() {
           29/12/2026) : le haut ne porte que la marque. */}
       <View style={styles.reach} />
 
-      <Card style={styles.card}>
+      {/* Pas de cadre autour (Patrick, 29/12/2026) : les champs sont posés sur la page, un
+          niveau de traits en moins, et de la place gagnée sur un petit écran. */}
+      <View style={styles.card}>
         {/* La page de connexion ne porte que la connexion (Patrick, 29/12/2026) : ce que fait
             MMG est dit sur la page suivante, avec le pays. Sans compte possible, la page
             serait vide : la phrase reste. */}
@@ -81,7 +83,7 @@ export default function WelcomeScreen() {
             style={styles.second}
           />
         )}
-      </Card>
+      </View>
       {/* Dès la porte d'entrée (Patrick, 29/12/2026) : on sait à quoi on s'engage avant de
           donner une adresse. La même ligne qu'en bas du menu. */}
       <Pressable
@@ -96,7 +98,8 @@ export default function WelcomeScreen() {
 }
 
 const styles = StyleSheet.create({
-  content: { flexGrow: 1 },
+  // Moins de marge en bas : sur un écran court, cette hauteur revient à la marque, qui étouffait en haut.
+  content: { flexGrow: 1, paddingBottom: 12 },
   // La marque porte la page : assez grande pour habiter l'espace au-dessus du formulaire.
   brand: { alignItems: 'center', gap: 14 },
   logo: {

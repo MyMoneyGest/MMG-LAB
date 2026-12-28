@@ -1,6 +1,7 @@
 import Constants, { ExecutionEnvironment } from 'expo-constants';
 import { Platform } from 'react-native';
 
+import { APP_SCHEME } from './app-scheme';
 import { DEFAULT_CURRENCY, formatMoney } from './currency';
 import {
   goalActivationDate,
@@ -317,7 +318,7 @@ export async function scheduleGoalReminders(goal: Goal): Promise<ScheduledGoalRe
               data: {
                 goalId: goal.id,
                 cycleId: cycle.id,
-                url: `mmg://goal/${goal.id}`,
+                url: `${APP_SCHEME}://goal/${goal.id}`,
                 reminderKind: isPostponed ? 'postponed' : 'anchor',
               },
               categoryIdentifier: ACTION_CATEGORY_ID,
@@ -392,7 +393,7 @@ export async function scheduleTestNudge(goal: Goal): Promise<TestReminderResult>
         interruptionLevel: 'active',
         data: {
           goalId: goal.id,
-          url: `mmg://goal/${goal.id}`,
+          url: `${APP_SCHEME}://goal/${goal.id}`,
           reminderKind: 'mid_cycle_nudge',
           isTest: true,
         },
@@ -539,7 +540,7 @@ async function rescheduleNudges(): Promise<void> {
             interruptionLevel: 'active',
             data: {
               goalId: goal.id,
-              url: `mmg://goal/${goal.id}`,
+              url: `${APP_SCHEME}://goal/${goal.id}`,
               reminderKind: 'mid_cycle_nudge',
               nudgeTrigger: nudge.trigger,
             },

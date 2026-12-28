@@ -121,7 +121,10 @@ for (const [name, ceiling] of [['EUR_FIGURES', 100], ['FCFA_FIGURES', 50000]]) {
   assert.ok(f.monthly <= f.capacity && f.monthly <= ceiling, name);
 }
 assert.doesNotMatch(example, /targetDate="/, 'une date écrite en dur finit par être passée');
-assert.match(header, /\{hasCountry \? \(\s*<TipTarget tip="menu">/);
+assert.match(header, /\{hasCountry && !menuBelow \? \(\s*<TipTarget tip="menu">/);
+// Le menu vit dans la barre du bas, sous le pouce : c'est là que le guide le montre.
+assert.match(read('src/components/tab-pager.tsx'), /<TipTarget tip="menu" style=\{styles\.tab\}>/);
+assert.match(read('src/components/tab-pager.tsx'), /const tabWidth = width \/ \(tabs\.length \+ \(menu \? 1 : 0\)\);/);
 assert.match(read('scripts/retention-queries.sql'), /\(0, 'welcome'\), \(1, 'country'\)/);
 
 console.log('Étiquettes et accueil : règles, mémoire du téléphone, écrans et premier lancement vérifiés.');

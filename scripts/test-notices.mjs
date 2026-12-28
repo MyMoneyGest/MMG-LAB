@@ -76,7 +76,8 @@ assert.equal(noticeDate(at(2, 1), now), '1er février');
 // --- L'écran et la cloche ---------------------------------------------------------
 const read = (file) => fs.readFileSync(path.join(root, file), 'utf8');
 const header = read('src/components/app-header.tsx');
-assert.match(header, /<NoticeBell \/>\s*<TipTarget tip="menu">/, 'la cloche est juste à côté du M');
+// Le menu est descendu dans la barre du bas : en haut, la cloche reste, le M s'efface.
+assert.match(header, /<NoticeBell \/>\s*\{menuBelow \? null : \(\s*<TipTarget tip="menu">/, 'la cloche, puis le M seulement sans barre');
 const screen = read('src/app/notifications.tsx');
 // Deux rappels manqués ne font pas une dette : aucun montant, nulle part.
 assert.doesNotMatch(screen + read('src/lib/notices.ts'), /useMoney|formatMoney|suggestedAmount/);

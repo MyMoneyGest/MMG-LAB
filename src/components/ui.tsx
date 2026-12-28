@@ -452,10 +452,13 @@ export function Field({
   freeText = false,
   wrapStyle,
   inputRef,
+  trailing,
   ...inputProps
 }: TextInputProps & {
   /** Pour passer d'un champ au suivant avec la touche « Suivant » du clavier. */
   inputRef?: RefObject<TextInput | null>;
+  /** Un bouton dans le champ, à droite : l'œil d'un mot de passe. */
+  trailing?: ReactNode;
   label?: string;
   /** Posé à droite du libellé — une bulle d'aide, par exemple. */
   labelAccessory?: ReactNode;
@@ -476,7 +479,9 @@ export function Field({
   // grandissait, la barre clignotante en haut et l'exemple en bas (constaté
   // le 26/12/2026 sur « Mon budget »). Le texte posé par-dessus, hors
   // toucher, suit exactement la police et la hauteur du champ.
-  const showPlaceholder = Boolean(placeholder) && inputProps.value === '';
+  // Champ touché : l'exemple s'efface tout de suite (Patrick, 29/12/2026). On vient écrire,
+  // pas relire une suggestion ; elle revient si on quitte le champ sans rien taper.
+  const showPlaceholder = Boolean(placeholder) && inputProps.value === '' && !focused;
   return (
     <View style={styles.field}>
       {label ? (
@@ -498,7 +503,7 @@ export function Field({
         ]}>
         <TextInput
           ref={inputRef}
-          placeholder={inputProps.value === undefined ? placeholder : undefined}
+          placeholder={inputProps.value === undefined && !focused ? placeholder : undefined}
           placeholderTextColor={colors.textSecondary}
           selectionColor={colors.accent}
           style={[styles.fieldInput, freeText && styles.fieldInputFree, style]}
@@ -513,6 +518,7 @@ export function Field({
           }}
           {...inputProps}
         />
+        {trailing}
         {showPlaceholder ? (
           // Hors toucher et hors lecteur d'écran : VoiceOver lit le champ, pas
           // un « 2 000 » posé à côté.

@@ -65,13 +65,12 @@ export function OpeningSettings() {
               : 'Choisis un mot de passe : il te sera demandé à chaque ouverture, et pour te connecter sur un autre téléphone.'}
           </Text>
           <Field
-            label={hasLock ? 'Nouveau mot de passe' : 'Mot de passe'}
+            label={hasLock ? 'Nouveau mot de passe (8 caractères au moins)' : 'Mot de passe (8 caractères au moins)'}
             value={password}
             onChangeText={(text) => {
               setValue(text);
               setError(null);
             }}
-            placeholder="Huit caractères au moins"
             error={error}
             secureTextEntry
             autoCapitalize="none"

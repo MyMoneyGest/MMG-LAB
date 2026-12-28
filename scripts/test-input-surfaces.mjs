@@ -85,8 +85,9 @@ assert.match(ui, /fieldInput: \{[^}]*fontFamily: fonts\.sansSemiBold/);
 assert.doesNotMatch(ui, /fieldInput: \{[^}]*fontWeight/);
 // L'exemple d'un champ vide est dessiné par nous, hors toucher, dans la police
 // du champ : le placeholder natif d'iPhone se posait plus bas que le texte.
-assert.match(ui, /const showPlaceholder = Boolean\(placeholder\) && inputProps\.value === '';/);
-assert.match(ui, /placeholder=\{inputProps\.value === undefined \? placeholder : undefined\}/);
+// Champ touché, l'exemple s'efface : on vient écrire, pas relire une suggestion.
+assert.match(ui, /const showPlaceholder = Boolean\(placeholder\) && inputProps\.value === '' && !focused;/);
+assert.match(ui, /placeholder=\{inputProps\.value === undefined && !focused \? placeholder : undefined\}/);
 assert.match(
   ui,
   /<View\s+pointerEvents="none"\s+accessibilityElementsHidden\s+importantForAccessibility="no-hide-descendants"\s+style=\{styles\.fieldPlaceholderWrap\}>/,

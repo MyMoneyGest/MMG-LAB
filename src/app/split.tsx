@@ -56,6 +56,8 @@ export default function SplitScreen() {
     monthlyAmount ? amountInput(String(monthlyAmount)) : ''
   );
   const [custom, setCustom] = useState(false);
+  /** Le champ en cours de saisie : sa part calculée s'efface dès qu'on le touche. */
+  const [editing, setEditing] = useState<string | null>(null);
   /** Parts fixées en mode Personnalisée, telles que tapées. */
   const [locks, setLocks] = useState<Record<string, string>>({});
   const [excluded, setExcluded] = useState<Record<string, true>>({});
@@ -369,8 +371,12 @@ export default function SplitScreen() {
                     <TextInput
                       accessibilityLabel={`Montant pour ${line.name}`}
                       keyboardType="decimal-pad"
-                      placeholder={amountInput(String(line.part))}
-                      placeholderTextColor={colors.textSecondary}
+                      placeholder={editing === line.goalId ? '' : amountInput(String(line.part))}
+                      onFocus={() => setEditing(line.goalId)}
+                      onBlur={() => setEditing((current) => (current === line.goalId ? null : current))}
+                      // La part calculée s'écrit comme un vrai montant, pas en gris pâle (Patrick,
+                      // 29/12/2026) : on tape 250 ici, on lit 50 là, sans croire le champ vide.
+                      placeholderTextColor={colors.text}
                       selectionColor={colors.accent}
                       selectTextOnFocus
                       value={typed}
