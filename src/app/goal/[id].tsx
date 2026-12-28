@@ -3,6 +3,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { AppDialog } from '@/components/app-dialog';
+import { ActionTiles } from '@/components/action-tiles';
+import type { ActionTile } from '@/components/action-tiles';
 import { AmountModal } from '@/components/amount-modal';
 import { AppHeader } from '@/components/app-header';
 import { BalanceModal } from '@/components/balance-modal';
@@ -21,7 +23,14 @@ import { ReminderDayModal } from '@/components/reminder-day-modal';
 import { SavingsLocationModal } from '@/components/savings-location-modal';
 import { ScreenTips, TipTarget } from '@/components/screen-tips';
 import { SmallAmounts } from '@/components/small-amounts';
-import { CalendarIcon, ClockIcon, HomeIcon } from '@/components/tab-icons';
+import {
+  BoltIcon,
+  CalendarIcon,
+  ClockIcon,
+  HomeIcon,
+  PlusIcon,
+  PostponeIcon,
+} from '@/components/tab-icons';
 import { TabBar } from '@/components/tab-pager';
 import type { TabDef } from '@/components/tab-pager';
 import { useDailyRefill } from '@/components/ring-progress';
@@ -497,12 +506,54 @@ export default function GoalScreen() {
   };
   // Noter un imprévu dès un seul projet (D6, lot F) : l'écran s'ouvre sur ce
   // projet, et laisse prendre aussi sur les autres.
+  const canWithdraw = savedTotal(goal) > 0;
+  const openWithdraw = () => router.push({ pathname: '/withdraw', params: { goalId: goal.id } });
+  // Ce qu'on fait quand le bouton principal ne convient pas ce mois-ci : trois gestes de
+  // même rang. En épargne libre, « J'ai mis de côté » demande déjà la somme.
+  const otherActions: ActionTile[] = [
+    ...(freeMode
+      ? []
+      : [
+          {
+            key: 'amount' as const,
+            label: 'Autre montant',
+            spoken: 'Noter un autre montant',
+            Icon: PlusIcon,
+            onPress: () => {
+              setModalFromTest(false);
+              setAmountModal('deposit');
+            },
+          },
+        ]),
+    {
+      key: 'postpone',
+      label: 'Reporter',
+      spoken: 'Reporter le rappel',
+      Icon: PostponeIcon,
+      onPress: () => {
+        setModalFromTest(false);
+        setReportOpen(true);
+      },
+    },
+    ...(canWithdraw
+      ? [
+          {
+            key: 'unexpected' as const,
+            label: 'Imprévu',
+            spoken: "Noter un imprévu : une dépense prise sur l'argent de ce projet",
+            Icon: BoltIcon,
+            onPress: openWithdraw,
+          },
+        ]
+      : []),
+  ];
+  // Projet atteint : il ne reste que ce geste-là.
   const withdrawLink =
-    savedTotal(goal) > 0 ? (
+    canWithdraw ? (
       <Pressable
         accessibilityRole="button"
         accessibilityHint="Note une dépense prise sur l'argent mis de côté pour ce projet"
-        onPress={() => router.push({ pathname: '/withdraw', params: { goalId: goal.id } })}
+        onPress={openWithdraw}
         style={styles.secondaryLink}>
         <Text style={styles.secondaryLinkText}>Noter un imprévu</Text>
       </Pressable>
@@ -545,7 +596,19 @@ export default function GoalScreen() {
   const tipsReady = calm && (!from || tipsAsked);
 
   const page = (
-    <Screen footer={tabBar} scrollRef={scrollRef}>
+    <Screen
+      footer={tabBar}
+      notice={
+        feedbackMessage ? (
+          <FeedbackBanner
+            key={feedbackMessage.key}
+            floating
+            message={feedbackMessage}
+            onFinished={clearFeedback}
+          />
+        ) : null
+      }
+      scrollRef={scrollRef}>
       {/* Dès deux projets, l'accueil est l'écran d'ensemble et la fiche
           devient un détail : un retour y ramène. Avec un seul projet, la
           fiche est l'accueil, avec la salutation (Patrick, 26/12/2026). */}
@@ -554,14 +617,6 @@ export default function GoalScreen() {
       ) : (
         <AppHeader greeting currentGoalId={goal.id} title={goal.name} />
       )}
-
-      {feedbackMessage ? (
-        <FeedbackBanner
-          key={feedbackMessage.key}
-          message={feedbackMessage}
-          onFinished={clearFeedback}
-        />
-      ) : null}
 
       {notifBlocked ? (
         <View style={styles.banner}>
@@ -675,19 +730,19 @@ export default function GoalScreen() {
 
         <View style={styles.statsRow}>
           <View style={styles.stat}>
-            <Text style={styles.statLabel}>Objectif</Text>
+            <Text numberOfLines={1} maxFontSizeMultiplier={1.3} style={styles.statLabel}>Objectif</Text>
             <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={styles.statValue}>
               {glance(goal.targetAmount)}
             </Text>
           </View>
           <View style={[styles.stat, styles.statMiddle]}>
-            <Text style={styles.statLabel}>Restant</Text>
+            <Text numberOfLines={1} maxFontSizeMultiplier={1.3} style={styles.statLabel}>Restant</Text>
             <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={styles.statValue}>
               {glance(remaining)}
             </Text>
           </View>
           <View style={styles.stat}>
-            <Text style={styles.statLabel}>Échéance</Text>
+            <Text numberOfLines={1} maxFontSizeMultiplier={1.3} style={styles.statLabel}>Échéance</Text>
             {/* Date PRÉVUE, pas date promise : sur un plan à montant fixé elle
                 recule d'un cran à chaque mois creux, puisque c'est le montant
                 qui est l'engagement. L'afficher figée à sa valeur de création
@@ -806,57 +861,28 @@ export default function GoalScreen() {
                 {nudgeSetting}
               </View>
               {freeMode ? (
-                <View style={{ gap: 12 }}>
-                  <TipTarget tip="deposit">
-                    <Button
-                      label="J'ai mis de côté ✓"
-                      onPress={() => {
-                        setModalFromTest(false);
-                        setAmountModal('deposit');
-                      }}
-                      loading={actionLoading}
-                      loadingLabel="Enregistrement…"
-                    />
-                  </TipTarget>
+                <TipTarget tip="deposit">
                   <Button
-                    label="Reporter"
-                    variant="secondary"
-                    onPress={() => {
-                      setModalFromTest(false);
-                      setReportOpen(true);
-                    }}
-                  />
-                </View>
-              ) : (
-                <View style={{ gap: 4 }}>
-                  <TipTarget tip="deposit">
-                    <Button
-                      label={`J'ai mis de côté ✓ (${glance(suggested)})`}
-                      onPress={() => confirm(suggested, 'one_tap')}
-                      loading={actionLoading}
-                      loadingLabel="Enregistrement…"
-                    />
-                  </TipTarget>
-                  <Pressable
-                    accessibilityRole="button"
+                    label="J'ai mis de côté ✓"
                     onPress={() => {
                       setModalFromTest(false);
                       setAmountModal('deposit');
                     }}
-                    style={styles.secondaryLink}>
-                    <Text style={styles.secondaryLinkText}>+ Ajouter un montant libre</Text>
-                  </Pressable>
-                  <Button
-                    label="Reporter"
-                    variant="secondary"
-                    onPress={() => {
-                      setModalFromTest(false);
-                      setReportOpen(true);
-                    }}
+                    loading={actionLoading}
+                    loadingLabel="Enregistrement…"
                   />
-                </View>
+                </TipTarget>
+              ) : (
+                <TipTarget tip="deposit">
+                  <Button
+                    label={`J'ai mis de côté ✓ (${glance(suggested)})`}
+                    onPress={() => confirm(suggested, 'one_tap')}
+                    loading={actionLoading}
+                    loadingLabel="Enregistrement…"
+                  />
+                </TipTarget>
               )}
-              {withdrawLink}
+              <ActionTiles actions={otherActions} />
               {/* Déjà proposé tout en haut quand un petit point vient de le demander. */}
               {smallAmountCard ? null : (
                 <SmallAmounts goal={goal} title="Une petite somme de côté ?" />
@@ -1106,15 +1132,6 @@ export default function GoalScreen() {
         onDone={() => {
           setModalFromTest(false);
           setReportOpen(false);
-          const updated = useStore
-            .getState()
-            .goals.find((candidate) => candidate.id === goal.id);
-          showFeedback(
-            'Rappel reporté',
-            updated
-              ? `Le prochain rappel est prévu le ${formatDate(updated.nextReminderAt)}.`
-              : 'La nouvelle date a été programmée.'
-          );
         }}
       />
       <ConfirmationOverlay

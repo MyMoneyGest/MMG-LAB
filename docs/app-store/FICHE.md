@@ -180,7 +180,7 @@ HOW TO TEST (no account, no login, no demo data needed)
 2. Type a project name and a target amount, keep the default options, tap "Continuer vers le rythme".
 3. Tap "Créer le plan". The notification request appears here. It is optional: the app works if you refuse.
 4. Short labels point at the main buttons the first time a screen opens: "Compris" shows the next one, "Passer" closes them all. Amounts are hidden by default for privacy: tap "Afficher les montants" to show them.
-5. Tap "J'ai mis de côté" to record this month's amount, or "+ Ajouter un montant libre" to record a different one. The app may ask whether it counts for this month or is an extra. The plan is recalculated.
+5. Tap "J'ai mis de côté" to record this month's amount, or "Autre montant" to record a different one. The app may ask whether it counts for this month or is an extra. The plan is recalculated.
 6. Open the menu (top right: "M" or "...") and tap "Nouveau projet" to add a second project. The home screen becomes "Mes projets", with three tabs: "Mes projets", "Historique" and "Mon budget".
 7. There, "Répartir un versement" records one amount shared between projects, and "Noter un imprévu" records money already spent from savings. Both only write figures in the app: nothing is transferred.
 8. The menu also has "Sauvegarder mes données" (exports a JSON file through the share sheet), "Restaurer une sauvegarde", "Confidentialité · CGU", "Voir un exemple" (read-only sample project), "Revoir les explications" (shows the labels again) and a link to video guides on our website, opened in the browser.

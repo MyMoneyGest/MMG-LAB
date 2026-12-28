@@ -556,7 +556,7 @@ assert.match(adjustGoal, /<ActionLoadingOverlay/);
 assert.match(adjustGoal, /waitForMinimumLoading\(loadingStartedAt\)/);
 assert.doesNotMatch(adjustGoal, /<StepIndicator|Quel projet veux-tu préparer/);
 
-assert.match(goal, /<Screen footer=\{tabBar\} scrollRef=\{scrollRef\}>/);
+assert.match(goal, /<Screen\s+footer=\{tabBar\}[\s\S]{0,420}scrollRef=\{scrollRef\}>/);
 assert.match(goal, /schedule\.slice\(0, 2\)/);
 assert.match(goal, /label=\{`J'ai mis de côté ✓ \(\$\{glance\(suggested\)\}\)`\}/);
 assert.match(goal, /label="J'ai mis de côté ✓"/);
@@ -574,11 +574,60 @@ assert.match(goal, /styles\.projectName/);
 assert.match(goal, /styles\.statsRow/);
 assert.match(goal, />Objectif</);
 assert.match(goal, />Restant</);
+{
+  // L'anneau grandit avec l'écriture, et ses quatre textes pas plus que lui.
+  const ringSource = read('src/components/ui.tsx');
+  const ring = ringSource.slice(ringSource.indexOf('export function ProgressRing('), ringSource.indexOf('const styles = StyleSheet.create('));
+  assert.equal((ring.match(/maxFontSizeMultiplier=\{scale\}/g) ?? []).length, 4);
+  assert.match(ring, /fitFontSize\(amount, 26, innerWidth \/ scale\)/);
+  assert.match(ring, /Math\.min\(fontScale, RING_MAX_SCALE, \(screenWidth - RING_SIDE_ROOM\) \/ baseSize\)/);
+}
 assert.match(goal, />Échéance</);
 assert.match(goal, /Objectif mensuel/);
 assert.match(goal, /CATEGORY_EMOJI\[goal\.category\] \?\? CATEGORY_EMOJI\.other/);
 assert.match(goalTypes, /export const CATEGORY_EMOJI/);
-assert.match(goal, /\+ Ajouter un montant libre/);
+// Trois gestes de même rang, présentés pareil (Patrick, 28/12/2026).
+assert.match(goal, /label: 'Autre montant',[\s\S]*label: 'Reporter',[\s\S]*label: 'Imprévu',/);
+assert.match(goal, /<ActionTiles actions=\{otherActions\} \/>/);
+{
+  // La rangée tient sur les écrans courants, sans le réglage automatique qui rendait le texte minuscule.
+  const tiles = read('src/components/action-tiles.tsx');
+  assert.doesNotMatch(tiles, /^\s+adjustsFontSizeToFit/m);
+  const value = (name) => Number(tiles.match(new RegExp(`const ${name} = ([\\d.]+);`))[1]);
+  const body = tiles.match(/export function rowLabelSize\([^)]*\): number \| null \{([\s\S]*?)\n\}/)[1];
+  const size = new Function(
+    'width', 'fontScale', 'ROW_CHROME', 'LABELS_WIDTH', 'LABEL_MAX', 'LABEL_MIN', body
+  );
+  const at = (width, scale) =>
+    size(width, scale, value('ROW_CHROME'), value('LABELS_WIDTH'), value('LABEL_MAX'), value('LABEL_MIN'));
+  assert.equal(at(402, 1), 13);
+  assert.equal(at(375, 1), 12);
+  assert.equal(at(360, 1), 11, 'les petits Android gardent la rangée');
+  assert.equal(at(320, 1), null, "trop étroit : l'un sous l'autre");
+  assert.equal(at(402, 1.6), null, "très grosse écriture : l'un sous l'autre");
+}
+{
+  // Une couleur par geste, lisible sur son fond (3 pour 1 au moins pour une icône), sans rouge.
+  const themeSource = read('src/constants/theme.ts');
+  const luminance = (hex) => {
+    const [r, g, b] = [1, 3, 5].map((i) => {
+      const c = parseInt(hex.slice(i, i + 2), 16) / 255;
+      return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  const inks = new Set();
+  for (const key of ['amount', 'postpone', 'unexpected']) {
+    const [, ink, fill] = themeSource.match(
+      new RegExp(`${key}: \\{ ink: '(#[0-9A-F]{6})', fill: '(#[0-9A-F]{6})'`)
+    );
+    const contrast = (luminance(fill) + 0.05) / (luminance(ink) + 0.05);
+    assert.ok(contrast >= 3, `${key} : contraste ${contrast.toFixed(1)}`);
+    inks.add(ink);
+  }
+  assert.equal(inks.size, 3);
+}
+assert.doesNotMatch(goal, /Ajouter un montant libre|label="Reporter"/);
 assert.match(goal, /Aucun montant imposé/);
 assert.match(goal, /goalStartsInFuture\(goal\)/);
 assert.match(goal, /Tout est prêt pour le/);
@@ -587,8 +636,14 @@ assert.match(goal, /freeMode \? 'Montant libre'/);
 assert.match(goal, /loading=\{actionLoading\}/);
 assert.match(goal, /loadingLabel="Enregistrement…"/);
 assert.match(goal, /<ConfirmationOverlay\s+saving=\{actionLoading\}/, "l'enregistrement et « C'est noté » dans la même fenêtre");
-assert.match(goal, /<FeedbackBanner/);
-assert.match(goal, /Rappel reporté/);
+// Les confirmations de la fiche flottent au-dessus des onglets : en haut de la page, elles
+// échappaient à qui venait de toucher un bouton du bas (Patrick, 28/12/2026).
+assert.match(goal, /notice=\{\s*feedbackMessage \? \(\s*<FeedbackBanner\s+key=\{feedbackMessage\.key\}\s+floating/);
+assert.equal((goal.match(/<FeedbackBanner/g) ?? []).length, 1);
+// La confirmation du report se lit dans sa fenêtre, pas en haut d'une page qu'on ne voit pas.
+assert.doesNotMatch(goal, /Rappel reporté/);
+assert.match(report, /C'est noté/);
+assert.match(report, /updated\?\.nextReminderAt \?\? date/, 'la date réellement posée');
 assert.match(goal, /'Rappel modifié'/);
 // Heure du rappel réglable par projet (chantier liv-heure-reglable). L'écran
 // doit afficher l'heure DU PROJET, jamais la constante : afficher 9 h pendant
@@ -845,6 +900,7 @@ assert.match(loadingOverlay, /ReduceMotion\.System/);
 assert.match(feedbackBanner, /FadeInDown/);
 assert.match(feedbackBanner, /FadeOutUp/);
 assert.match(feedbackBanner, /setTimeout\(onFinished, duration\)/);
+assert.match(feedbackBanner, /onPress=\{onFinished\}/, 'un toucher le range');
 assert.match(feedbackBanner, /duration = 4200/);
 assert.match(feedbackBanner, /FadeInDown\.duration\(360\)/);
 assert.match(feedbackBanner, /ReduceMotion\.System/);

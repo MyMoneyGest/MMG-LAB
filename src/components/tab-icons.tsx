@@ -6,6 +6,9 @@ import Svg, { Circle, Path, Rect } from 'react-native-svg';
 
 const SIZE = 22;
 const STROKE = 1.8;
+// Les trois gestes de la fiche : petites, à gauche du libellé, donc un trait plus épais.
+const ACTION_SIZE = 15;
+const ACTION_STROKE = 2.3;
 
 export function HomeIcon({ color }: { color: string }) {
   return (
@@ -77,6 +80,47 @@ export function BellIcon({ color }: { color: string }) {
         strokeLinejoin="round"
       />
       <Path d="M10 19.5a2.2 2.2 0 0 0 4 0" stroke={color} strokeWidth={STROKE} strokeLinecap="round" />
+    </Svg>
+  );
+}
+
+/** Un plus dans un rond : noter une autre somme. */
+export function PlusIcon({ color }: { color: string }) {
+  return (
+    <Svg width={ACTION_SIZE} height={ACTION_SIZE} viewBox="0 0 24 24" fill="none">
+      <Circle cx={12} cy={12} r={8.5} stroke={color} strokeWidth={ACTION_STROKE} />
+      <Path d="M12 8.2v7.6M8.2 12h7.6" stroke={color} strokeWidth={ACTION_STROKE} strokeLinecap="round" />
+    </Svg>
+  );
+}
+
+/** Un calendrier et une flèche : décaler le rappel. */
+export function PostponeIcon({ color }: { color: string }) {
+  return (
+    <Svg width={ACTION_SIZE} height={ACTION_SIZE} viewBox="0 0 24 24" fill="none">
+      <Rect x={3.5} y={5} width={17} height={15} rx={3} stroke={color} strokeWidth={ACTION_STROKE} />
+      <Path d="M8 3.5v3M16 3.5v3" stroke={color} strokeWidth={ACTION_STROKE} strokeLinecap="round" />
+      <Path
+        d="M8 13h7.5M12.8 10l3 3-3 3"
+        stroke={color}
+        strokeWidth={ACTION_STROKE}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </Svg>
+  );
+}
+
+/** Un éclair : l'imprévu. */
+export function BoltIcon({ color }: { color: string }) {
+  return (
+    <Svg width={ACTION_SIZE} height={ACTION_SIZE} viewBox="0 0 24 24" fill="none">
+      <Path
+        d="M13 3.5 5.5 13.5h5.7L10.5 20.5 18.5 10h-6z"
+        stroke={color}
+        strokeWidth={ACTION_STROKE}
+        strokeLinejoin="round"
+      />
     </Svg>
   );
 }

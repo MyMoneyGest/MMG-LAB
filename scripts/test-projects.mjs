@@ -183,8 +183,11 @@ assert.match(screen, /const canWithdraw = withdrawCandidates\(goals\)\.length > 
 assert.match(screen, /\{canWithdraw \? \(\s*<TipTarget tip="unexpected" style=\{styles\.heroSecond\}>\s*<Pressable[\s\S]{0,300}onPress=\{\(\) => router\.push\('\/withdraw'\)\}[\s\S]{0,200}<Text style=\{styles\.heroGhostText\}>Noter un imprévu<\/Text>/);
 // La fiche : dès un seul projet (D6), l'écran s'ouvre sur ce projet, que
 // l'objectif soit atteint ou non ; l'historique dit « Imprévu », comme l'ensemble.
-assert.match(goal, /savedTotal\(goal\) > 0 \? \(\s*<Pressable[\s\S]{0,400}router\.push\(\{ pathname: '\/withdraw', params: \{ goalId: goal\.id \} \}\)[\s\S]{0,200}>Noter un imprévu<\/Text>/);
-assert.equal((goal.match(/\{withdrawLink\}/g) ?? []).length, 2);
+assert.match(goal, /const canWithdraw = savedTotal\(goal\) > 0;/);
+assert.match(goal, /const openWithdraw = \(\) => router\.push\(\{ pathname: '\/withdraw', params: \{ goalId: goal\.id \} \}\);/);
+assert.match(goal, /canWithdraw\s+\? \[\s*\{\s*key: 'unexpected' as const,[\s\S]{0,260}onPress: openWithdraw/);
+assert.match(goal, /onPress=\{openWithdraw\}[\s\S]{0,200}>Noter un imprévu<\/Text>/);
+assert.equal((goal.match(/\{withdrawLink\}/g) ?? []).length, 1, 'le lien seul reste au projet atteint');
 assert.match(goal, /c\.type === 'deposit'\s+\? 'Versement'\s+: 'Imprévu'/);
 // L'écran, en trois temps : la somme et sa répartition, l'impact, la confirmation.
 assert.match(withdraw, /export default function WithdrawScreen\(\)/);
@@ -411,7 +414,7 @@ assert.match(screen, /<AppHeader title="Historique" subtitle="Tous les projets" 
 assert.doesNotMatch(screen, /router\.push\('\/history'\)/, '« Tout voir » mène à l’onglet, pas à un écran empilé');
 // La fiche garde sa barre, partagée, sans pages : trois lectures d'un même projet.
 assert.match(goal, /const tabBar = <TabBar tabs=\{TABS\} activeKey=\{tab\} onSelect=\{setTab\} \/>;/);
-assert.match(goal, /<Screen footer=\{tabBar\} scrollRef=\{scrollRef\}>/);
+assert.match(goal, /<Screen\s+footer=\{tabBar\}[\s\S]{0,420}scrollRef=\{scrollRef\}>/);
 assert.doesNotMatch(goal, /PagedScreen/);
 // L'écran `/history` reste, pour la fiche.
 assert.match(history, /<HistoryList goalId=\{filterGoal\?\.id\} onShowAll=\{\(\) => setScope\('all'\)\} \/>/);

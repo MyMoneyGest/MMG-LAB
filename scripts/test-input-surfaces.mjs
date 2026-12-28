@@ -118,7 +118,6 @@ assert.match(calendar, /disabled=\{disabled\}/);
 
 for (const [name, source] of [
   ['amount-modal', amountModal],
-  ['report-modal', reportModal],
 ]) {
   assert.match(source, /<KeyboardAvoidingView/, `${name} doit éviter le clavier`);
   assert.match(source, /<KeyboardSafeScrollView/, `${name} doit rester défilable avec le clavier`);
@@ -129,6 +128,15 @@ for (const [name, source] of [
   );
 }
 
+// Même règle pour le report, qui confirme dans sa fenêtre : une fois noté, fermer vaut « Compris »,
+// et rien ne se ferme pendant l'enregistrement.
+assert.match(reportModal, /<KeyboardAvoidingView/);
+assert.match(reportModal, /<KeyboardSafeScrollView/);
+assert.match(reportModal, /style=\{styles\.backdrop\} onPress=\{dismiss\}/);
+assert.match(reportModal, /onRequestClose=\{dismiss\}/);
+assert.match(reportModal, /if \(noted\) onDone\(\);\s*else if \(!saving\) onClose\(\);/);
+// Les dates proposées ne bougent pas pendant l'enregistrement.
+assert.match(reportModal, /if \(visible\) setGoal\(currentGoal\);/);
 assert.match(reportModal, /canPostponeReminderTo\(goal, date\)/);
 assert.match(reportModal, /\.filter\(\(option\) => canPostponeReminderTo\(goal, option\.date\)\)/);
 assert.match(reportModal, /postponeIsNearNextAnchor\(goal, selectedDate\)/);

@@ -22,6 +22,7 @@ import {
   View,
   StyleProp,
   ViewStyle,
+  useWindowDimensions,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Animated, {
@@ -115,11 +116,14 @@ export function KeyboardSafeScrollView({
 export function Screen({
   children,
   footer,
+  notice,
   contentContainerStyle,
   scrollRef,
 }: {
   children: ReactNode;
   footer?: ReactNode;
+  /** Un message posé au-dessus du pied, toujours visible où qu'on soit dans la page. */
+  notice?: ReactNode;
   contentContainerStyle?: StyleProp<ViewStyle>;
   /** Pour amener l'utilisateur sur une section qui vient d'apparaître. */
   scrollRef?: MutableRefObject<ScrollView | null>;
@@ -140,7 +144,14 @@ export function Screen({
           showsVerticalScrollIndicator={false}>
           {children}
         </KeyboardSafeScrollView>
-        {footer ? <ScreenFooter>{footer}</ScreenFooter> : null}
+        <View>
+          {notice ? (
+            <View pointerEvents="box-none" style={styles.screenNotice}>
+              {notice}
+            </View>
+          ) : null}
+          {footer ? <ScreenFooter>{footer}</ScreenFooter> : null}
+        </View>
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
@@ -377,6 +388,10 @@ export function DatePickerField({
  * dynamique de `fitFontSize` pour qu'un très gros montant (FCFA) reste sur une
  * ligne sans déborder de l'anneau. Remplace ProgressBar sur l'écran projet.
  */
+/** Jusqu'où l'anneau grandit avec l'écriture, et la place que la carte lui laisse. */
+const RING_MAX_SCALE = 1.5;
+const RING_SIDE_ROOM = 90;
+
 export function ProgressRing({
   pct,
   pctText,
@@ -385,7 +400,7 @@ export function ProgressRing({
   gain,
   refill,
   paused,
-  size = 180,
+  size: baseSize = 180,
   strokeWidth = 14,
 }: {
   pct: number;
@@ -406,6 +421,14 @@ export function ProgressRing({
   size?: number;
   strokeWidth?: number;
 }) {
+  // L'anneau grandit avec l'écriture du téléphone, et ses textes pas plus que lui : à taille
+  // fixe, le montant se coupait (« 42… ») et « ATTEINT » passait sur le tracé (28/12/2026).
+  const { width: screenWidth, fontScale } = useWindowDimensions();
+  const scale = Math.max(
+    1,
+    Math.min(fontScale, RING_MAX_SCALE, (screenWidth - RING_SIDE_ROOM) / baseSize)
+  );
+  const size = Math.round(baseSize * scale);
   const target = Math.min(100, Math.max(0, pct));
   const radiusPx = (size - strokeWidth) / 2;
   // Diamètre intérieur de l'anneau, moins une marge pour que le texte ne
@@ -513,23 +536,28 @@ export function ProgressRing({
           key={`amount-${amount}`}
           entering={RING_TEXT_IN}
           numberOfLines={1}
-          style={[styles.ringAmount, { fontSize: fitFontSize(amount, 26, innerWidth) }]}>
+          maxFontSizeMultiplier={scale}
+          style={[styles.ringAmount, { fontSize: fitFontSize(amount, 26, innerWidth / scale) }]}>
           {amount}
         </Animated.Text>
         <Animated.Text
           key={`label-${gain?.text ?? amountLabel}`}
           entering={RING_TEXT_IN}
           numberOfLines={1}
+          maxFontSizeMultiplier={scale}
           style={[styles.ringAmountLabel, gain?.text ? styles.ringGain : null]}>
           {gain?.text ?? amountLabel}
         </Animated.Text>
         <Animated.Text
           key={`pct-${pctText ?? target}`}
           entering={RING_TEXT_IN}
+          maxFontSizeMultiplier={scale}
           style={[styles.ringPercentage, { color: ringColor }]}>
           {pctText ?? Math.round(target)}%
         </Animated.Text>
-        <Text style={styles.ringAttain}>ATTEINT</Text>
+        <Text maxFontSizeMultiplier={scale} style={styles.ringAttain}>
+          ATTEINT
+        </Text>
       </View>
     </View>
   );
@@ -544,6 +572,15 @@ const styles = StyleSheet.create({
   dismissContainer: { flexGrow: 1 },
   dismissArea: { flexGrow: 1 },
   scrollContent: { padding: spacing.screen, paddingBottom: 40 },
+  screenNotice: {
+    position: 'absolute',
+    bottom: '100%',
+    left: 0,
+    right: 0,
+    zIndex: 1,
+    paddingHorizontal: spacing.screen,
+    paddingBottom: 10,
+  },
   screenFooter: {
     backgroundColor: colors.background,
     borderTopWidth: StyleSheet.hairlineWidth,

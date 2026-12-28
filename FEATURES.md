@@ -193,7 +193,9 @@ Dernière mise à jour : 2026-08-11 (Claude Code).
   petite fenêtre à un seul champ et n'ajoute aucune étape à la création. La saisie libre évite
   d'imposer une liste incomplète ou propre à un pays. Les 3 onglets restent fixés en bas de l'écran :
   - **Aujourd'hui** : « Action du mois » (montant conseillé + date de rappel), boutons
-    **Versement fait (montant dans la devise active)** (1 tap), Montant différent, Reporter, puis
+    **Versement fait (montant dans la devise active)** (1 tap), puis trois petits boutons côte à
+    côte, icône à gauche du mot, **Autre montant**, **Reporter**, **Imprévu** (`action-tiles.tsx`,
+    vert, bleu et ocre ; l'un sous l'autre en très gros texte ; deux seulement en épargne libre), puis
     **Mettre à jour le solde réel** accompagné d'un bouton d'information. Celui-ci explique
     dans une petite fenêtre MMG qu'il s'agit du montant réellement présent sur le compte,
     tous projets confondus, déclaré sans connexion bancaire. Les deux prochaines échéances sont reprises
@@ -223,6 +225,12 @@ Dernière mise à jour : 2026-08-11 (Claude Code).
   priorité, tandis qu'un surplus ne supprime pas le rappel mensuel.
 - **Où** : `src/app/goal/[id].tsx`, `src/lib/plan.ts` (`suggestedAmount`, `upcomingSchedule`,
   `savedTotal`…), `src/lib/actions.ts` (`confirmContribution`, `reconcileGlobalBalance`).
+- **Les confirmations flottent en bas, au-dessus des onglets** (Patrick, 28/12/2026) : jour du rappel, petits
+  points, solde réel, « Où ? ». Posées en haut de la page, elles échappaient à qui venait de toucher un
+  bouton du bas. Quatre secondes, ou un toucher pour les ranger. **Où** : `Screen` (`notice`),
+  `src/components/feedback-banner.tsx` (`floating`).
+- **L'anneau grandit avec l'écriture du téléphone** (jusqu'à une fois et demie) : à taille fixe, le montant
+  se coupait en très gros texte.
 - **Étiquette sur « Où ? »** (Patrick, 28/12/2026) : « Banque, espèces, mobile money : note où est ton
   argent. » Montrée une fois, seulement si l'endroit n'est pas encore noté ; toucher le bouton ouvre
   directement la fenêtre. **Où** : `src/lib/tips.ts`, `src/components/screen-tips.tsx`.
@@ -269,6 +277,9 @@ Dernière mise à jour : 2026-08-11 (Claude Code).
 - **Quoi** : modal « Quand te le rappeler ? » — Demain / Dans 3 jours / Dans 7 jours (dates
   affichées) ou date précise JJ/MM/AAAA. Message d'erreur si permission de notification
   manquante (« Report impossible pour le moment… »).
+- **Confirmation** (Patrick, 28/12/2026) : la même fenêtre passe en fondu à « C'est noté », avec la
+  nouvelle date, l'heure, et le rappel suivant qui ne bouge pas. Avant, le message s'affichait en haut de
+  la fiche, hors de la vue. Le raccourci touché (« + 3 jours ») reste marqué.
 - **Saisie** : la fenêtre compacte affiche une seule ligne `JJ / MM / AAAA` dont les deux
   séparateurs restent visibles avant et pendant la saisie. Elle reste défilable au-dessus du
   clavier et peut être fermée par son bouton Annuler,
