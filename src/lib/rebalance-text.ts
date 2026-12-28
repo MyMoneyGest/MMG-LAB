@@ -92,6 +92,8 @@ export function newPlanText(
 ): { title: string; body: string } {
   const { monthly, peak, capacity, others, fits } = plan;
   const start = others > 0 ? 'Avec tes autres projets, tu mettrais' : 'Tu mettrais';
+  // Le budget vaut pour tous les projets ensemble, pas pour celui qu'on crée.
+  const total = `${money(capacity)}${others > 0 ? ' en tout' : ''}`;
   const amounts =
     peak > monthly + 0.01
       ? `${money(monthly)} de côté par mois au début, et jusqu'à ${money(peak)} ensuite.`
@@ -99,11 +101,11 @@ export function newPlanText(
   if (fits) {
     return {
       title: 'Ce plan tient dans ton budget',
-      body: `${start} ${amounts} D'après ton budget, tu pourrais aller jusqu'à ${money(capacity)}.`,
+      body: `${start} ${amounts} D'après ton budget, tu pourrais aller jusqu'à ${total}.`,
     };
   }
   const comfortable =
-    capacity > 0 ? `D'après ton budget, ${money(capacity)} serait plus confortable.` : NOTHING_LEFT;
+    capacity > 0 ? `D'après ton budget, ${total} serait plus confortable.` : NOTHING_LEFT;
   return {
     title: 'Ce plan est serré pour ton budget',
     body: `${start} ${amounts} ${comfortable} Tu peux quand même le créer, et l'ajuster plus tard.`,

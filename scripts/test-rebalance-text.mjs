@@ -154,7 +154,7 @@ assert.deepEqual(newPlanText(plan, euros), {
 });
 assert.deepEqual(newPlanText({ ...plan, monthly: 200, peak: 260, others: 1, fits: false }, euros), {
   title: 'Ce plan est serré pour ton budget',
-  body: "Avec tes autres projets, tu mettrais 200 € de côté par mois au début, et jusqu'à 260 € ensuite. D'après ton budget, 150 € serait plus confortable. Tu peux quand même le créer, et l'ajuster plus tard.",
+  body: "Avec tes autres projets, tu mettrais 200 € de côté par mois au début, et jusqu'à 260 € ensuite. D'après ton budget, 150 € en tout serait plus confortable. Tu peux quand même le créer, et l'ajuster plus tard.",
 });
 assert.match(newPlanText({ ...plan, capacity: 0, fits: false }, euros).body, /il ne reste rien à mettre de côté pour le moment\. Tu peux/);
 
@@ -178,6 +178,22 @@ for (const file of ['src/app/goal/[id].tsx', 'src/app/projects.tsx', 'src/compon
     /mois le plus exigeant|capacité prudente\s*globale|dépassent ta capacité|toute ta capacité|mérite une vérification|réajustement est/,
     file
   );
+
+// « Capacité prudente » reste un nom de code : à l'écran, on dit « Sans te serrer » (Patrick,
+// 28/12/2026), le mot de la question du budget. Les commentaires peuvent garder l'ancien.
+const screens = (folder) =>
+  fs.readdirSync(path.join(process.cwd(), folder), { recursive: true })
+    .map((file) => path.join(folder, String(file)))
+    .filter((file) => file.endsWith('.tsx'));
+for (const file of [...screens('src/app'), ...screens('src/components')]) {
+  const said = read(file).replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
+  assert.doesNotMatch(said, /capacité/i, file);
+}
+const budgetPageText = read('src/components/budget-page.tsx');
+assert.match(budgetPageText, /`Sans te serrer, marge de \$\{Math\.round\(SAFETY_MARGIN \* 100\)\} %`/);
+// Un budget dans le rouge affiche zéro, pas « sans te serrer : − 40 € ».
+assert.match(budgetPageText, /Math\.max\(0, prudentCapacity\(budget\)\)/);
+assert.match(budgetScreen, /Sans te serrer : \{money\(Math\.max\(0, prudentCapacity\(draft\)\)\)\} \/ mois/);
 
 const modal = read('src/components/rebalance-modal.tsx');
 assert.match(modal, /label="Garder mes plans"/);

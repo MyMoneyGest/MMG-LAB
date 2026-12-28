@@ -518,7 +518,7 @@ assert.match(
   /budget\.income - budget\.fixedCharges - budget\.variableExpenses - existingEffort/
 );
 assert.match(newGoal, /prudentCapacity\(budget\) - existingEffort/);
-assert.match(newGoal, /Capacité prudente encore disponible :/);
+assert.match(newGoal, /Possible sans te serrer : \{`\$\{money\(availablePrudentCapacity\)\}/);
 assert.match(newGoal, /remainingAfterExistingGoals < 0/);
 assert.match(newGoal, /accessibilityLabel="Ajuster le budget"/);
 assert.match(newGoal, /params: \{ returnToGoal: '1' \}/);

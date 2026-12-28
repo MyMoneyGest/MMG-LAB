@@ -94,7 +94,8 @@ Dernière mise à jour : 2026-08-11 (Claude Code).
   prudente mensuelle affichée dans la devise active. Les revenus représentent le total mensuel que l'utilisateur
   considère comme disponible, pas les entrées d'un compte bancaire particulier.
 - **Comment** : reste à vivre = revenus − charges − variables ; capacité prudente =
-  reste à vivre × (1 − marge de sécurité 20 %) (`SAFETY_MARGIN`). Après une modification du
+  reste à vivre × (1 − marge de sécurité 20 %) (`SAFETY_MARGIN`). À l'écran, elle s'appelle
+  « Sans te serrer » et ne descend jamais sous zéro. Après une modification du
   budget, MMG compare cette capacité à la somme des efforts de tous les plans actifs. Un nouvel
   échéancier global est proposé, jamais appliqué sans accord. Si le reste à vivre est nul ou
   insuffisant, l'impossibilité est signalée et aucun plan irréaliste n'est appliqué.

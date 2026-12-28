@@ -127,14 +127,16 @@ export default function MonthlyAmountScreen() {
               : "Aucun projet n'attend de mensualité pour le moment."}
           </Text>
           {capacity !== null ? (
-            <Text style={styles.fact}>Ta capacité prudente, d'après ton budget : {money(capacity)}.</Text>
+            <Text style={styles.fact}>
+              Sans te serrer, d'après ton budget : {money(Math.max(0, capacity))} par mois.
+            </Text>
           ) : (
             <Pressable
               accessibilityRole="button"
               accessibilityHint="Ouvre ton budget"
               onPress={() => router.push({ pathname: '/onboarding/budget', params: { standalone: '1' } })}
               style={({ pressed }) => [styles.link, pressed && styles.pressed]}>
-              <Text style={styles.linkText}>Estimer ma capacité avec mon budget ›</Text>
+              <Text style={styles.linkText}>Calculer un montant avec mon budget ›</Text>
             </Pressable>
           )}
         </View>

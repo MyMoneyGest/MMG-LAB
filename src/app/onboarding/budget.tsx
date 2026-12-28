@@ -77,7 +77,7 @@ export default function BudgetScreen() {
 
   const save = () => {
     if (!draft) {
-      setError('Complète les trois montants pour estimer ta capacité.');
+      setError('Complète les trois montants pour voir ce que tu peux mettre de côté.');
       return;
     }
     setBudget(draft);
@@ -150,7 +150,9 @@ export default function BudgetScreen() {
         />
 
         {draft ? (
-          <Text style={styles.capacity}>Capacité prudente : {money(prudentCapacity(draft))} / mois</Text>
+          <Text style={styles.capacity}>
+            Sans te serrer : {money(Math.max(0, prudentCapacity(draft)))} / mois
+          </Text>
         ) : null}
         {draft ? (
           <Text style={styles.capacityNote}>

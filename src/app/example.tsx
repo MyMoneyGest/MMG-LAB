@@ -77,7 +77,8 @@ export default function ExampleScreen() {
         <Text style={styles.title}>Un fonds d'urgence, concrètement</Text>
         <Text style={styles.body}>
           Objectif : {money(ex.target)}, dont {money(ex.available)} déjà de côté. Voici le plan
-          que MMG proposerait avec une capacité prudente de {money(ex.capacity)} / mois.
+          que MMG proposerait à quelqu'un qui peut mettre {money(ex.capacity)} de côté par mois sans
+          se serrer.
         </Text>
       </Card>
 

@@ -431,7 +431,7 @@ assert.match(budgetPage, /onPress=\{\(\) => router\.push\('\/monthly-amount'\)\}
 assert.match(budgetPage, /router\.push\(\{ pathname: '\/onboarding\/budget', params: \{ standalone: '1' \} \}\)/);
 assert.doesNotMatch(budgetPage, /<Field|<TextInput|\bmoney\(|fontWeight/);
 assert.match(budgetPage, /label=\{monthlyAmount \? 'Modifier mon mois' : 'Fixer mon mois'\}/);
-assert.match(budgetPage, /label=\{budget \? 'Ajuster mon budget' : 'Estimer ma capacité'\}/);
+assert.match(budgetPage, /label=\{budget \? 'Ajuster mon budget' : 'Remplir mon budget'\}/);
 // La référence de l'écart : le montant de la personne d'abord, sinon la capacité.
 assert.match(
   budgetPage,

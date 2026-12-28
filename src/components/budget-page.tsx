@@ -76,7 +76,7 @@ export function BudgetPage({ showBack = false }: { showBack?: boolean }) {
       </Card>
 
       <Card>
-        <Eyebrow>Ma capacité</Eyebrow>
+        <Eyebrow>Ce que je peux mettre de côté</Eyebrow>
         {budget ? (
           <>
             <Row label="Revenus nets" value={glance(budget.income)} />
@@ -84,8 +84,8 @@ export function BudgetPage({ showBack = false }: { showBack?: boolean }) {
             <Row label="Dépenses variables" value={glance(budget.variableExpenses)} />
             <Row label="Reste à vivre" value={glance(resteAVivre(budget))} />
             <Row
-              label={`Capacité prudente, marge de ${Math.round(SAFETY_MARGIN * 100)} %`}
-              value={glance(prudentCapacity(budget))}
+              label={`Sans te serrer, marge de ${Math.round(SAFETY_MARGIN * 100)} %`}
+              value={glance(Math.max(0, prudentCapacity(budget)))}
               strong
             />
           </>
@@ -97,7 +97,7 @@ export function BudgetPage({ showBack = false }: { showBack?: boolean }) {
         )}
         <Button
           variant="secondary"
-          label={budget ? 'Ajuster mon budget' : 'Estimer ma capacité'}
+          label={budget ? 'Ajuster mon budget' : 'Remplir mon budget'}
           onPress={() => router.push({ pathname: '/onboarding/budget', params: { standalone: '1' } })}
           style={styles.action}
         />
@@ -122,7 +122,7 @@ export function BudgetPage({ showBack = false }: { showBack?: boolean }) {
             </Text>
           ) : expected > 0 ? (
             <Text style={styles.body}>
-              Fixe ton mois ou estime ta capacité pour savoir si ce rythme tient.
+              Fixe ton mois ou remplis ton budget pour savoir si ce rythme tient.
             </Text>
           ) : null}
         </Card>

@@ -786,9 +786,10 @@ export default function NewGoalScreen() {
                   </Text>
                 </View>
                 <Text style={styles.capacityChipMain}>
-                  Capacité prudente encore disponible : {money(availablePrudentCapacity)} / mois
+                  {/* Insécable : « / mois » ne part pas seul à la ligne. */}
+                  Possible sans te serrer : {`${money(availablePrudentCapacity)}\u00A0/\u00A0mois`}
                 </Text>
-                {preview ? (
+                {preview && activeExistingGoals.length ? (
                   <Text style={styles.capacityChipDetail}>
                     Avec tes autres projets : {money(globalMonthly)} de mensualités cumulées,{' '}
                     {money(globalPeak)} au mois le plus élevé
@@ -797,8 +798,7 @@ export default function NewGoalScreen() {
               </View>
             ) : (
               <Text style={styles.capacityHint}>
-                Estime d'abord ta capacité depuis le menu, dans « Mon budget », pour obtenir un
-                diagnostic.
+                Remplis d'abord « Mon budget », dans le menu, pour savoir si ce plan tient.
               </Text>
             )}
 
