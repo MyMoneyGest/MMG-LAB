@@ -85,8 +85,8 @@ RIEN À CONNECTER
 • Pas de banque à relier.
 • Pas de publicité.
 • Sans compte, tes projets, tes montants et ton budget restent sur ton téléphone.
-• Les montants sont masqués au départ. Tu les affiches d'un geste.
-• Tu changes de téléphone ? Avec un compte, tout revient : une adresse e-mail, un lien, pas de mot de passe. Un fichier de sauvegarde marche aussi.
+• Tu masques tes montants d'un geste, quand tu n'es pas seul devant ton écran.
+• Tu changes de téléphone ? Avec un compte, tout revient : ton adresse e-mail et ton mot de passe suffisent. Un fichier de sauvegarde marche aussi.
 
 CE QUE MMG N'EST PAS
 MMG n'est ni une banque, ni un service de paiement, ni un conseil en placement. L'app ne détient pas ton argent et ne le déplace jamais. Les montants proposés sont des estimations, calculées à partir de ce que tu saisis.
@@ -162,6 +162,8 @@ apps. MMG n'utilise pas l'identifiant publicitaire. Aucune demande d'autorisatio
 
 **Le compte change ces réponses** (28 décembre 2026). Il est facultatif, mais Apple demande de déclarer tout ce que
 l'app **peut** collecter : cinq lignes s'ajoutent donc à celles déjà enregistrées dans App Store Connect.
+Le 29 décembre 2026, ces cinq lignes sont saisies dans App Store Connect (neuf types en tout) : il reste le
+clic « Publier » de Patrick sur la page « Confidentialité de l'app ».
 
 **À ne pas cocher** : position, contacts, achats, historique de navigation.
 
@@ -182,34 +184,34 @@ WHAT IT DOES NOT DO
 - Suggested monthly amounts are simple arithmetic: remaining amount divided by remaining months. It is not financial advice.
 This is why the app is submitted by an individual developer: it provides no regulated financial service.
 
-HOW TO TEST (no account or demo data needed)
-1. On the welcome screen, tap "Commencer" ("Voir un exemple" shows a read-only sample). Pick a country and currency, then tap "Continuer".
-2. Type a project name and a target amount, keep the default options, tap "Continuer vers le rythme".
-3. Tap "Créer le plan". The notification request appears here. It is optional: the app works if you refuse.
-4. Short labels point at the main buttons the first time a screen opens: "Compris" shows the next one, "Passer" closes them all. Amounts are hidden by default for privacy: tap "Afficher les montants" to show them.
-5. Tap "J'ai mis de côté" to record this month's amount, or "Autre montant" to record a different one. The app may ask whether it counts for this month or is an extra. The plan is recalculated.
-6. Open the menu (top right: "M" or "...") and tap "Nouveau projet" to add a second project. The home screen becomes "Mes projets", with three tabs: "Mes projets", "Historique" and "Mon budget".
-7. There, "Répartir un versement" records one amount shared between projects, and "Noter un imprévu" records money already spent from savings. Both only write figures in the app: nothing is transferred.
-8. The menu also has three sections that open in place. "Aide": "Voir un exemple", "Revoir les explications" and a link to video guides on our website. "Mes réglages": first name, country and currency. "Mes données": "Mon compte" (see below), "Sauvegarder mes données" (exports a JSON file through the share sheet), "Restaurer une sauvegarde" and "Confidentialité · CGU".
+ACCOUNT (OPTIONAL)
+The first screen offers "Se connecter", "Créer un compte" and "Continuer sans compte". The whole app works without an account. An account only keeps a copy of the user's data, to get it back on a new phone. A demo account with two projects is provided in the sign-in fields above. To delete an account: tap the round button at the top left, scroll down, "Supprimer mon compte" (the address and the copy are erased at once). With an account, the user may turn on a lock at launch (password, or Face ID / Touch ID handled by the device).
 
-OPTIONAL ACCOUNT
-It only keeps a copy of the user's data, to get it back on a new phone. No password: menu, "Mes données", "Mon compte", type any e-mail address you can read, then open the link we send on the same device. Deletion is on the same screen, "Supprimer mon compte": the address and copy are erased at once.
+HOW TO TEST
+A. With the demo account: type the e-mail and password, tap "Se connecter". The two projects appear on "Mes projets".
+B. Without an account: tap "Continuer sans compte", pick a country and currency, tap "Continuer". Type a project name and a target amount, keep the default options, tap "Continuer vers le rythme", then "Créer le plan". The notification request appears here. It is optional: the app works if you refuse.
+Then, in both cases:
+1. Labels point at the main buttons the first time a screen opens: "Compris" shows the next one, "Passer" closes them all.
+2. Open a project and tap "J'ai mis de côté" to record this month's amount, or "Noter un autre montant" for a different one. The plan is recalculated. Swipe sideways or use the bottom bar for "Échéancier" and "Historique".
+3. The bottom bar has a menu button on the right (three lines): "Nouveau projet", "Mon budget", "Aide" and "Confidentialité · CGU". With two projects or more, the home screen is "Mes projets", with the tabs "Mes projets", "Historique" and "Mon budget".
+4. There, "Répartir un versement" records one amount shared between projects, and "Noter un imprévu" records money already spent from savings. Both only write figures in the app: nothing is transferred.
+5. The round button at the top left opens first name, country, currency and the account.
 
 NOTIFICATIONS
-Local notifications only, no push server, no advertising. The monthly reminder arrives on the day and time chosen by the user. Between two reminders, the app may send short optional check-ins (every three days during the first two weeks of a project, then weekly, plus a short greeting at the end-of-year holidays, New Year and back-to-school), always about the user's own projects. The user can change this or keep the monthly reminder only: project screen, "Petits points entre deux rappels".
+Local notifications only, no push server, no advertising. The monthly reminder arrives on the day and time chosen by the user. Between two reminders, the app may send short optional check-ins (every three days during the first two weeks of a project, then weekly, plus a greeting at the end-of-year holidays, New Year and back-to-school), always about the user's own projects. The user can change this or keep the monthly reminder only: project screen, "Échéancier", "Petits points entre deux rappels".
 
 DATA
-Without an account, projects, amounts, budget, first name and notes stay on the device. With one, a copy is stored on our server for that single purpose. The app sends usage events (for example "project created", "deposit recorded") linked to a random installation ID, with no amount, no project name and no advertising ID. If an error closes the app, a short technical note (no amount, no name) is sent at the next launch. The user can turn this off at any time: menu, "Mes données", "Confidentialité · CGU", switch "Autoriser la mesure d'usage". Nothing is sent once it is off. There is no tracking and there are no ads. An exchange rate is requested from a public API only when the user changes currency.
+Without an account, projects, amounts, budget, first name and notes stay on the device. With one, a copy is stored on our server for that single purpose. The app sends usage events (for example "project created", "deposit recorded") linked to a random installation ID, with no amount, no project name and no advertising ID. If an error closes the app, a technical note (no amount, no name) is sent at the next launch. The user can turn this off: menu, "Confidentialité · CGU", switch "Autoriser la mesure d'usage". Nothing is sent once it is off. There is no tracking and there are no ads. An exchange rate is requested from a public API only when the user changes currency.
 
 MMG is an independent project. Contact: contact@mymoneygest.com
 ```
 
-**Connexion requise** : non. Le compte est facultatif et l'examinateur peut en créer un avec sa propre adresse. **Coordonnées de contact** : nom, téléphone et e-mail à saisir par toi.
+**Connexion requise** : oui depuis le 29 décembre 2026, avec le compte de démonstration créé par Patrick (deux projets). Son mot de passe n'est écrit nulle part dans le dépôt : Patrick le saisit lui-même dans la fiche. **Coordonnées de contact** : nom, téléphone et e-mail à saisir par toi, les tiens, pas ceux du compte de démonstration.
 
 ## 7. Captures
 
-Refaites le 28 décembre 2026 au soir dans le simulateur, avec le code de la version 2.4.0 servi sans les outils de
-développement. Prénom, projets et montants sont inventés, et les calculs sont ceux de l'app. Dix écrans, le maximum
+Refaites le 29 décembre 2026 dans le simulateur, avec le code du build 11 (version 2.4.0, commit `e3d159c`) servi sans
+les outils de développement. Prénom, projets et montants sont inventés, et les calculs sont ceux de l'app. Dix écrans, le maximum
 d'Apple, dans deux tailles, en PNG sans transparence :
 
 - [captures/iphone-6.3-pouces/](captures/iphone-6.3-pouces/) : 1206 × 2622, **le format demandé en premier** par App Store Connect (relevé le 28 décembre)
@@ -236,7 +238,25 @@ ce sont des propositions, si tu veux un titre au-dessus de chaque écran.
 | 10 | Le projet terminé | Franc CFA | Le voyage ? Tout est de côté. |
 
 Les captures 1, 4 et 5 racontent la même histoire que la description, la 7 montre son imprévu de 80 €, et la 10 le projet
-arrivé au bout. La capture 3 va de la Belgique au Tchad sur le petit format, au Sénégal sur le grand : la liste continue dessous.
+arrivé au bout. La capture 3 va de la Belgique au Mali sur le petit format, à la République centrafricaine sur le grand :
+la liste continue dessous.
+
+**Ce qui diffère des captures du 28 décembre.** Les écrans sont ceux du build 11 : rond avec l'initiale en haut à gauche,
+cloche ronde, « Ranger » à côté de « + Nouveau », barre du bas avec le menu à part. Les montants de l'exemple n'ont pas
+bougé (1 200 € visés, 390 € de côté, 90 € par mois, puis 95 € après les 50 €). Les dates, si :
+
+- Le jour de rappel de l'exemple passe du 28 au **5**, et l'échéance du 28 août au **5 septembre 2027**. Prises un 29
+  décembre, les captures auraient sinon montré « Rappel en attente » sur les trois projets et une pastille sur la cloche.
+- Le mois creux de l'exemple est donc **janvier** et plus décembre : la capture 1 dit « Ce versement compte pour janvier »,
+  prochain rappel le 5 février 2027, 95 € conseillés. Le portrait de Mélissa, plus haut, dit encore « En décembre ».
+- Capture 3 : la liste des pays s'ouvre maintenant en fenêtre par-dessus l'écran de bienvenue, elle montre moins de pays
+  qu'avant (voir ci-dessus).
+- Capture 6 : 75 000 FCFA répartis (45 000, 10 000, 20 000), chaque ligne dit « Déjà couvert · prochaine le 5 Jan · notée en
+  avance », nouveau total 400 000 FCFA.
+- Capture 7 : le champ « C'était pour quoi ? » est rempli (« Machine à laver »). Sur le petit format, la ligne du total est
+  en partie cachée par le bouton « Voir l'impact ».
+- Capture 9 : l'étape 1 est plus longue qu'avant. Sur le petit format, le bouton « Continuer vers le rythme » est hors de
+  l'écran, sur le grand il est coupé en bas.
 
 **À refaire** si les textes ou les écrans changent avant l'envoi : une capture doit montrer l'app
 telle qu'elle est livrée (règle 2.3.3).
@@ -253,5 +273,5 @@ telle qu'elle est livrée (règle 2.3.3).
   décembre). Les textes ne promettent aucun nombre de pays.
 - **Build** : version 2.4.0, build **9**, fabriqué et reçu par Apple le 28 décembre depuis `claude/prochaine-version` (commit `c9a82b3`), en
   même temps que l'Android (code 7). Le build 8 (2.3.0) ne doit pas être envoyé : il n'a aucun des écrans de ces captures.
-- **Avertissement d'Apple sur le build 9** (ITMS-90725, sans effet aujourd'hui) : à partir d'avril 2027, toute app envoyée devra être
-  fabriquée avec Xcode 27 et le SDK d'iOS 27. Le build 9 l'est avec celui d'iOS 26.5.
+- **Avertissement d'Apple sur les builds 9 et 11** (ITMS-90725, sans effet aujourd'hui) : à partir d'avril 2027, toute app envoyée devra être
+  fabriquée avec Xcode 27 et le SDK d'iOS 27. Ils le sont avec celui d'iOS 26.5.
