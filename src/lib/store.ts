@@ -209,13 +209,10 @@ export const useStore = create<MMGState>()(
       nudgeRhythm: 'weekly',
       measureUsage: true,
       pendingEvents: [],
-      // Masqué à la première ouverture, et seulement à la première : le choix
-      // se retient. Une protection qu'il faut découvrir dans un réglage ne
-      // protège personne — surtout pas celui qui prête son téléphone sans y
-      // penser. Un seul tap suffit à qui s'en moque. Les anciens utilisateurs
-      // (store persisté sans ce champ) retombent ici par le merge de
-      // zustand/persist : ils verront leurs montants masqués une fois.
-      hideAmounts: true,
+      // Visibles à la première ouverture (Patrick, 29/12/2026) : arriver sur une app où tout est
+      // masqué, c'est ne pas voir ce qu'elle fait. Masquer est un choix, qui se retient ; le
+      // guide montre l'œil, et le verrou à l'ouverture protège déjà qui a un compte.
+      hideAmounts: false,
 
       // Les anciens utilisateurs (store persisté sans ces champs) retombent sur
       // EUR par défaut via le merge de zustand/persist — aucune migration requise.

@@ -148,8 +148,8 @@ const SIX = ['2027-01-02', '2027-02-02', '2027-03-02', '2027-04-02', '2027-05-02
   mmg.store.setState({ goals: [guided, ahead, free] });
   const bodies = () => [...mmg.phone.pending.values()].map(({ content }) => content.body);
   await mmg.sync.renewReminders();
-  // Masqués d'office à la première ouverture : personne n'a rien choisi, le montant reste.
-  assert.equal(mmg.store.getState().hideAmounts, true);
+  // Visibles à la première ouverture : personne n'a rien choisi, le montant est dans le rappel.
+  assert.equal(mmg.store.getState().hideAmounts, false);
   assert.ok(bodies().some((body) => /^Mets \d.*€ de côté pour « Voiture »/.test(body)));
 
   mmg.store.getState().setHideAmounts(false);

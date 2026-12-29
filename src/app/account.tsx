@@ -7,6 +7,7 @@ import { OpeningSettings } from '@/components/opening-settings';
 import { AppDialog } from '@/components/app-dialog';
 import { AppHeader } from '@/components/app-header';
 import { RadioOption } from '@/components/radio-option';
+import { ProfileSettings } from '@/components/profile-settings';
 import { Button, Card, Eyebrow, Screen } from '@/components/ui';
 import { colors, type } from '@/constants/theme';
 import { AccountError } from '@/lib/account-client';
@@ -123,6 +124,8 @@ export default function AccountScreen() {
     return (
       <Screen>
         <AppHeader showBack />
+        {/* Sans compte, les réglages d'abord, l'invitation au compte ensuite. */}
+        {hasCountry ? <ProfileSettings /> : null}
         <Card>
           <Eyebrow>{hasCountry ? 'Facultatif' : 'Mon compte'}</Eyebrow>
           {done ? (
@@ -159,6 +162,7 @@ export default function AccountScreen() {
   return (
     <Screen>
       <AppHeader showBack />
+      <ProfileSettings />
       <Card>
         <Eyebrow>Mon compte</Eyebrow>
         <Text accessibilityLiveRegion="polite" style={styles.title}>

@@ -61,9 +61,10 @@ assert.match(menu, /: go\(\(\) => router\.push\(\{ pathname: '\/goal\/\[id\]', p
 // La partie dépliée ne se referme pas quand le menu revient.
 assert.match(menu, /if \(visible && !resumed\) setOpenGroup/);
 // Prénom, sauvegarde, restauration, erreur : annuler ramène au menu. Confirmer, non.
-assert.equal(menu.match(/onClose=\{\(\) => \{[^}]*?backToMenu\(\);\s*\}\}/g)?.length, 4);
+assert.equal(menu.match(/onClose=\{\(\) => \{[^}]*?backToMenu\(\);\s*\}\}/g)?.length, 3);
+// La page légale ramène au menu, comme les autres pages qu'il ouvre.
+assert.match(menu, /go\(\(\) => router\.push\('\/legal'\), true\)/);
 assert.match(menu, /onCancel=\{backToMenu\}/);
-assert.match(menu, /setUserName\(name\);\s*setNameModalOpen\(false\);\s*\}\}/);
 assert.match(menu, /if \(cancelled\) backToMenu\(\);/);
 
 // Ces enregistrements reviennent par un simple « retour » : ils le disent eux-mêmes.

@@ -330,6 +330,9 @@ function RootNavigation() {
         screenListeners={{ beforeRemove: (event) => pageRemoved(event.data.action.type) }}
         screenOptions={{
           headerShown: false,
+          // Sur Android, une page entre et sort par le côté (Patrick, 29/12/2026) : l'animation
+          // d'origine la faisait monter du bas, et « retour » donnait un défilement à l'envers.
+          animation: process.env.EXPO_OS === 'android' ? 'slide_from_right' : 'default',
           contentStyle: { backgroundColor: colors.background },
         }}
       />

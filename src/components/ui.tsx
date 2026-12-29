@@ -20,6 +20,7 @@ import {
   NativeScrollEvent,
   NativeSyntheticEvent,
   Pressable,
+  RefreshControl,
   ScrollView,
   ScrollViewProps,
   StyleSheet,
@@ -84,9 +85,12 @@ export function KeyboardSafeScrollView({
   children,
   pinnedHeader,
   style,
+  onPullRefresh,
   ...props
 }: ScrollViewProps & {
   scrollRef?: MutableRefObject<ScrollView | null>;
+  /** Tirer la page vers le bas : ce qui est fait, et la ligne à dire ensuite. */
+  onPullRefresh?: () => Promise<string>;
   /** Reste en haut pendant le défilement, la page floutée dessous. */
   pinnedHeader?: ReactNode;
 }) {
@@ -136,6 +140,27 @@ export function KeyboardSafeScrollView({
     compact.value = withTiming(target, { duration: 220 });
   };
   const [headerHeight, setHeaderHeight] = useState(PINNED_HEADER_GUESS);
+  const [refreshing, setRefreshing] = useState(false);
+  const [refreshed, setRefreshed] = useState<string | null>(null);
+  const refreshTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(
+    () => () => {
+      if (refreshTimer.current) clearTimeout(refreshTimer.current);
+    },
+    []
+  );
+  const pullRefresh = async () => {
+    if (!onPullRefresh || refreshing) return;
+    setRefreshing(true);
+    setRefreshed(null);
+    try {
+      setRefreshed(await onPullRefresh());
+      if (refreshTimer.current) clearTimeout(refreshTimer.current);
+      refreshTimer.current = setTimeout(() => setRefreshed(null), 3200);
+    } finally {
+      setRefreshing(false);
+    }
+  };
   const scroll = (
     <ScrollView
       {...props}
@@ -143,6 +168,17 @@ export function KeyboardSafeScrollView({
       contentContainerStyle={styles.dismissContainer}
       onScroll={followScroll}
       scrollEventThrottle={16}
+      refreshControl={
+        onPullRefresh ? (
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={() => void pullRefresh()}
+            tintColor={colors.accent}
+            colors={[colors.accent]}
+            progressViewOffset={pinnedHeader ? headerHeight : 0}
+          />
+        ) : undefined
+      }
       ref={(node) => {
         scrollRef.current = node;
         if (externalRef) externalRef.current = node;
@@ -155,6 +191,11 @@ export function KeyboardSafeScrollView({
           contentContainerStyle,
           pinnedHeader ? { paddingTop: headerHeight } : null,
         ]}>
+        {refreshed ? (
+          <Text accessibilityLiveRegion="polite" style={styles.refreshed}>
+            {refreshed}
+          </Text>
+        ) : null}
         {children}
       </Pressable>
     </ScrollView>
@@ -256,7 +297,10 @@ export function Screen({
   notice,
   contentContainerStyle,
   scrollRef,
+  onPullRefresh,
 }: {
+  /** Tirer la page vers le bas la rafraîchit. Réservé aux pages principales. */
+  onPullRefresh?: () => Promise<string>;
   children: ReactNode;
   footer?: ReactNode;
   /** Le pied est la barre d'onglets : il flotte et se resserre. Sinon, un pied d'action fixe. */
@@ -279,6 +323,7 @@ export function Screen({
         behavior={process.env.EXPO_OS === 'ios' ? 'padding' : 'height'}>
         <KeyboardSafeScrollView
           scrollRef={scrollRef}
+          onPullRefresh={onPullRefresh}
           style={styles.scroll}
           contentContainerStyle={[
             styles.scrollContent,
@@ -480,6 +525,8 @@ export function Field({
   // le 26/12/2026 sur « Mon budget »). Le texte posé par-dessus, hors
   // toucher, suit exactement la police et la hauteur du champ.
   // Champ touché : l'exemple s'efface tout de suite (Patrick, 29/12/2026). On vient écrire,
+  // Un montant se lit en gras ; une adresse ou un prénom, non : en gras, c'est appuyé (Patrick, 29/12/2026).
+  const written = !['decimal-pad', 'number-pad', 'numeric'].includes(inputProps.keyboardType ?? 'default');
   // pas relire une suggestion ; elle revient si on quitte le champ sans rien taper.
   const showPlaceholder = Boolean(placeholder) && inputProps.value === '' && !focused;
   return (
@@ -506,7 +553,7 @@ export function Field({
           placeholder={inputProps.value === undefined && !focused ? placeholder : undefined}
           placeholderTextColor={colors.textSecondary}
           selectionColor={colors.accent}
-          style={[styles.fieldInput, freeText && styles.fieldInputFree, style]}
+          style={[styles.fieldInput, written && styles.fieldInputWritten, freeText && styles.fieldInputFree, style]}
           onFocus={(event) => {
             setFocused(true);
             revealFocusedField(event.nativeEvent.target);
@@ -531,6 +578,7 @@ export function Field({
               style={[
                 styles.fieldInput,
                 styles.fieldPlaceholder,
+                written && styles.fieldInputWritten,
                 freeText && styles.fieldInputFree,
                 freeText && styles.fieldPlaceholderFree,
                 style,
@@ -802,6 +850,7 @@ const styles = StyleSheet.create({
   dismissContainer: { flexGrow: 1 },
   dismissArea: { flexGrow: 1 },
   scrollContent: { padding: spacing.screen, paddingBottom: 40 },
+  refreshed: { fontFamily: fonts.sansRegular, fontSize: 14, lineHeight: 20, color: colors.textSecondary, textAlign: 'center', marginBottom: 12 },
   pinnedHeader: {
     position: 'absolute',
     top: 0,
@@ -924,6 +973,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   fieldPlaceholder: { flex: 0, color: colors.textSecondary },
+  fieldInputWritten: { fontFamily: fonts.sansRegular },
   fieldInputFree: { paddingLeft: 24 },
   fieldPlaceholderFree: { fontFamily: fonts.sansRegular },
   fieldPencil: { position: 'absolute', left: 12, top: 0, bottom: 0, justifyContent: 'center' },

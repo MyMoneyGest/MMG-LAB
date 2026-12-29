@@ -38,6 +38,7 @@ import {
 } from '@/components/tab-icons';
 import { TabBar } from '@/components/tab-pager';
 import { BarMenuContext } from '@/lib/bar-menu';
+import { refreshEverything } from '@/lib/pull-refresh';
 import type { TabDef } from '@/components/tab-pager';
 import { useDailyRefill } from '@/components/ring-progress';
 import { Button, Card, Eyebrow, ProgressRing, Screen } from '@/components/ui';
@@ -717,6 +718,7 @@ export default function GoalScreen() {
           />
         ) : null
       }
+      onPullRefresh={refreshEverything}
       scrollRef={scrollRef}>
       {/* Dès deux projets, l'accueil est l'écran d'ensemble et la fiche
           devient un détail : un retour y ramène. Avec un seul projet, la

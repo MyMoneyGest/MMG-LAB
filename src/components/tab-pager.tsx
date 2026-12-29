@@ -16,6 +16,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { colors, spacing, type } from '@/constants/theme';
 import { BarMenuContext } from '@/lib/bar-menu';
+import { refreshEverything } from '@/lib/pull-refresh';
 import { MenuModal } from './menu-modal';
 import { TipTarget } from './screen-tips';
 import { MenuIcon } from './tab-icons';
@@ -219,6 +220,7 @@ export function PagedScreen<K extends string>({
               style={{ width }}>
               <KeyboardSafeScrollView
                 scrollRef={i === 0 ? firstPageScrollRef : undefined}
+                onPullRefresh={refreshEverything}
                 style={styles.flex}
                 contentContainerStyle={styles.pageContent}
                 contentInsetAdjustmentBehavior="automatic"

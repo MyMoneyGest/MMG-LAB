@@ -30,7 +30,9 @@ import {
   plannedAmounts,
   prudentCapacity,
   remainingAmount,
-  REMINDER_TIME_LABEL,
+  REMINDER_HOUR,
+  REMINDER_HOURS,
+  reminderTimeLabel,
   fixedMonthlyAmounts,
   monthsForMonthly,
   scheduledMonths,
@@ -175,6 +177,8 @@ export default function NewGoalScreen() {
   const parsedAvailable = parseAmountInput(available, currencyCode) ?? 0;
   const parsedStartDate = startDate;
   const reminderDay = Math.min(28, Math.max(1, Number(reminderDayText) || 1));
+  // L'heure se choisit avec le jour, dès la création (Patrick, 29/12/2026) : c'est la même décision.
+  const [reminderHour, setReminderHour] = useState<number>(REMINDER_HOUR);
 
   // Choisir un type propose son nom, et remplace celui d'un choix précédent. Un nom
   // que la personne a écrit reste : l'écraser l'obligeait à le retaper, et le retaper
@@ -236,9 +240,9 @@ export default function NewGoalScreen() {
    * du projet affiche avril, un mois d'écart dès le premier regard.
    */
   const dateAfterMonthlyPayments = (count: number): Date => {
-    let date = nextReminderAfter(scheduleReference, reminderDay);
+    let date = nextReminderAfter(scheduleReference, reminderDay, reminderHour);
     for (let index = 1; index < count; index += 1) {
-      date = nextReminderAfter(date, reminderDay);
+      date = nextReminderAfter(date, reminderDay, reminderHour);
     }
     return date;
   };
@@ -252,7 +256,7 @@ export default function NewGoalScreen() {
         : selectedDuration?.months
           ? addMonths(scheduleReference, selectedDuration.months)
           : null;
-  const firstReminder = nextReminderAfter(scheduleReference, reminderDay);
+  const firstReminder = nextReminderAfter(scheduleReference, reminderDay, reminderHour);
   const previewValid =
     parsedTarget !== null &&
     parsedTarget > 0 &&
@@ -369,6 +373,7 @@ export default function NewGoalScreen() {
         alreadyAvailable: parsedAvailable,
         targetDate: parsedDate!,
         reminderDay,
+        reminderHour,
         rhythm,
         savingsMode,
         // Le rythme est ignoré quand le montant est fixé : « 200 € par mois »
@@ -378,10 +383,20 @@ export default function NewGoalScreen() {
         startDate: startMode === 'later' ? parsedStartDate! : undefined,
       });
       await waitForMinimumLoading(loadingStartedAt);
-      router.replace({
-        pathname: '/goal/[id]',
+      const created = {
+        pathname: '/goal/[id]' as const,
         params: { id: goal.id, feedback: 'created', feedbackId: String(Date.now()) },
-      });
+      };
+      // Dès le deuxième projet, l'accueil est la page de tous les projets (Patrick, 29/12/2026) :
+      // on la pose sous la nouvelle fiche. Sans cela, « retour » ramenait à l'ancien projet,
+      // puis fermait l'app.
+      if (useStore.getState().goals.length >= 2) {
+        if (router.canDismiss()) router.dismissAll();
+        router.replace('/projects');
+        router.push(created);
+      } else {
+        router.replace(created);
+      }
     } finally {
       await waitForMinimumLoading(loadingStartedAt);
       setSaving(false);
@@ -710,9 +725,28 @@ export default function NewGoalScreen() {
                 );
               })}
             </ScrollView>
+            <Text style={styles.fieldLabel}>Heure du rappel</Text>
+            <View style={styles.hourPicker}>
+              {REMINDER_HOURS.map((hour) => {
+                const selected = hour === reminderHour;
+                return (
+                  <Pressable
+                    key={hour}
+                    accessibilityRole="radio"
+                    accessibilityState={{ checked: selected }}
+                    accessibilityLabel={`Rappel à ${reminderTimeLabel(hour)}`}
+                    onPress={() => setReminderHour(hour)}
+                    style={[styles.hourChip, selected && styles.dayChipSelected]}>
+                    <Text style={[styles.dayChipLabel, selected && styles.dayChipLabelSelected]}>
+                      {reminderTimeLabel(hour)}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
             <Text style={styles.dayHint}>
               Rappel le <Text style={styles.dayHintAccent}>{formatReminderDay(reminderDay)}</Text> de
-              chaque mois, à {REMINDER_TIME_LABEL}
+              chaque mois, à {reminderTimeLabel(reminderHour)}
             </Text>
 
             <View style={styles.freeModeToggleRow}>
@@ -1081,6 +1115,17 @@ const styles = StyleSheet.create({
   dayChip: {
     width: 44,
     height: 44,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.card,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  hourPicker: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 8 },
+  hourChip: {
+    height: 44,
+    paddingHorizontal: 16,
     borderRadius: 14,
     borderWidth: 1,
     borderColor: colors.border,

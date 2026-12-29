@@ -175,7 +175,7 @@ assert.match(actionsSource, /export function deferGlobalRebalance/);
 assert.match(actionsSource, /nextRebalanceReviewAt\(now\)/);
 assert.match(actionsSource, /clearGlobalRebalanceReview\(\)/);
 assert.match(actionsSource, /startDate: startDate\?\.toISOString\(\)/);
-assert.match(actionsSource, /nextReminderAfter\(scheduleReference, input\.reminderDay\)/);
+assert.match(actionsSource, /nextReminderAfter\(scheduleReference, input\.reminderDay, reminderHour\)/);
 // AUCUNE donnée liée au montant n'est transmise (amountBucket retiré, cf. contre-audit Codex).
 assert.doesNotMatch(actionsSource, /amountBucket|bucketAmount|amountInEurReference/);
 

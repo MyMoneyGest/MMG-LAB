@@ -1,4 +1,6 @@
+import { useRef } from 'react';
 import { Linking, Pressable, StyleSheet, Switch, Text, View } from 'react-native';
+import type { LayoutChangeEvent, ScrollView } from 'react-native';
 
 import { AppHeader } from '@/components/app-header';
 import { Card, Eyebrow, Screen } from '@/components/ui';
@@ -8,14 +10,68 @@ import { useStore } from '@/lib/store';
 const CONTACT_EMAIL = 'contact@mymoneygest.com';
 const PRIVACY_POLICY_URL = 'https://mymoneygest.com/confidentialite';
 
+/** Le titre visé s'arrête sous l'en-tête, qui reste en haut de la page. */
+const HEADER_ROOM = 96;
+// Identifiant, titre, carte qui le porte, et s'il s'agit d'un sous-titre.
+const CHAPTERS: readonly (readonly [string, string, string, boolean])[] = [
+  ['editeur', 'Éditeur et contact', 'editeur', false],
+  ['service', "Ce que MMG est, et n'est pas", 'service', false],
+  ['conf', 'Données conservées sur ton téléphone', 'conf', false],
+  ['compte', 'Ton compte, si tu en crées un', 'conf', true],
+  ['mesure', "Mesure d'usage", 'conf', true],
+  ['taux', 'Taux de conversion', 'conf', true],
+  ['notifs', 'Notifications', 'conf', true],
+  ['droits', 'Suppression et droits', 'conf', true],
+  ['identifiant', 'Ton identifiant de suivi', 'conf', true],
+  ['cgu', "Conditions d'utilisation", 'cgu', false],
+];
+
 export default function LegalScreen() {
   const installId = useStore((s) => s.installId);
   const measureUsage = useStore((s) => s.measureUsage);
   const setMeasureUsage = useStore((s) => s.setMeasureUsage);
+  const scrollRef = useRef<ScrollView | null>(null);
+  // Où commence chaque carte dans la page, et chaque sous-titre dans sa carte.
+  const cards = useRef<Record<string, number>>({});
+  const heads = useRef<Record<string, number>>({});
+  const place = (id: string) => (event: LayoutChangeEvent) => {
+    cards.current[id] = event.nativeEvent.layout.y;
+  };
+  const head = (id: string) => (event: LayoutChangeEvent) => {
+    heads.current[id] = event.nativeEvent.layout.y;
+  };
+  const jump = (id: string) => {
+    const chapter = CHAPTERS.find(([key]) => key === id);
+    if (!chapter) return;
+    const y = (cards.current[chapter[2]] ?? 0) + (heads.current[id] ?? 0) - HEADER_ROOM;
+    scrollRef.current?.scrollTo({ y: Math.max(0, y), animated: true });
+  };
   return (
-    <Screen>
+    <Screen scrollRef={scrollRef}>
       <AppHeader showBack />
 
+      {/* La page est longue (Patrick, 29/12/2026) : on voit d'abord tout ce qu'elle contient,
+          et un toucher mène à la partie voulue. */}
+      <Card>
+        <Eyebrow>Sommaire</Eyebrow>
+        {CHAPTERS.map(([id, label, , sub], index) => (
+          <Pressable
+            key={id}
+            accessibilityRole="link"
+            onPress={() => jump(id)}
+            style={({ pressed }) => [
+              styles.chapter,
+              sub && styles.chapterSub,
+              index === CHAPTERS.length - 1 && styles.chapterLast,
+              pressed && styles.linkPressed,
+            ]}>
+            <Text style={[styles.chapterLabel, sub && styles.chapterLabelSub]}>{label}</Text>
+            <Text style={styles.chapterArrow}>›</Text>
+          </Pressable>
+        ))}
+      </Card>
+
+      <View onLayout={place('editeur')}>
       <Card>
         <Eyebrow>Informations</Eyebrow>
         <Text style={styles.title}>Éditeur et contact</Text>
@@ -26,7 +82,9 @@ export default function LegalScreen() {
         </Text>
         <Text selectable style={styles.contact}>{CONTACT_EMAIL}</Text>
       </Card>
+      </View>
 
+      <View onLayout={place('service')}>
       <Card>
         <Eyebrow>Le service</Eyebrow>
         <Text style={styles.title}>Ce que MMG est, et n'est pas</Text>
@@ -37,7 +95,9 @@ export default function LegalScreen() {
           toi, avec le moyen que tu utilises habituellement.
         </Text>
       </Card>
+      </View>
 
+      <View onLayout={place('conf')}>
       <Card>
         <Eyebrow>Confidentialité</Eyebrow>
         <Text style={styles.title}>Données conservées sur ton téléphone</Text>
@@ -57,7 +117,7 @@ export default function LegalScreen() {
           <Text style={styles.linkLabel}>Lire la politique de confidentialité en ligne ›</Text>
         </Pressable>
 
-        <Text style={styles.section}>Ton compte, si tu en crées un</Text>
+        <Text onLayout={head('compte')} style={styles.section}>Ton compte, si tu en crées un</Text>
         <Text style={styles.paragraph}>
           Le compte est facultatif. Si tu en crées un, MMG garde sur son serveur, hébergé par
           Supabase, ton adresse e-mail et une copie de ce que tu notes dans l'app : ton prénom si
@@ -82,7 +142,7 @@ export default function LegalScreen() {
           contact@mymoneygest.com depuis l'adresse de ton compte.
         </Text>
 
-        <Text style={styles.section}>Mesure d'usage</Text>
+        <Text onLayout={head('mesure')} style={styles.section}>Mesure d'usage</Text>
         <View style={styles.measureRow}>
           <View style={styles.measureCopy}>
             <Text style={styles.measureTitle}>Autoriser la mesure d'usage</Text>
@@ -144,7 +204,7 @@ export default function LegalScreen() {
           puis supprimés.
         </Text>
 
-        <Text style={styles.section}>Taux de conversion</Text>
+        <Text onLayout={head('taux')} style={styles.section}>Taux de conversion</Text>
         <Text style={styles.paragraph}>
           Si tu changes de devise, MMG peut proposer un taux indicatif. La parité euro/franc
           CFA est calculée localement. Lorsqu'un taux avec le dollar est nécessaire, MMG
@@ -155,7 +215,7 @@ export default function LegalScreen() {
           choisir de ne pas convertir les valeurs.
         </Text>
 
-        <Text style={styles.section}>Notifications</Text>
+        <Text onLayout={head('notifs')} style={styles.section}>Notifications</Text>
         <Text style={styles.paragraph}>
           La permission de notification est demandée lors de la création du premier projet.
           Les rappels sont programmés localement sur le téléphone et servent uniquement au
@@ -169,7 +229,7 @@ export default function LegalScreen() {
           cela n'efface pas tes projets, mais empêche les rappels et leur report.
         </Text>
 
-        <Text style={styles.section}>Suppression et droits</Text>
+        <Text onLayout={head('droits')} style={styles.section}>Suppression et droits</Text>
         <Text style={styles.paragraph}>
           Tu peux supprimer un projet et son historique depuis le menu de l'app. Supprimer
           l'application retire ses données locales actives du téléphone ; selon tes réglages,
@@ -184,14 +244,16 @@ export default function LegalScreen() {
           également adresser une réclamation à la CNIL.
         </Text>
 
-        <Text style={styles.section}>Ton identifiant de suivi</Text>
+        <Text onLayout={head('identifiant')} style={styles.section}>Ton identifiant de suivi</Text>
         <Text style={styles.paragraph}>
           Pour qu'une demande d'accès ou d'effacement puisse être rattachée à tes événements,
           joins cet identifiant à ton message (il ne révèle aucune donnée personnelle) :
         </Text>
         <Text selectable style={styles.trackingId}>{installId}</Text>
       </Card>
+      </View>
 
+      <View onLayout={place('cgu')}>
       <Card>
         <Eyebrow>CGU</Eyebrow>
         <Text style={styles.title}>Conditions d'utilisation</Text>
@@ -219,6 +281,14 @@ export default function LegalScreen() {
           applicable.
         </Text>
       </Card>
+      </View>
+      <Pressable
+        accessibilityRole="button"
+        hitSlop={8}
+        onPress={() => scrollRef.current?.scrollTo({ y: 0, animated: true })}
+        style={({ pressed }) => [styles.top, pressed && styles.linkPressed]}>
+        <Text style={styles.topLabel}>↑ Revenir au sommaire</Text>
+      </Pressable>
     </Screen>
   );
 }
@@ -229,6 +299,21 @@ const styles = StyleSheet.create({
   paragraph: { fontSize: 16, color: colors.textSecondary, lineHeight: 24, marginBottom: 12 },
   link: { alignSelf: 'flex-start', marginBottom: 12 },
   linkPressed: { opacity: 0.6 },
+  chapter: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingVertical: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
+  },
+  chapterSub: { paddingLeft: 16 },
+  chapterLast: { borderBottomWidth: 0, paddingBottom: 0 },
+  chapterLabel: { flex: 1, fontSize: 16, lineHeight: 22, fontWeight: '700', color: colors.text },
+  chapterLabelSub: { fontWeight: '400', color: colors.textSecondary },
+  chapterArrow: { fontSize: 18, color: colors.textSecondary },
+  top: { alignSelf: 'center', paddingVertical: 12, marginTop: 4 },
+  topLabel: { fontSize: 16, fontWeight: '700', color: colors.accent },
   linkLabel: { fontSize: 16, fontWeight: '700', color: colors.accent, lineHeight: 24 },
   measureRow: {
     flexDirection: 'row',

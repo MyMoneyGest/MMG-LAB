@@ -10,6 +10,7 @@ import {
   cyclesAfterReminderDayChange,
   goalPlannedMonthly,
   goalReminderHour,
+  REMINDER_HOUR,
   goalActivationDelayDays,
   nextReminderAfter,
   nextRebalanceReviewAt,
@@ -49,6 +50,8 @@ export interface NewGoalInput {
   alreadyAvailable: number;
   targetDate: Date;
   reminderDay: number;
+  /** L'heure du rappel ; absente, celle d'origine. */
+  reminderHour?: number;
   rhythm: SavingsRhythm;
   savingsMode: SavingsMode;
   startDate?: Date;
@@ -91,6 +94,7 @@ export async function createGoal(input: NewGoalInput): Promise<Goal> {
   const now = new Date();
   const startDate = input.startDate && input.startDate > now ? input.startDate : undefined;
   const scheduleReference = startDate ?? now;
+  const reminderHour = goalReminderHour({ reminderHour: input.reminderHour });
   const goal: Goal = {
     id: newGoalId(),
     name: input.name,
@@ -99,11 +103,13 @@ export async function createGoal(input: NewGoalInput): Promise<Goal> {
     alreadyAvailable: input.alreadyAvailable,
     targetDate: input.targetDate.toISOString(),
     reminderDay: input.reminderDay,
+    // Posée seulement quand elle diffère : un projet sans heure reste à celle d'origine.
+    ...(reminderHour !== REMINDER_HOUR ? { reminderHour } : {}),
     rhythm: input.rhythm,
     savingsMode: input.savingsMode,
     plannedMonthly: input.plannedMonthly,
     startDate: startDate?.toISOString(),
-    nextReminderAt: nextReminderAfter(scheduleReference, input.reminderDay).toISOString(),
+    nextReminderAt: nextReminderAfter(scheduleReference, input.reminderDay, reminderHour).toISOString(),
     createdAt: now.toISOString(),
     contributions: [],
   };

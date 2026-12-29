@@ -60,6 +60,7 @@ export default function CountryScreen() {
   const settingsScrollRef = useRef<ScrollView | null>(null);
   const scrollToConversion = useRef(false);
   const conversionTop = useRef(0);
+  const [knownName] = useState(userName);
   const [nameEditing, setNameEditing] = useState(false);
   const [nameDraft, setNameDraft] = useState('');
   const nameInputRef = useRef<TextInput | null>(null);
@@ -387,7 +388,9 @@ export default function CountryScreen() {
       <Card style={styles.heroCard}>
         <View style={styles.eyebrowRow}>
           <Text style={styles.eyebrow}>Bienvenue</Text>
-          {nameField}
+          {/* Prénom déjà donné (à la création du compte) : on le salue, on ne le redemande pas
+              (Patrick, 29/12/2026). Il se change derrière le rond de l'en-tête. */}
+          {knownName ? <Text style={styles.nameSetValue}>{knownName}</Text> : nameField}
         </View>
         {/* Sans libellé, la pastille se lisait comme une décoration : un
             développeur attentif est passé devant sans la voir et a cliqué

@@ -94,10 +94,10 @@ assert.match(
 );
 assert.match(
   ui,
-  /<Text\s+style=\{\[\s*styles\.fieldInput,\s*styles\.fieldPlaceholder,[\s\S]{0,140}?style,\s*\]\}\s+numberOfLines=\{1\}>/
+  /<Text\s+style=\{\[\s*styles\.fieldInput,\s*styles\.fieldPlaceholder,[\s\S]{0,220}?style,\s*\]\}\s+numberOfLines=\{1\}>/
 );
 // Un mot libre : crayon et exemple léger, décalés ensemble pour que le texte tapé prenne sa place.
-assert.match(ui, /style=\{\[styles\.fieldInput, freeText && styles\.fieldInputFree, style\]\}/);
+assert.match(ui, /style=\{\[styles\.fieldInput, written && styles\.fieldInputWritten, freeText && styles\.fieldInputFree, style\]\}/);
 assert.match(ui, /<View pointerEvents="none" style=\{styles\.fieldPencil\}>\s*<PencilIcon/);
 // Le nom d'un projet est nettoyé comme le prénom : sans blanc autour, un seul
 // espace entre les mots, même collé avec des sauts de ligne.
@@ -200,11 +200,12 @@ assert.match(savingsLocationModal, /Compte ou support/);
 // Le prénom se saisit au premier lancement et n'était plus modifiable ensuite :
 // l'écran d'accueil ne se revoit pas, et « Pays et devise » ne propose pas le
 // champ. Il se règle donc depuis le menu.
-assert.match(menuModal, /'Mon prénom'/);
-assert.match(menuModal, /setNameModalOpen\(true\)/);
-assert.match(menuModal, /<NameModal/);
+const profile = read('src/components/profile-settings.tsx');
+assert.match(profile, /'Mon prénom'/);
+assert.match(profile, /setNameOpen\(true\)/);
+assert.match(profile, /<NameModal/);
 // La ligne du menu affiche la valeur courante : on lit son prénom sans ouvrir.
-assert.match(menuModal, /userName \?\? 'Non renseigné'/);
+assert.match(profile, /userName \?\? 'Non renseigné'/);
 assert.match(nameModal, /Prénom ou pseudo/);
 assert.match(nameModal, /<KeyboardAvoidingView/);
 assert.match(nameModal, /<KeyboardSafeScrollView/);

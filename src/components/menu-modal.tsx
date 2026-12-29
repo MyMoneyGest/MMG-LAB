@@ -28,7 +28,6 @@ import { useMoney } from '@/lib/use-money';
 import { DeleteGoalDialog } from './delete-goal-dialog';
 import { AppDialog } from './app-dialog';
 import { Fold } from './fold';
-import { NameModal } from './name-modal';
 import { Button } from './ui';
 
 // Switcher de projets + navigation générale, accessible depuis tous les écrans.
@@ -135,15 +134,12 @@ export function MenuModal({
   const currentKey = here ?? screenKey(pathname, searchParams);
   const insets = useSafeAreaInsets();
   const goals = useStore((s) => s.goals);
-  const userName = useStore((s) => s.userName);
   const accountLinked = useStore((s) => Boolean(s.account));
   const accountEmail = useStore((s) => s.account?.email);
   const accountStatus = useAccountSync((s) => s.status);
   const pendingEvents = useStore((s) => s.pendingEvents);
   const lastTrackFailure = useStore((s) => s.lastTrackFailure);
-  const setUserName = useStore((s) => s.setUserName);
   const replayTips = useStore((s) => s.replayTips);
-  const [nameModalOpen, setNameModalOpen] = useState(false);
   const { goalToDelete, deletePending, deleteError, askDelete, closeDelete, confirmDelete } =
     useGoalDeletion({ navigate: 'replace' });
   const activeGoal = currentGoalId ? goals.find((goal) => goal.id === currentGoalId) : undefined;
@@ -537,26 +533,8 @@ export function MenuModal({
                   : null}
                 {/* La page réunit « Mon mois » et le budget ; les deux formulaires s'ouvrent d'elle. */}
                 {action('Mon budget', '/budget', () => router.push('/budget'))}
-                {/* L'ordre des autres applications : les réglages, puis l'aide, et le légal tout
-                    en bas (comparaison du 28/12/2026). */}
-                {group(
-                  'settings',
-                  'Mes réglages',
-                  <>
-                    {nested(
-                      'Mon prénom',
-                      null,
-                      () => setNameModalOpen(true),
-                      userName ?? 'Non renseigné'
-                    )}
-                    {nested('Pays et devise', 'country-settings', () =>
-                      router.push({
-                        pathname: '/onboarding/country',
-                        params: { settings: '1' },
-                      })
-                    )}
-                  </>
-                )}
+                {/* Le prénom, le pays et la devise se règlent derrière le rond de l'en-tête, avec
+                    le compte (Patrick, 29/12/2026) : le menu ne porte que l'app. */}
                 {/* Avec un compte, la sauvegarde se fait toute seule : les fichiers à la main, et
                     toute cette partie, ne s'affichent plus (Patrick, 28/12/2026). « Mon compte »
                     se lit en haut du menu. */}
@@ -601,7 +579,7 @@ export function MenuModal({
               <Pressable
                 accessibilityRole="link"
                 hitSlop={8}
-                onPress={() => go(() => router.push('/legal'))}
+                onPress={() => go(() => router.push('/legal'), true)}
                 style={({ pressed }) => [styles.legalLink, pressed && styles.seeAllPressed]}>
                 <Text style={styles.legalLinkLabel}>Confidentialité · CGU</Text>
               </Pressable>
@@ -613,18 +591,6 @@ export function MenuModal({
         </Pressable>
       </Pressable>
     </Modal>
-      <NameModal
-        visible={nameModalOpen}
-        currentName={userName}
-        onConfirm={(name) => {
-          setUserName(name);
-          setNameModalOpen(false);
-        }}
-        onClose={() => {
-          setNameModalOpen(false);
-          backToMenu();
-        }}
-      />
       <AppDialog
         visible={backupIntro === 'export'}
         eyebrow={BACKUP_INTRO.export.eyebrow}

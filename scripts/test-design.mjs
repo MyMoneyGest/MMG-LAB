@@ -187,7 +187,10 @@ assert.match(country, /Garder les mêmes valeurs/);
 assert.match(country, /fetchSuggestedExchangeRate\(currentCurrency, selectedCountry\.currency\)/);
 assert.match(country, /Aucun montant personnel n'est envoyé/);
 assert.match(country, /await changeLocale\(selectedCountry\.code, selectedCountry\.currency, conversionRate\)/);
-assert.match(menu, /Pays et devise/);
+// Le prénom, le pays et la devise se règlent derrière le rond de l'en-tête, plus dans le menu.
+assert.doesNotMatch(menu, /Pays et devise/);
+assert.match(read('src/components/profile-settings.tsx'), /'Pays et devise'/);
+assert.match(read('src/app/account.tsx'), /<ProfileSettings \/>/);
 // Les vidéos du site : la section des guides, sans rien ajouter à l'adresse, et
 // annoncées comme un lien qui fait sortir de l'app.
 assert.match(menu, /const GUIDES_URL = 'https:\/\/mymoneygest\.com\/#guides';/);
@@ -216,7 +219,7 @@ assert.match(rootLayout, /visible=\{restoreReport !== null\}\s*title="Données r
 assert.match(menu, /useRestoreReport[\s\S]*?\.show\([\s\S]*?router\.replace\('\/'\);/);
 // Rien ne quitte le téléphone sans un geste : pas d'envoi réseau ici.
 assert.doesNotMatch(backupIo, /fetch\(|supabase/);
-assert.match(menu, /pathname: '\/onboarding\/country'/);
+assert.match(read('src/components/profile-settings.tsx'), /pathname: '\/onboarding\/country'/);
 
 // Choisir l'écran où l'on se trouve déjà ferme le menu au lieu d'empiler une
 // copie : sinon il fallait autant de retours qu'on avait tapé pour ressortir.
@@ -236,7 +239,6 @@ assert.doesNotMatch(menu, /useLocalSearchParams\s*[<(]/);
 for (const [label, key] of [
   ['Mon budget', "'/budget'"],
   ['Voir un exemple', "'/example'"],
-  ['Pays et devise', "'country-settings'"],
   ['Confidentialité', "'/legal'"],
 ]) {
   assert.ok(
@@ -746,7 +748,7 @@ assert.match(planSummary, /Le \$\{formatReminderDay\(reminderDay\)\} du mois, à
 // dur à 9 h et jamais dite, un testeur a dû demander « à quelle heure ? ».
 // La fiche projet dit celle DU PROJET (assertion plus haut) ; le récap de plan
 // et l'écran de création parlent avant qu'un projet existe, donc la constante.
-assert.match(newGoal, /chaque mois, à \{REMINDER_TIME_LABEL\}/);
+assert.match(newGoal, /chaque mois, à \{reminderTimeLabel\(reminderHour\)\}/);
 assert.match(planLogic, /export const REMINDER_HOUR = 9;/);
 assert.doesNotMatch(planLogic, /, 9, 0, 0, 0\)|setHours\(9,/);
 assert.match(adjustGoal, /Le \$\{formatReminderDay\(goal\.reminderDay\)\}/);
@@ -800,8 +802,8 @@ assert.doesNotMatch(menu, /styles\.actionRow/);
   assert.equal((list.match(/\{action\(|\? action\(/g) ?? []).length, 2, 'Ajuster le plan et Mon budget');
   assert.deepEqual(
     [...list.matchAll(/group\(\s*'(\w+)',\s*'([^']+)'/g)].map((m) => m[2]),
-    ['Mes réglages', 'Mes données', 'Aide'],
-    "l'ordre des autres applications : réglages, données, aide, et le légal tout en bas"
+    ['Mes données', 'Aide'],
+    'les données, puis l’aide, et le légal tout en bas ; les réglages sont derrière le rond'
   );
   assert.match(menu, /accessibilityState=\{\{ expanded: open \}\}/);
   assert.match(menu, /if \(visible && !resumed\) setOpenGroup\(GROUP_OF_SCREEN\[currentKey\] \?\? null\)/);

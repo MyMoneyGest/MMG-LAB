@@ -1,7 +1,7 @@
-import { useRouter } from 'expo-router';
+import { useIsFocused, useRouter } from 'expo-router';
 import type { Href } from 'expo-router';
-import { useContext, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useContext, useEffect, useState } from 'react';
+import { BackHandler, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { colors, fonts } from '@/constants/theme';
 import { accountAvailable } from '@/lib/account-client';
@@ -52,6 +52,20 @@ export function AppHeader({
   const userName = useStore((s) => s.userName);
   const accountEmail = useStore((s) => s.account?.email);
   const initial = (userName?.trim() || accountEmail || '').charAt(0).toUpperCase();
+
+  // Le bouton retour d'Android suit la flèche de l'en-tête (Patrick, 29/12/2026) : quand il n'y a
+  // rien derrière (après une connexion, la pile est vidée), il ramène à l'accueil au lieu de
+  // fermer l'app.
+  const focused = useIsFocused();
+  useEffect(() => {
+    if (!showBack || onBack || !focused) return;
+    const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (router.canGoBack()) return false;
+      router.replace(fallbackHref);
+      return true;
+    });
+    return () => subscription.remove();
+  }, [showBack, onBack, focused, router, fallbackHref]);
 
   // Variante « accueil » (fiche projet) : une salutation à gauche, la marque
   // à droite en guise d'accès au menu. Pas de flèche retour — c'est l'écran
