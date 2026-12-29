@@ -62,8 +62,10 @@ assert.match(screen, /<Text style=\{styles\.count\}>\{goals\.length\}<\/Text>/);
 assert.match(screen, /onPress=\{\(\) => router\.push\('\/onboarding\/new-goal'\)\}/);
 // D'abord ce qui a besoin de la personne (rappel en attente, le plus ancien en
 // premier), puis le projet actif, puis les autres : l'ordre de l'ancien aiguillage.
-assert.match(screen, /const pending = goals\s*\.filter\(\(goal\) => hasPendingAction\(goal, now\)\)\s*\.sort\(\(a, b\) => new Date\(a\.nextReminderAt\)\.getTime\(\) - new Date\(b\.nextReminderAt\)\.getTime\(\)\);/);
-assert.match(screen, /const ordered = \[\.\.\.pending, \.\.\.\(active \? \[active, \.\.\.calm\.filter\(\(goal\) => goal\.id !== active\.id\)\] : calm\)\];/);
+// Depuis « Ranger » (29/12/2026), l'ordre affiché est celui que la personne a choisi.
+assert.match(screen, /const ordered = goals;/);
+assert.match(screen, /<OrderGoalsModal visible=\{ordering\}/);
+assert.match(read('src/lib/store.ts'), /moveGoal: \(id, delta\) =>/);
 // Mis de côté sur objectif, l'état du mois, le petit anneau à la teinte de la fiche.
 assert.match(screen, /<Text style=\{styles\.rowSaved\}>\{glance\(saved\)\}<\/Text> sur \{glance\(goal\.targetAmount\)\}/);
 assert.match(screen, /const status = statusLine\(overviewStatus\(goal, now, currencyCode\), glance\);/);

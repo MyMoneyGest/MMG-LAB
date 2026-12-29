@@ -57,7 +57,8 @@ const menu = read('src/components/menu-modal.tsx');
 assert.match(menu, /go\(onPress, targetKey !== null\)/);
 assert.match(menu, /go\(\(\) => router\.push\('\/onboarding\/new-goal'\), true\)/);
 // Un projet est un endroit où l'on va : son retour reste ordinaire.
-assert.match(menu, /: go\(\(\) => router\.push\(\{ pathname: '\/goal\/\[id\]', params: \{ id: g\.id \} \}\)\);/);
+// D'un projet à un autre, la fiche remplace la précédente au lieu de s'empiler.
+assert.match(menu, /pathname\.startsWith\('\/goal\/'\)\s*\? router\.replace\(\{ pathname: '\/goal\/\[id\]', params: \{ id: g\.id \} \}\)\s*: router\.push\(\{ pathname: '\/goal\/\[id\]', params: \{ id: g\.id \} \}\),/);
 // La partie dépliée ne se referme pas quand le menu revient.
 assert.match(menu, /if \(visible && !resumed\) setOpenGroup/);
 // Prénom, sauvegarde, restauration, erreur : annuler ramène au menu. Confirmer, non.

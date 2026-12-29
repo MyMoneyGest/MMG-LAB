@@ -737,7 +737,11 @@ export default function NewGoalScreen() {
                     accessibilityLabel={`Rappel à ${reminderTimeLabel(hour)}`}
                     onPress={() => setReminderHour(hour)}
                     style={[styles.hourChip, selected && styles.dayChipSelected]}>
-                    <Text style={[styles.dayChipLabel, selected && styles.dayChipLabelSelected]}>
+                    <Text
+                      numberOfLines={1}
+                      adjustsFontSizeToFit
+                      minimumFontScale={0.8}
+                      style={[styles.dayChipLabel, selected && styles.dayChipLabelSelected]}>
                       {reminderTimeLabel(hour)}
                     </Text>
                   </Pressable>
@@ -1122,10 +1126,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  hourPicker: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 8 },
+  // Les cinq heures tiennent sur une ligne, même sur un petit écran : elles se partagent la
+  // largeur au lieu de passer à la ligne (Patrick, 29/12/2026).
+  hourPicker: { flexDirection: 'row', gap: 8, marginBottom: 8 },
   hourChip: {
+    flex: 1,
     height: 44,
-    paddingHorizontal: 16,
     borderRadius: 14,
     borderWidth: 1,
     borderColor: colors.border,

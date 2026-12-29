@@ -11,6 +11,7 @@ import { RemindersOffLine, useRemindersOff } from '@/components/reminders-off';
 import { useDailyRefill, useRingProgress } from '@/components/ring-progress';
 import { ScreenTips, TipTarget } from '@/components/screen-tips';
 import { ClockIcon, EyeIcon, GridIcon, WalletIcon } from '@/components/tab-icons';
+import { OrderGoalsModal } from '@/components/order-goals-modal';
 import { PagedScreen } from '@/components/tab-pager';
 import type { TabDef } from '@/components/tab-pager';
 import { Button, Card } from '@/components/ui';
@@ -28,7 +29,7 @@ import {
   totalSaved,
 } from '@/lib/overview';
 import type { BudgetLine, MonthlyLine, OverviewStatus } from '@/lib/overview';
-import { hasPendingAction, progressPct, progressText, remainingAmount, savedTotal } from '@/lib/plan';
+import { progressPct, progressText, remainingAmount, savedTotal } from '@/lib/plan';
 import { splitCandidates } from '@/lib/split-goals';
 import { useStore } from '@/lib/store';
 import { CATEGORY_EMOJI } from '@/lib/types';
@@ -80,7 +81,6 @@ export default function ProjectsScreen() {
   const goals = useStore((s) => s.goals);
   const budget = useStore((s) => s.budget);
   const monthlyAmount = useStore((s) => s.monthlyAmount);
-  const lastViewedGoalId = useStore((s) => s.lastViewedGoalId);
   const balanceSnapshots = useStore((s) => s.balanceSnapshots);
   const hideAmounts = useStore((s) => s.hideAmounts);
   const setHideAmounts = useStore((s) => s.setHideAmounts);
@@ -120,12 +120,11 @@ export default function ProjectsScreen() {
   if (goals.length < 2) return <Redirect href="/" />;
 
   const now = new Date();
-  const pending = goals
-    .filter((goal) => hasPendingAction(goal, now))
-    .sort((a, b) => new Date(a.nextReminderAt).getTime() - new Date(b.nextReminderAt).getTime());
-  const calm = goals.filter((goal) => !pending.includes(goal));
-  const active = calm.find((goal) => goal.id === lastViewedGoalId);
-  const ordered = [...pending, ...(active ? [active, ...calm.filter((goal) => goal.id !== active.id)] : calm)];
+  // L'ordre est celui que la personne a choisi (« Ranger », 29/12/2026) : plus de remontée
+  // automatique, une liste qui bouge seule ne se range pas. Ce qui attend un geste se voit
+  // déjà sur sa carte.
+  const ordered = goals;
+  const [ordering, setOrdering] = useState(false);
   // Répartir n'a de sens qu'entre au moins deux projets qui peuvent recevoir ;
   // avec un seul, le geste est celui de sa fiche.
   const candidates = splitCandidates(goals);
@@ -263,14 +262,27 @@ export default function ProjectsScreen() {
           <Text style={styles.sectionTitle}>Mes projets</Text>
           <Text style={styles.count}>{goals.length}</Text>
         </View>
-        <Pressable
-          accessibilityRole="button"
-          hitSlop={8}
-          onPress={() => router.push('/onboarding/new-goal')}
-          style={({ pressed }) => [pressed && styles.pressed]}>
-          <Text style={styles.link}>+ Nouveau projet</Text>
-        </Pressable>
+        <View style={styles.sectionLinks}>
+          {goals.length >= 2 ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Ranger mes projets"
+              hitSlop={8}
+              onPress={() => setOrdering(true)}
+              style={({ pressed }) => [pressed && styles.pressed]}>
+              <Text style={styles.linkQuiet}>Ranger</Text>
+            </Pressable>
+          ) : null}
+          <Pressable
+            accessibilityRole="button"
+            hitSlop={8}
+            onPress={() => router.push('/onboarding/new-goal')}
+            style={({ pressed }) => [pressed && styles.pressed]}>
+            <Text style={styles.link}>+ Nouveau</Text>
+          </Pressable>
+        </View>
       </View>
+      <OrderGoalsModal visible={ordering} onClose={() => setOrdering(false)} />
 
       {ordered.map((goal) => {
         const saved = savedTotal(goal);
@@ -592,6 +604,8 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   link: { ...type.bodyStrong, color: colors.accent },
+  linkQuiet: { ...type.bodyStrong, color: colors.textSecondary },
+  sectionLinks: { flexDirection: 'row', alignItems: 'center', gap: 16 },
   rowCard: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   tile: { width: 52, height: 52, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
   tileEmoji: { fontSize: 26 },

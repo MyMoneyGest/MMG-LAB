@@ -2,7 +2,17 @@ import { useGlobalSearchParams, useNavigation, usePathname, useRouter } from 'ex
 import type { NativeStackNavigationProp } from 'expo-router';
 import { useEffect, useEffectEvent, useId, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
-import { Linking, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import {
+  Animated,
+  Linking,
+  Modal,
+  PanResponder,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { colors, fonts, radius } from '@/constants/theme';
@@ -143,13 +153,43 @@ export function MenuModal({
   const { goalToDelete, deletePending, deleteError, askDelete, closeDelete, confirmDelete } =
     useGoalDeletion({ navigate: 'replace' });
   const activeGoal = currentGoalId ? goals.find((goal) => goal.id === currentGoalId) : undefined;
-  const orderedGoals = activeGoal
-    ? [activeGoal, ...goals.filter((goal) => goal.id !== activeGoal.id)]
-    : goals;
+  // L'ordre choisi par la personne. Replié, le menu garde tout de même le projet ouvert en vue.
+  const orderedGoals = goals;
 
   // Une seule partie ouverte à la fois. Le menu rouvert repart fermé, sauf la partie de
   // l'écran où l'on se trouve : elle porte la pastille « Ici ».
   const scrollRef = useRef<ScrollView>(null);
+  // Tirer la fenêtre vers le bas la ferme (Patrick, 29/12/2026). Seulement quand la liste est
+  // tout en haut : plus bas, le même geste fait défiler. La fenêtre suit le doigt.
+  const pull = useRef(new Animated.Value(0)).current;
+  const closeRef = useRef(onClose);
+  closeRef.current = onClose;
+  const pullDown = useRef(
+    PanResponder.create({
+      onMoveShouldSetPanResponderCapture: (_event, gesture) =>
+        scrolled.current <= 0 && gesture.dy > 6 && gesture.dy > Math.abs(gesture.dx) * 1.5,
+      onPanResponderMove: (_event, gesture) => pull.setValue(Math.max(0, gesture.dy)),
+      onPanResponderRelease: (_event, gesture) => {
+        if (gesture.dy > 90 || gesture.vy > 0.8) closeRef.current();
+        else Animated.spring(pull, { toValue: 0, useNativeDriver: true, bounciness: 4 }).start();
+      },
+      onPanResponderTerminate: () => pull.setValue(0),
+    }),
+  ).current;
+  useEffect(() => {
+    if (!visible) return;
+    pull.setValue(0);
+    // Le menu se rouvre replié, sauf quand on revient d'une page qu'il avait ouverte.
+    if (returnTo.current === null) setAllGoalsShown(false);
+  }, [visible, pull]);
+  // Au-delà de cinq projets, le menu en montre quatre et déplie le reste à la demande.
+  const [allGoalsShown, setAllGoalsShown] = useState(false);
+  const shownGoals =
+    allGoalsShown || orderedGoals.length <= 5
+      ? orderedGoals
+      : activeGoal && orderedGoals.indexOf(activeGoal) > 3
+        ? [...orderedGoals.slice(0, 3), activeGoal]
+        : orderedGoals.slice(0, 4);
   const [openGroup, setOpenGroup] = useState<MenuGroup | null>(null);
   const [wasVisible, setWasVisible] = useState(false);
   const [resumed, setResumed] = useState(false);
@@ -398,6 +438,7 @@ export function MenuModal({
     <>
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
       <Pressable accessible={false} style={styles.backdrop} onPress={onClose}>
+        <Animated.View {...pullDown.panHandlers} style={[styles.sheetWrap, { transform: [{ translateY: pull }] }]}>
         <Pressable
           accessible={false}
           accessibilityViewIsModal
@@ -412,6 +453,11 @@ export function MenuModal({
             }}
             onScrollBeginDrag={() => {
               returnTo.current = null;
+            }}
+            // Sur iPhone, la liste garde le doigt et rebondit : tirée franchement au-delà du
+            // haut puis lâchée, elle ferme la fenêtre. Sur Android, c'est le geste de la fenêtre.
+            onScrollEndDrag={(event) => {
+              if (event.nativeEvent.contentOffset.y < -70) onClose();
             }}
             onContentSizeChange={() => {
               // La partie dépliée se mesure après coup : on repose la hauteur à chaque fois.
@@ -466,14 +512,20 @@ export function MenuModal({
               ) : null}
             </View>
 
-            {orderedGoals.map((g) => {
+            {shownGoals.map((g) => {
               const active = g.id === currentGoalId;
               // Le projet déjà ouvert : on ferme, sans réempiler sa fiche.
               const onGoalScreen = active && pathname === `/goal/${g.id}`;
               const open = () =>
                 onGoalScreen
                   ? onClose()
-                  : go(() => router.push({ pathname: '/goal/[id]', params: { id: g.id } }));
+                  : go(() =>
+                      // D'un projet à un autre, la fiche remplace la précédente : retour ramène
+                      // à « Mes projets », pas à chaque projet visité (Patrick, 29/12/2026).
+                      pathname.startsWith('/goal/')
+                        ? router.replace({ pathname: '/goal/[id]', params: { id: g.id } })
+                        : router.push({ pathname: '/goal/[id]', params: { id: g.id } }),
+                    );
               return (
                 // Toute la ligne s'ouvre au toucher, mais le lecteur d'écran y
                 // trouve deux boutons distincts : ouvrir et supprimer.
@@ -509,6 +561,19 @@ export function MenuModal({
                 </Pressable>
               );
             })}
+            {orderedGoals.length > 5 ? (
+              <Pressable
+                accessibilityRole="button"
+                hitSlop={8}
+                onPress={() => setAllGoalsShown((shown) => !shown)}
+                style={({ pressed }) => [styles.moreGoals, pressed && styles.seeAllPressed]}>
+                <Text style={styles.seeAllLabel}>
+                  {allGoalsShown
+                    ? 'Replier la liste ‹'
+                    : `Afficher les ${orderedGoals.length - shownGoals.length} autres ›`}
+                </Text>
+              </Pressable>
+            ) : null}
 
             <View style={[styles.actions, { marginTop: goals.length ? 10 : 2 }]}>
               <Button
@@ -589,6 +654,7 @@ export function MenuModal({
             </View>
           </ScrollView>
         </Pressable>
+        </Animated.View>
       </Pressable>
     </Modal>
       <AppDialog
@@ -691,13 +757,15 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-end',
     paddingHorizontal: 12,
   },
+  sheetWrap: { maxHeight: '88%' },
+  moreGoals: { alignSelf: 'flex-start', paddingVertical: 12 },
   sheet: {
     backgroundColor: colors.card,
     borderTopLeftRadius: radius.card,
     borderTopRightRadius: radius.card,
     paddingHorizontal: 16,
     paddingTop: 8,
-    maxHeight: '88%',
+    flexShrink: 1,
   },
   scrollContent: { paddingBottom: 2 },
   grabber: {

@@ -144,6 +144,8 @@ interface MMGState {
   setBalancePlans: (plans: NonNullable<BalanceSnapshot['plans']>) => void;
   setRebalanceReview: (review?: RebalanceReview) => void;
   addGoal: (goal: Goal) => void;
+  /** Monte (-1) ou descend (+1) un projet dans l'ordre choisi par la personne. */
+  moveGoal: (id: string, delta: -1 | 1) => void;
   updateGoal: (id: string, patch: Partial<Goal>) => void;
   /** `carry` : la somme du projet supprimé, reprise par un autre dans le même temps. */
   deleteGoal: (id: string, carry?: { goalId: string; contribution: Contribution }) => void;
@@ -293,6 +295,17 @@ export const useStore = create<MMGState>()(
       setRebalanceReview: (rebalanceReview) => set({ rebalanceReview }),
 
       addGoal: (goal) => set((s) => ({ goals: [...s.goals, goal], lastViewedGoalId: goal.id })),
+      // L'ordre des projets est celui de la liste : le ranger, c'est déplacer dans la liste.
+      // Il suit donc la sauvegarde et le compte sans rien de plus.
+      moveGoal: (id, delta) =>
+        set((s) => {
+          const from = s.goals.findIndex((goal) => goal.id === id);
+          const to = from + delta;
+          if (from < 0 || to < 0 || to >= s.goals.length) return s;
+          const goals = [...s.goals];
+          [goals[from], goals[to]] = [goals[to], goals[from]];
+          return { goals };
+        }),
 
       updateGoal: (id, patch) =>
         set((s) => ({

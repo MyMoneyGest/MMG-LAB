@@ -52,8 +52,9 @@ for (const file of surfaces) {
     }
   }
 }
-// 14 depuis la porte de l'app (`lock-gate`, 29/12/2026), dont le fond termine la saisie.
-assert.equal(sheets, 14, 'toutes les fenêtres à feuille doivent être contrôlées');
+// 14 depuis la porte de l'app (`lock-gate`, 29/12/2026), dont le fond termine la saisie ;
+// 15 avec « Ranger mes projets ».
+assert.equal(sheets, 15, 'toutes les fenêtres à feuille doivent être contrôlées');
 // La fenêtre commune n'enferme plus sa carte : son fond est à côté, muet pour
 // VoiceOver, et la carte n'a rien à retenir (27/12/2026, sinon la question
 // qu'elle porte ne défilait pas).

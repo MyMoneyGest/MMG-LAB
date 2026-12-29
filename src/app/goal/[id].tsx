@@ -238,6 +238,20 @@ export default function GoalScreen() {
       : setTimeout(() => setGain(null), 3_200);
     return () => clearTimeout(timer);
   }, [gain, ringBefore]);
+  // Changer d'onglet se voit (Patrick, 29/12/2026) : sur un petit écran, l'échéancier et
+  // l'historique sont sous la carte du projet, et rien ne bougeait à l'œil. La page descend
+  // donc jusqu'à eux, et remonte en revenant sur « Aujourd'hui ».
+  const tabTop = useRef(0);
+  const tabSeen = useRef(tab);
+  useEffect(() => {
+    if (tabSeen.current === tab) return;
+    tabSeen.current = tab;
+    const y = tab === 'today' ? 0 : Math.max(0, tabTop.current - 8);
+    // Le repère se mesure dans la page, qui commence déjà sous l'en-tête : pas d'autre marge.
+    // Après le rendu du nouvel onglet, pour que la page ait sa nouvelle hauteur.
+    const timer = setTimeout(() => scrollRef.current?.scrollTo({ y, animated: true }), 60);
+    return () => clearTimeout(timer);
+  }, [tab]);
   /** « C'est noté » couvre encore tout : la page remonte sans que ça se voie. */
   const showRing = () => scrollRef.current?.scrollTo({ y: 0, animated: false });
   // Un imprévu vient d'être noté : même chose, l'écran de l'imprévu couvre encore la fiche.
@@ -899,6 +913,9 @@ export default function GoalScreen() {
           </Pressable>
         ) : null}
       </Card>
+
+      {/* Repère : là où commence le contenu de l'onglet, sous la carte du projet. */}
+      <View onLayout={(event) => (tabTop.current = event.nativeEvent.layout.y)} />
 
       {tab === 'today' ? (
         <Card>

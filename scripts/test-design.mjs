@@ -783,8 +783,9 @@ assert.match(menu, /justifyContent: 'flex-end'/);
 assert.match(menu, /styles\.grabber/);
 assert.doesNotMatch(menu, /label="Accueil"/);
 assert.doesNotMatch(menu, /variant="dark"/);
-assert.match(menu, /const orderedGoals = activeGoal/);
-assert.match(menu, /\[activeGoal, \.\.\.goals\.filter/);
+// L'ordre est celui que la personne a choisi ; replié, le projet ouvert reste en vue.
+assert.match(menu, /const orderedGoals = goals;/);
+assert.match(menu, /\[\.\.\.orderedGoals\.slice\(0, 3\), activeGoal\]/);
 assert.match(menu, /useSafeAreaInsets/);
 assert.match(menu, /Math\.max\(insets\.bottom \+ 8, 20\)/);
 assert.match(read('src/components/budget-page.tsx'), /params: \{ standalone: '1' \}/);
