@@ -8,7 +8,8 @@ import { Stack, useRouter, useSegments } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AppState } from 'react-native';
+import { AppState, StyleSheet } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { AppDialog } from '@/components/app-dialog';
 import { CrashBoundary } from '@/components/crash-boundary';
@@ -324,7 +325,8 @@ function RootNavigation() {
   }
 
   return (
-    <>
+    // Les gestes reconnus par le téléphone (glisser entre les onglets d'un projet) en ont besoin.
+    <GestureHandlerRootView style={styles.root}>
       <StatusBar style="dark" />
       <Stack
         screenListeners={{ beforeRemove: (event) => pageRemoved(event.data.action.type) }}
@@ -351,6 +353,8 @@ function RootNavigation() {
       />
       <AccountNotice />
       <StorageNotices />
-    </>
+    </GestureHandlerRootView>
   );
 }
+
+const styles = StyleSheet.create({ root: { flex: 1 } });

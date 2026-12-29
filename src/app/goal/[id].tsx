@@ -1,7 +1,7 @@
 import { Redirect, useIsFocused, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { BackHandler, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import type { GestureResponderEvent } from 'react-native';
+import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 
 import { AppDialog } from '@/components/app-dialog';
 import { ActionTiles } from '@/components/action-tiles';
@@ -162,23 +162,20 @@ export default function GoalScreen() {
   const [tab, setTab] = useState<Tab>('today');
   // Le bouton retour d'Android : depuis « Échéancier » ou « Historique », il ramène d'abord à
   // « Aujourd'hui ». Avec un seul projet, cette fiche est l'accueil : sans cela, il fermait l'app.
-  // Un geste franc et horizontal seulement : un défilement vertical ne change pas d'onglet.
-  const swipeFrom = useRef<{ x: number; y: number } | null>(null);
-  const swipeStart = (event: GestureResponderEvent) => {
-    const { pageX, pageY } = event.nativeEvent;
-    swipeFrom.current = { x: pageX, y: pageY };
-  };
-  const swipeEnd = (event: GestureResponderEvent) => {
-    const from = swipeFrom.current;
-    swipeFrom.current = null;
-    if (!from) return;
-    const dx = event.nativeEvent.pageX - from.x;
-    const dy = event.nativeEvent.pageY - from.y;
-    if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 2) return;
-    const index = TABS.findIndex((item) => item.key === tab);
-    const next = TABS[index + (dx < 0 ? 1 : -1)];
-    if (next) setTab(next.key);
-  };
+  // Glisser de côté change d'onglet. Un vrai geste reconnu par le téléphone, et plus deux
+  // touchers comparés : sur Android, la page qui défile prenait le doigt au premier écart
+  // vertical, et le geste n'aboutissait jamais (vu par Patrick le 29/12/2026). Il ne se
+  // déclenche que franchement de côté ; un défilement vertical le fait renoncer.
+  const swipe = Gesture.Pan()
+    .runOnJS(true)
+    .activeOffsetX([-24, 24])
+    .failOffsetY([-18, 18])
+    .onEnd((event) => {
+      if (Math.abs(event.translationX) < 50) return;
+      const index = TABS.findIndex((item) => item.key === tab);
+      const next = TABS[index + (event.translationX < 0 ? 1 : -1)];
+      if (next) setTab(next.key);
+    });
   const tabFocused = useIsFocused();
   useEffect(() => {
     if (!tabFocused || tab === 'today') return;
@@ -730,7 +727,8 @@ export default function GoalScreen() {
       )}
 
       {/* Glisser le doigt de côté change d'onglet, comme sur l'accueil (Patrick, 29/12/2026). */}
-      <View onTouchStart={swipeStart} onTouchEnd={swipeEnd}>
+      <GestureDetector gesture={swipe}>
+      <View collapsable={false}>
 
       {notifBlocked ? <RemindersOffLine /> : null}
 
@@ -1336,6 +1334,7 @@ export default function GoalScreen() {
         ) : null}
       </QuestionModal>
       </View>
+      </GestureDetector>
     </Screen>
     </BarMenuContext.Provider>
   );

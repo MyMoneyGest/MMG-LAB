@@ -59,7 +59,7 @@ export function TabBar<K extends string>({
   // pas sur un bouton (Patrick, 28/12/2026). Sans mouvement si le téléphone en demande moins.
   const [width, setWidth] = useState(0);
   const index = Math.max(0, tabs.findIndex((tab) => tab.key === activeKey));
-  const tabWidth = width / (tabs.length + (menu ? 1 : 0));
+  const tabWidth = width / tabs.length;
   const x = useSharedValue(0);
   const placed = useRef(false);
   useEffect(() => {
@@ -81,6 +81,7 @@ export function TabBar<K extends string>({
   });
 
   return (
+    <View style={styles.bar}>
     <View
       accessibilityRole="tablist"
       onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
@@ -108,20 +109,18 @@ export function TabBar<K extends string>({
           </Pressable>
         );
       })}
+    </View>
+      {/* À part des onglets (Patrick, 29/12/2026) : un trait, un rond, pas de nom. On ne
+          s'attend pas à y arriver en glissant, puisque ce n'est pas une page. */}
+      {menu ? <View style={styles.menuRule} /> : null}
       {menu ? (
-        <TipTarget tip="menu" style={styles.tab}>
+        <TipTarget tip="menu" style={styles.menuSlot}>
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Ouvrir le menu"
             onPress={() => setMenuOpen(true)}
             style={styles.menuTab}>
-            <MenuIcon color={colors.textSecondary} />
-            <Animated.Text
-              numberOfLines={1}
-              maxFontSizeMultiplier={1.1}
-              style={[styles.tabLabel, name]}>
-              Menu
-            </Animated.Text>
+            <MenuIcon color={colors.text} />
           </Pressable>
         </TipTarget>
       ) : null}
@@ -253,7 +252,10 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   pageContent: { padding: spacing.screen, paddingBottom: FOOT_ROOM },
   foot: { position: 'absolute', left: 0, right: 0, bottom: 0 },
-  tabs: { flexDirection: 'row' },
+  bar: { flexDirection: 'row', alignItems: 'center' },
+  tabs: { flex: 1, flexDirection: 'row' },
+  menuRule: { width: 1, height: 28, backgroundColor: colors.border, marginHorizontal: 8 },
+  menuSlot: { paddingRight: 4 },
   tab: { flex: 1, paddingVertical: 8, alignItems: 'center', borderRadius: 24 },
   tabPill: {
     position: 'absolute',
@@ -263,7 +265,14 @@ const styles = StyleSheet.create({
     borderRadius: 24,
     backgroundColor: 'rgba(30, 22, 16, 0.06)',
   },
-  menuTab: { alignSelf: 'stretch', alignItems: 'center' },
+  menuTab: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(30, 22, 16, 0.06)',
+  },
   tabLabel: { ...type.caption, color: colors.textSecondary },
   tabLabelActive: { color: colors.accent },
 });
