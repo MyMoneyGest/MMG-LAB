@@ -136,8 +136,8 @@ export default function LegalScreen() {
         </Text>
         <Text style={styles.paragraph}>
           La base légale est la fourniture du service que tu demandes en créant ce compte. La
-          copie est gardée tant que le compte existe. Tu peux le supprimer à tout moment, dans le
-          menu, Mes données, Mon compte : ton adresse et la copie sont alors effacées du serveur,
+          copie est gardée tant que le compte existe. Tu peux le supprimer à tout moment, derrière le
+          rond en haut à gauche de l'écran : ton adresse et la copie sont alors effacées du serveur,
           et tes projets restent sur ton téléphone. Si tu n'as plus l'app, écris à
           contact@mymoneygest.com depuis l'adresse de ton compte.
         </Text>
