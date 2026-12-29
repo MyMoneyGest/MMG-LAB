@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
-import { Modal, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+
+import { Modal } from '@/components/app-modal';
 
 import { fonts, colors, radius } from '@/constants/theme';
 import type { GlobalRebalanceProposal } from '@/lib/plan';

@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
-import { KeyboardAvoidingView, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { KeyboardAvoidingView, Pressable, StyleSheet, Text, View } from 'react-native';
+
+import { Modal } from '@/components/app-modal';
 
 import { colors, radius, type } from '@/constants/theme';
 import { NOTE_LABEL, NOTE_MAX, NOTE_PLACEHOLDER } from '@/lib/gesture-note';

@@ -1,6 +1,8 @@
 import { useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { AppState, Linking, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { AppState, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+
+import { Modal } from '@/components/app-modal';
 
 import { AppHeader } from '@/components/app-header';
 import { Button, Card, Screen } from '@/components/ui';

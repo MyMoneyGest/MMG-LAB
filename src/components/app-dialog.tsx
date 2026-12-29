@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+
+import { Modal } from '@/components/app-modal';
 import Animated, { FadeInUp, ReduceMotion } from 'react-native-reanimated';
 
 import { fonts, colors, radius } from '@/constants/theme';

@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react';
 import {
   KeyboardAvoidingView,
-  Modal,
   Pressable,
   StyleSheet,
   Text,
   View,
 } from 'react-native';
+
+import { Modal } from '@/components/app-modal';
 
 import { colors, radius } from '@/constants/theme';
 import { parseAmountInput } from '@/lib/format';

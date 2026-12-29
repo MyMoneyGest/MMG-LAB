@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
-import { Modal, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+
+import { Modal } from '@/components/app-modal';
 import Animated, { FadeIn, ReduceMotion } from 'react-native-reanimated';
 
 /** Le bouton de la question suivante est au même endroit : un double appui la validerait. */

@@ -5,7 +5,6 @@ import type { ReactNode } from 'react';
 import {
   Animated,
   Linking,
-  Modal,
   PanResponder,
   Pressable,
   ScrollView,
@@ -13,6 +12,8 @@ import {
   Text,
   View,
 } from 'react-native';
+
+import { Modal } from '@/components/app-modal';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { colors, fonts, radius } from '@/constants/theme';

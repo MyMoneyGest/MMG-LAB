@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Modal, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+
+import { Modal } from '@/components/app-modal';
 import Animated, { FadeInUp, ReduceMotion } from 'react-native-reanimated';
 
 import { colors, radius } from '@/constants/theme';

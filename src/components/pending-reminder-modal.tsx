@@ -1,4 +1,6 @@
-import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+
+import { Modal } from '@/components/app-modal';
 
 import { fonts, colors, radius } from '@/constants/theme';
 import type { PendingReminder, ReminderNotificationAction } from '@/lib/notification-model';

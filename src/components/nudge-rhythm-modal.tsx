@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+
+import { Modal } from '@/components/app-modal';
 
 import { colors, fonts, radius, type } from '@/constants/theme';
 import type { NudgeRhythm } from '@/lib/types';

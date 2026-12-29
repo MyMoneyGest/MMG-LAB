@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
-import { KeyboardAvoidingView, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { KeyboardAvoidingView, Pressable, StyleSheet, Text, View } from 'react-native';
+
+import { Modal } from '@/components/app-modal';
 import Animated, {
   ReduceMotion,
   useAnimatedStyle,
