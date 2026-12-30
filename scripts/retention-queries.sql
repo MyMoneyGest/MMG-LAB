@@ -158,9 +158,30 @@ where install_id not in (
 -- ou une démo — jamais un utilisateur. Exclure par plateforme plutôt qu'appareil
 -- par appareil règle le passé ET l'avenir sans entretien. `is distinct from`
 -- plutôt que `<>` pour garder les lignes dont la plateforme serait nulle.
-and platform is distinct from 'web';
+and platform is distinct from 'web'
+-- Les builds de test s'écartent seuls par leur drapeau (voir 0.f, posé le 30/12/2026).
+and (metadata->>'test_build') is distinct from 'true'
+-- Les essais internes de la 2.4.0 AVANT sa sortie publique (voir 0.g).
+-- ⚠️ À LA SORTIE : vérifier que cette date est bien antérieure à la mise en ligne.
+and not (app_version = '2.4.0' and created_at < '2026-12-31 00:00:00+00');
 
 revoke all on events_reels from anon, authenticated;
+
+-- 0.g  ✅ 30/12/2026 : nettoyage avant la sortie publique, avec l'accord de Patrick.
+--      Exécuté et VÉRIFIÉ par le comportement. La table `events` n'est pas touchée
+--      (1 123 lignes) : seule la vue change, et se défait en relançant l'ancien bloc.
+--      Pourquoi : la 2.4.0 n'était distribuée à personne. Ses 15 installations
+--      (android preview 7, android production 4, ios production 2, ios local 2)
+--      étaient des essais de Patrick, dont 2 seulement portaient `test_build`.
+--                    installs  lignes  ont ouvert  projet créé  montant noté
+--        AVANT           94      750       90          37           14
+--        APRÈS           79      351       77          30            9
+--      Contrôles : 0 ligne en 2.4.0, 0 ligne `test_build`, et le premier
+--      utilisateur réel (qob00bzw2d) garde ses 18 lignes. Android 39, iOS 40.
+--      Le drapeau `test_build` seul retire 289 lignes (essais 2.3.0 compris).
+--      Limite : un essai de Patrick en 2.4.0 de production APRÈS le 31/12
+--      (TestFlight, Play interne) comptera de nouveau. Le fichier d'essai
+--      `preview-test`, lui, s'écarte seul.
 
 --      ✅ 11/11/2026 : exécuté et VÉRIFIÉ par le comportement, pas par la définition.
 --      Les 4 appareils ci-dessus ont 0 ligne dans la vue, et le premier utilisateur réel
